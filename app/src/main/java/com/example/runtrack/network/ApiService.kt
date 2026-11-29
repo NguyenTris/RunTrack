@@ -11,6 +11,7 @@ import com.example.runtrack.network.model.auth.ResetPasswordRequest
 import com.example.runtrack.network.model.community.ClubDetailResponse
 import com.example.runtrack.network.model.community.ClubEventItemDto
 import com.example.runtrack.network.model.community.ClubInvitationDto
+import com.example.runtrack.network.model.community.CreateClubEventRequest
 import com.example.runtrack.network.model.community.CreateClubRequest
 import com.example.runtrack.network.model.community.GpsArtRouteDto
 import com.example.runtrack.network.model.community.MyClubsResponse
@@ -107,6 +108,12 @@ interface ApiService {
     suspend fun rejectClubInvitation(
         @Path("invitation_id") invitationId: Int
     ): Response<MessageResponse>
+
+    @POST("clubs/{club_id}/events")
+    suspend fun createClubEvent(
+        @Path("club_id") clubId: Int,
+        @Body request: CreateClubEventRequest
+    ): Response<ClubEventItemDto>
 
     @POST("clubs/events/{event_id}/toggle-register")
     suspend fun toggleClubEventRegister(@Path("event_id") eventId: Int): Response<ClubEventItemDto>

@@ -10,6 +10,13 @@ data class CreateClubRequest(
     val location: String = ""
 )
 
+data class CreateClubEventRequest(
+    val title: String,
+    val event_time: String,
+    val location: String,
+    val description: String = ""
+)
+
 data class ClubMemberDto(
     val user_id: Int = 0,
     val full_name: String = "",
