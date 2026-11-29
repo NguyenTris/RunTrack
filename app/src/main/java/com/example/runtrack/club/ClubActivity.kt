@@ -78,6 +78,10 @@ class ClubActivity : AppCompatActivity() {
         initViews()
         setupListeners()
         selectTab(0)
+    }
+
+    override fun onResume() {
+        super.onResume()
         loadClubDetail()
     }
 
