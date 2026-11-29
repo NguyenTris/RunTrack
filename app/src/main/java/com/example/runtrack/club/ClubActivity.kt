@@ -38,6 +38,10 @@ class ClubActivity : AppCompatActivity() {
     private lateinit var tvTopTitle: TextView
     private lateinit var tvClubMainName: TextView
     private lateinit var tvClubMainSub: TextView
+    private lateinit var tvClubTotalKm: TextView
+    private lateinit var tvClubInfoDesc: TextView
+    private lateinit var tvClubLatestAnnouncement: TextView
+
     private lateinit var btnTabOverview: TextView
     private lateinit var btnTabMembers: TextView
     private lateinit var btnTabEvents: TextView
@@ -49,16 +53,13 @@ class ClubActivity : AppCompatActivity() {
     private lateinit var rvClubList: RecyclerView
 
     private var clubId: Int = 1
-    private var clubName: String = "Sunrise Runners"
+    private var clubName: String = "RunTrack Club"
     private var currentTab = 0
 
     private var clubMembers: List<ClubMember> = emptyList()
     private var clubEvents: MutableList<ClubEvent> = mutableListOf()
-    private val inviteFriends = listOf(
-        ClubInviteFriend("i1", "Minh Anh", "Bạn bè • Hà Nội"),
-        ClubInviteFriend("i2", "Thành Nam", "Bạn bè • Hà Nội"),
-        ClubInviteFriend("i3", "Quỳnh Chi", "Bạn bè • Hà Nội")
-    )
+    private var inviteFriends: MutableList<ClubInviteFriend> = mutableListOf()
+    private var memberUserIds: Set<Int> = emptySet()
 
     private var memberAdapter: ClubMemberAdapter? = null
     private var eventAdapter: ClubEventAdapter? = null
@@ -90,6 +91,10 @@ class ClubActivity : AppCompatActivity() {
         tvTopTitle = findViewById(R.id.tv_club_top_title)
         tvClubMainName = findViewById(R.id.tv_club_main_name)
         tvClubMainSub = findViewById(R.id.tv_club_main_sub)
+        tvClubTotalKm = findViewById(R.id.tv_club_total_km)
+        tvClubInfoDesc = findViewById(R.id.tv_club_info_desc)
+        tvClubLatestAnnouncement = findViewById(R.id.tv_club_latest_announcement)
+
         btnTabOverview = findViewById(R.id.btn_tab_overview)
         btnTabMembers = findViewById(R.id.btn_tab_members)
         btnTabEvents = findViewById(R.id.btn_tab_events)
@@ -112,8 +117,9 @@ class ClubActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_club_chat)?.setOnClickListener {
             val intent = Intent(this, ChatDetailActivity::class.java).apply {
                 putExtra("EXTRA_CHAT_NAME", clubName)
-                putExtra("EXTRA_LAST_MSG", "Chào mừng bạn đến phòng chat $clubName")
+                putExtra("EXTRA_CLUB_ID", clubId)
                 putExtra("EXTRA_IS_GROUP", true)
+                putExtra("EXTRA_LAST_MSG", "Chào mừng bạn đến phòng chat $clubName")
             }
             startActivity(intent)
         }
@@ -147,20 +153,94 @@ class ClubActivity : AppCompatActivity() {
     private fun bindClubDetail(detail: ClubDetailResponse) {
         clubName = detail.name.ifBlank { clubName }
         tvClubMainName.text = clubName
-        val descSuffix = if (detail.description.isNotBlank()) " • ${detail.description}" else ""
-        tvClubMainSub.text = "${detail.member_count} thành viên$descSuffix"
+        val locStr = if (!detail.location.isNullOrBlank()) " • ${detail.location}" else ""
+        tvClubMainSub.text = "${detail.member_count} thành viên$locStr"
+
+        tvClubTotalKm.text = String.format(Locale.US, "%.1f KM • %d thành viên chạy tuần này", detail.total_distance_km, detail.active_members_week)
+
+        val createdStr = if (!detail.created_at.isNullOrBlank()) "Thành lập: ${detail.created_at}" else "Thành lập: Chưa rõ"
+        val descStr = if (detail.description.isNotBlank()) " • ${detail.description}" else ""
+        tvClubInfoDesc.text = "$createdStr$descStr"
+
+        val latest = detail.latest_event
+        if (latest != null && latest.title.isNotBlank()) {
+            val timeStr = if (latest.event_time.isNotBlank()) " [${latest.event_time}]" else ""
+            val locEventStr = if (latest.location.isNotBlank()) " tại ${latest.location}" else ""
+            tvClubLatestAnnouncement.text = "${latest.title}$timeStr$locEventStr"
+            tvClubLatestAnnouncement.setTextColor(Color.parseColor("#F4C073"))
+        } else {
+            tvClubLatestAnnouncement.text = "Chưa có thông báo hoặc sự kiện mới nào từ câu lạc bộ."
+            tvClubLatestAnnouncement.setTextColor(Color.parseColor("#8E8E93"))
+        }
+
+        memberUserIds = detail.members.map { it.user_id }.toSet()
 
         clubMembers = detail.members.map { m ->
             ClubMember(
                 id = m.user_id.toString(),
                 name = m.full_name,
                 role = m.role,
-                kmWeekly = String.format(Locale.US, "%.1f KM/tuần", m.weekly_distance_km)
+                kmWeekly = String.format(Locale.US, "%.1f KM", m.total_km),
+                avatarUrl = m.avatar_url
             )
         }
 
         clubEvents = detail.events.map { it.toUiModel() }.toMutableList()
         selectTab(currentTab)
+    }
+
+    private fun loadFriendsForInvite() {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@ClubActivity).getFriendsOverview()
+                }
+                if (response.isSuccessful && response.body() != null) {
+                    val overview = response.body()!!
+                    inviteFriends = overview.friends
+                        .filter { friend -> friend.id !in memberUserIds }
+                        .map { friend ->
+                            ClubInviteFriend(
+                                id = friend.id.toString(),
+                                userId = friend.id,
+                                name = friend.fullName,
+                                location = "Bạn bè • RunTrack",
+                                avatarUrl = friend.avatarUrl,
+                                isInvited = false
+                            )
+                        }.toMutableList()
+
+                    inviteAdapter = ClubInviteAdapter(inviteFriends) { invite ->
+                        sendClubInvite(invite)
+                    }
+                    rvClubList.adapter = inviteAdapter
+                } else {
+                    Toast.makeText(this@ClubActivity, "Không thể tải danh sách bạn bè", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                Toast.makeText(this@ClubActivity, "Lỗi khi tải danh sách bạn bè", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun sendClubInvite(invite: ClubInviteFriend) {
+        if (invite.isInvited) return
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@ClubActivity).inviteFriendToClub(clubId, invite.userId)
+                }
+                if (response.isSuccessful) {
+                    invite.isInvited = true
+                    inviteAdapter?.notifyDataSetChanged()
+                    Toast.makeText(this@ClubActivity, "Đã gửi lời mời tới ${invite.name}", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@ClubActivity, "Không thể gửi lời mời (hoặc đã gửi trước đó)", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                Toast.makeText(this@ClubActivity, "Lỗi kết nối khi gửi lời mời", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun ClubEventItemDto.toUiModel(): ClubEvent {
@@ -241,13 +321,7 @@ class ClubActivity : AppCompatActivity() {
             }
             else -> {
                 etSearch.hint = "Tìm kiếm bạn bè để mời..."
-                inviteAdapter = ClubInviteAdapter(inviteFriends) { invite ->
-                    invite.isInvited = !invite.isInvited
-                    val msg = if (invite.isInvited) "Đã gửi lời mời tới ${invite.name}" else "Đã hủy lời mời"
-                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                    inviteAdapter?.notifyDataSetChanged()
-                }
-                rvClubList.adapter = inviteAdapter
+                loadFriendsForInvite()
             }
         }
     }

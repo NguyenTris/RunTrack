@@ -5,5 +5,6 @@ data class ClubMember(
     val name: String,
     val role: String,
     val kmWeekly: String,
+    val avatarUrl: String? = null,
     val avatarResId: Int? = null
 )
