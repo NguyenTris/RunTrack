@@ -207,18 +207,42 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
-                        android:text="TỔNG CỰ LY ĐỘI (TUẦN NÀY)"
+                        android:text="TỔNG CỰ LY CÂU LẠC BỘ"
                         android:textColor="#8E8E93"
                         android:textSize="10sp" />
 
                     <TextView
+                        android:id="@+id/tv_club_total_km"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="1,850 KM • 380 thành viên đang chạy"
+                        android:text="0.0 KM • 0 thành viên chạy tuần này"
                         android:textColor="#F4C073"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="10dp"
+                        android:background="#262B30" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="THÔNG TIN CÂU LẠC BỘ"
+                        android:textColor="#8E8E93"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:id="@+id/tv_club_info_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Thành lập: --/--/----"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -235,11 +259,12 @@
                         android:textSize="10sp" />
 
                     <TextView
+                        android:id="@+id/tv_club_latest_announcement"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Lịch tập chạy Chủ Nhật này đã được cập nhật tại Phủ Tây Hồ lúc 05:00 AM. Mọi người chú ý có mặt đúng giờ!"
-                        android:textColor="#FFFFFF"
+                        android:text="Chưa có thông báo mới nào từ câu lạc bộ."
+                        android:textColor="#8E8E93"
                         android:textSize="13sp" />
 
                 </LinearLayout>
@@ -252,13 +277,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
                 android:text="VÀO PHÒNG CHAT CLB"
                 android:textColor="#121212"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="#F4C073"
                 app:cornerRadius="8dp" />
+
+            <!-- Danger Action Button: Disband or Leave Club -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_club_danger_action"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="24dp"
+                android:visibility="gone"
+                android:text="GIẢI TÁN CÂU LẠC BỘ"
+                android:textColor="#FF5252"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#2A1616"
+                app:cornerRadius="8dp"
+                app:strokeColor="#FF5252"
+                app:strokeWidth="1dp" />
 
         </LinearLayout>
 
@@ -274,6 +315,19 @@
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/layout_club_tabs">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_create_club_event"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            android:text="+ Tạo sự kiện mới"
+            android:textColor="#121212"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:backgroundTint="#F4C073"
+            app:cornerRadius="6dp" />
 
         <EditText
             android:id="@+id/et_club_search"

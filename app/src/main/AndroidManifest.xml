@@ -156,6 +156,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- My Clubs Activity -->
+        <activity
+            android:name=".club.MyClubsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- HUD Settings & Peripherals Host Activity -->
         <activity
             android:name=".HudSettingsActivity"

@@ -7,7 +7,9 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.runtrack.R
+import com.example.runtrack.network.ApiConfig
 import com.google.android.material.imageview.ShapeableImageView
 
 class ClubInviteAdapter(
@@ -32,11 +34,26 @@ class ClubInviteAdapter(
         val item = inviteList[position]
         holder.tvName.text = item.name
         holder.tvSub.text = item.location
-        holder.ivAvatar.setImageResource(R.drawable.ic_person_chat)
+
+        if (!item.avatarUrl.isNullOrBlank()) {
+            val fullUrl = if (item.avatarUrl.startsWith("http://") || item.avatarUrl.startsWith("https://")) {
+                item.avatarUrl
+            } else {
+                ApiConfig.BASE_URL.trimEnd('/') + "/" + item.avatarUrl.trimStart('/')
+            }
+            Glide.with(holder.itemView.context)
+                .load(fullUrl)
+                .placeholder(R.drawable.ic_person_chat)
+                .error(R.drawable.ic_person_chat)
+                .circleCrop()
+                .into(holder.ivAvatar)
+        } else {
+            holder.ivAvatar.setImageResource(R.drawable.ic_person_chat)
+        }
 
         val context = holder.itemView.context
         if (item.isInvited) {
-            holder.btnAction.text = "Đã gửi lời mời"
+            holder.btnAction.text = "Đã mời"
             holder.btnAction.background = ContextCompat.getDrawable(context, R.drawable.bg_search_btn_action_joined)
             holder.btnAction.setTextColor(Color.parseColor("#8E8E93"))
         } else {

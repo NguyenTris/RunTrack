@@ -61,6 +61,13 @@ class DashboardActivity : AppCompatActivity() {
     private var progressLinearKm: com.google.android.material.progressindicator.LinearProgressIndicator? = null
     private var tvRemainingKm: TextView? = null
 
+    // My Club Views
+    private var tvMyClubName: TextView? = null
+    private var tvMyClubSub: TextView? = null
+    private var tvMyClubEvent: TextView? = null
+    private var btnEnterMyClub: com.google.android.material.button.MaterialButton? = null
+    private var currentTopClubId: Int? = null
+
     // Bluetooth BLE Heart Rate / HRV Manager
     private lateinit var bleHeartRateManager: BleHeartRateManager
 
@@ -124,6 +131,11 @@ class DashboardActivity : AppCompatActivity() {
         tvCirclePercent = findViewById(R.id.tv_circle_percent)
         progressLinearKm = findViewById(R.id.progress_linear_km)
         tvRemainingKm = findViewById(R.id.tv_remaining_km)
+
+        tvMyClubName = findViewById(R.id.tv_my_club_name)
+        tvMyClubSub = findViewById(R.id.tv_my_club_sub)
+        tvMyClubEvent = findViewById(R.id.tv_my_club_event)
+        btnEnterMyClub = findViewById(R.id.btn_enter_my_club)
     }
 
     private fun setupClickListeners() {
@@ -152,12 +164,22 @@ class DashboardActivity : AppCompatActivity() {
             startActivity(Intent(this, com.example.runtrack.search.SearchActivity::class.java))
         }
 
-        val openClubListener = View.OnClickListener {
-            startActivity(Intent(this, com.example.runtrack.club.ClubActivity::class.java))
+        val openMyClubsListener = View.OnClickListener {
+            startActivity(Intent(this, com.example.runtrack.club.MyClubsActivity::class.java))
         }
-        findViewById<View>(R.id.card_my_club)?.setOnClickListener(openClubListener)
-        findViewById<View>(R.id.tv_my_club_detail)?.setOnClickListener(openClubListener)
-        findViewById<View>(R.id.btn_enter_my_club)?.setOnClickListener(openClubListener)
+        findViewById<View>(R.id.card_my_club)?.setOnClickListener(openMyClubsListener)
+        findViewById<View>(R.id.tv_my_club_detail)?.setOnClickListener(openMyClubsListener)
+        btnEnterMyClub?.setOnClickListener {
+            val topId = currentTopClubId
+            if (topId != null) {
+                val intent = Intent(this, com.example.runtrack.club.ClubActivity::class.java).apply {
+                    putExtra(com.example.runtrack.club.ClubActivity.EXTRA_CLUB_ID, topId)
+                }
+                startActivity(intent)
+            } else {
+                startActivity(Intent(this, com.example.runtrack.club.MyClubsActivity::class.java))
+            }
+        }
 
         // Bắt sự kiện chạm vào ô HRV để quét Smartwatch
         layoutHrvPill?.setOnClickListener {
@@ -385,6 +407,61 @@ class DashboardActivity : AppCompatActivity() {
         val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottom_navigation)
         bottomNav?.selectedItemId = R.id.nav_activity
         loadRecoveryAndProfile()
+        loadHomeStats()
+        loadMyClubCardData()
+    }
+
+    private fun loadMyClubCardData() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val response = ApiClient.getAuthenticatedService(this@DashboardActivity).getMyClubs()
+                if (response.isSuccessful && response.body() != null) {
+                    val myClubs = response.body()!!
+                    val topClub = myClubs.joined_clubs.firstOrNull()
+
+                    runOnUiThread {
+                        if (topClub != null) {
+                            currentTopClubId = topClub.club_id
+                            tvMyClubName?.text = topClub.name
+                            tvMyClubSub?.text = "${topClub.member_count} thành viên • CLB Đang tham gia"
+                            loadTopClubEvent(topClub.club_id)
+                            btnEnterMyClub?.text = "Vào CLB"
+                        } else {
+                            currentTopClubId = null
+                            tvMyClubName?.text = "Khám phá Câu lạc bộ"
+                            tvMyClubSub?.text = "Bạn chưa tham gia CLB nào • Nhấn để khám phá"
+                            tvMyClubEvent?.visibility = View.GONE
+                            btnEnterMyClub?.text = "Khám phá"
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("DashboardActivity", "Lỗi tải my clubs: ${e.message}")
+            }
+        }
+    }
+
+    private fun loadTopClubEvent(clubId: Int) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val response = ApiClient.getAuthenticatedService(this@DashboardActivity).getClubDetail(clubId)
+                if (response.isSuccessful && response.body() != null) {
+                    val detail = response.body()!!
+                    val event = detail.latest_event
+                    runOnUiThread {
+                        if (event != null && event.title.isNotBlank()) {
+                            tvMyClubEvent?.visibility = View.VISIBLE
+                            val timeStr = if (event.event_time.isNotBlank()) " • ${event.event_time}" else ""
+                            tvMyClubEvent?.text = "Sự kiện: ${event.title}$timeStr"
+                        } else {
+                            tvMyClubEvent?.visibility = View.GONE
+                        }
+                        val loc = if (!detail.location.isNullOrBlank()) detail.location else "Hà Nội"
+                        tvMyClubSub?.text = "${detail.member_count} thành viên • $loc"
+                    }
+                }
+            } catch (_: Exception) {}
+        }
     }
 
     private fun setupBottomNavigation() {

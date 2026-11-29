@@ -10,7 +10,11 @@ import com.example.runtrack.network.model.auth.RegisterRequest
 import com.example.runtrack.network.model.auth.ResetPasswordRequest
 import com.example.runtrack.network.model.community.ClubDetailResponse
 import com.example.runtrack.network.model.community.ClubEventItemDto
+import com.example.runtrack.network.model.community.ClubInvitationDto
+import com.example.runtrack.network.model.community.CreateClubEventRequest
+import com.example.runtrack.network.model.community.CreateClubRequest
 import com.example.runtrack.network.model.community.GpsArtRouteDto
+import com.example.runtrack.network.model.community.MyClubsResponse
 import com.example.runtrack.network.model.dashboard.ActivityCreateRequest
 import com.example.runtrack.network.model.dashboard.ActivityItem
 import com.example.runtrack.network.model.dashboard.HomeStatsResponse
@@ -74,8 +78,42 @@ interface ApiService {
         @Query("limit") limit: Int = 20
     ): Response<LeaderboardResponse>
 
+    @GET("clubs/my")
+    suspend fun getMyClubs(): Response<MyClubsResponse>
+
+    @POST("clubs")
+    suspend fun createClub(@Body request: CreateClubRequest): Response<ClubDetailResponse>
+
     @GET("clubs/{club_id}/detail")
     suspend fun getClubDetail(@Path("club_id") clubId: Int): Response<ClubDetailResponse>
+
+    @DELETE("clubs/{club_id}")
+    suspend fun disbandClub(@Path("club_id") clubId: Int): Response<MessageResponse>
+
+    @POST("clubs/{club_id}/leave")
+    suspend fun leaveClub(@Path("club_id") clubId: Int): Response<MessageResponse>
+
+    @POST("clubs/{club_id}/invite/{friend_id}")
+    suspend fun inviteFriendToClub(
+        @Path("club_id") clubId: Int,
+        @Path("friend_id") friendId: Int
+    ): Response<ClubInvitationDto>
+
+    @POST("clubs/invitations/{invitation_id}/accept")
+    suspend fun acceptClubInvitation(
+        @Path("invitation_id") invitationId: Int
+    ): Response<ClubResponse>
+
+    @DELETE("clubs/invitations/{invitation_id}")
+    suspend fun rejectClubInvitation(
+        @Path("invitation_id") invitationId: Int
+    ): Response<MessageResponse>
+
+    @POST("clubs/{club_id}/events")
+    suspend fun createClubEvent(
+        @Path("club_id") clubId: Int,
+        @Body request: CreateClubEventRequest
+    ): Response<ClubEventItemDto>
 
     @POST("clubs/events/{event_id}/toggle-register")
     suspend fun toggleClubEventRegister(@Path("event_id") eventId: Int): Response<ClubEventItemDto>

@@ -50,6 +50,9 @@ from services import (
     build_user_profile_response,
     build_weekly_activities_response,
     ensure_activities_route_points_column,
+    ensure_club_members_role_column,
+    ensure_clubs_created_at_column,
+    ensure_clubs_owner_id_column,
     ensure_users_avatar_url_column,
     ensure_users_role_column,
     ensure_utc,
@@ -67,6 +70,9 @@ async def lifespan(_app: FastAPI):
     ensure_users_role_column(engine)
     ensure_activities_route_points_column(engine)
     ensure_users_avatar_url_column(engine)
+    ensure_clubs_created_at_column(engine)
+    ensure_clubs_owner_id_column(engine)
+    ensure_club_members_role_column(engine)
     os.makedirs("uploads/avatars", exist_ok=True)
     if os.getenv("AUTO_SEED_DEMO", "false").strip().lower() == "true":
         db = SessionLocal()

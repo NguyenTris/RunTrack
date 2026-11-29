@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#1A1D20"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:text="TẠO SỰ KIỆN CHẠY BỘ MỚI"
+        android:textColor="#F4C073"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:text="Tổ chức buổi chạy và mời toàn bộ thành viên tham gia"
+        android:textColor="#8E8E93"
+        android:textSize="12sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="16dp"
+        android:background="#262B30" />
+
+    <!-- Tên sự kiện -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tên sự kiện (*)"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/et_dialog_event_title"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="6dp"
+        android:autofillHints=""
+        android:background="@drawable/bg_chat_search"
+        android:hint="VD: Chạy dài cuối tuần Hồ Con Rùa"
+        android:inputType="textCapWords"
+        android:maxLines="1"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#8E8E93"
+        android:textSize="14sp" />
+
+    <!-- Thời gian -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Thời gian diễn ra (*)"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/et_dialog_event_time"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="6dp"
+        android:autofillHints=""
+        android:background="@drawable/bg_chat_search"
+        android:hint="VD: Chủ Nhật 05:30 AM - 06/12/2026"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#8E8E93"
+        android:textSize="14sp" />
+
+    <!-- Địa điểm -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Địa điểm tập trung (*)"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/et_dialog_event_location"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="6dp"
+        android:autofillHints=""
+        android:background="@drawable/bg_chat_search"
+        android:hint="VD: Công viên Bến Bạch Đằng, Quận 1"
+        android:inputType="textCapWords"
+        android:maxLines="1"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#8E8E93"
+        android:textSize="14sp" />
+
+    <!-- Mô tả / Cự ly -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Mô tả / Ghi chú cự ly"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/et_dialog_event_description"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginTop="6dp"
+        android:autofillHints=""
+        android:background="@drawable/bg_chat_search"
+        android:gravity="top|start"
+        android:hint="VD: 10 KM Pace 6:00, mang nước cá nhân..."
+        android:inputType="textMultiLine"
+        android:padding="12dp"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#8E8E93"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_dialog_event_cancel"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="Hủy"
+            android:textColor="#8E8E93"
+            android:textSize="13sp"
+            app:backgroundTint="#262B30"
+            app:cornerRadius="21dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_dialog_event_submit"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Tạo sự kiện"
+            android:textColor="#121212"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="#F4C073"
+            app:cornerRadius="21dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

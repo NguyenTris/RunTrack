@@ -660,6 +660,120 @@
       "name": "5. Clubs",
       "item": [
         {
+          "name": "Create Club Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 403', function () {",
+                  "    pm.expect([200, 403, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sự kiện chạy bộ cuối tuần\",\n  \"event_time\": \"Chủ Nhật 05:30 AM\",\n  \"location\": \"Công viên Bách Thảo\",\n  \"description\": \"5 KM Pace 6:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clubs/{{club_id}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "{{club_id}}", "events"]
+            }
+          }
+        },
+        {
+          "name": "Create Club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CLB Postman Test\",\n  \"description\": \"Mô tả CLB test\",\n  \"location\": \"Hà Nội\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clubs",
+              "host": ["{{base_url}}"],
+              "path": ["clubs"]
+            }
+          }
+        },
+        {
+          "name": "Disband Club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 403', function () {",
+                  "    pm.expect([200, 403, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clubs/{{club_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "{{club_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Leave Club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 400', function () {",
+                  "    pm.expect([200, 400, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clubs/{{club_id}}/leave",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "{{club_id}}", "leave"]
+            }
+          }
+        },
+        {
           "name": "Toggle Join Club",
           "event": [
             {
@@ -752,6 +866,111 @@
               "raw": "{{base_url}}/clubs/events/{{event_id}}/toggle-register",
               "host": ["{{base_url}}"],
               "path": ["clubs", "events", "{{event_id}}", "toggle-register"]
+            }
+          }
+        },
+        {
+          "name": "Get My Clubs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "pm.test('Has joined_clubs and pending_invitations', function () {",
+                  "    pm.expect(json).to.have.property('joined_clubs');",
+                  "    pm.expect(json).to.have.property('pending_invitations');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clubs/my",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "my"]
+            }
+          }
+        },
+        {
+          "name": "Invite Friend to Club",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 400', function () {",
+                  "    pm.expect([200, 400, 403]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clubs/{{club_id}}/invite/{{friend_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "{{club_id}}", "invite", "{{friend_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Accept Club Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 404', function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clubs/invitations/{{invitation_id}}/accept",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "invitations", "{{invitation_id}}", "accept"]
+            }
+          }
+        },
+        {
+          "name": "Reject/Cancel Club Invitation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 404', function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clubs/invitations/{{invitation_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "invitations", "{{invitation_id}}"]
             }
           }
         }
