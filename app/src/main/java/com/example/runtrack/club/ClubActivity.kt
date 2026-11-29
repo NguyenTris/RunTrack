@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
@@ -51,10 +52,12 @@ class ClubActivity : AppCompatActivity() {
     private lateinit var layoutListContainer: View
     private lateinit var etSearch: EditText
     private lateinit var rvClubList: RecyclerView
+    private var btnCreateClubEvent: MaterialButton? = null
 
     private var clubId: Int = 1
     private var clubName: String = "RunTrack Club"
     private var currentTab = 0
+    private var isClubOwner: Boolean = false
 
     private var clubMembers: List<ClubMember> = emptyList()
     private var clubEvents: MutableList<ClubEvent> = mutableListOf()
@@ -103,6 +106,7 @@ class ClubActivity : AppCompatActivity() {
         layoutOverview = findViewById(R.id.layout_club_overview)
         layoutListContainer = findViewById(R.id.layout_club_list_container)
         etSearch = findViewById(R.id.et_club_search)
+        btnCreateClubEvent = findViewById(R.id.btn_create_club_event)
         rvClubList = findViewById(R.id.rv_club_list)
         rvClubList.layoutManager = LinearLayoutManager(this)
     }
@@ -122,6 +126,10 @@ class ClubActivity : AppCompatActivity() {
                 putExtra("EXTRA_LAST_MSG", "Chào mừng bạn đến phòng chat $clubName")
             }
             startActivity(intent)
+        }
+
+        btnCreateClubEvent?.setOnClickListener {
+            showCreateClubEventDialog()
         }
 
         etSearch.addTextChangedListener(object : TextWatcher {
@@ -152,6 +160,7 @@ class ClubActivity : AppCompatActivity() {
 
     private fun bindClubDetail(detail: ClubDetailResponse) {
         clubName = detail.name.ifBlank { clubName }
+        isClubOwner = detail.is_owner
         tvClubMainName.text = clubName
         val locStr = if (!detail.location.isNullOrBlank()) " • ${detail.location}" else ""
         tvClubMainSub.text = "${detail.member_count} thành viên$locStr"
@@ -378,8 +387,73 @@ class ClubActivity : AppCompatActivity() {
 
         layoutOverview.visibility = View.GONE
         layoutListContainer.visibility = View.VISIBLE
+
+        if (tabIndex == 2 && isClubOwner) {
+            btnCreateClubEvent?.visibility = View.VISIBLE
+        } else {
+            btnCreateClubEvent?.visibility = View.GONE
+        }
+
         etSearch.text.clear()
         bindListTab(tabIndex)
+    }
+
+    private fun showCreateClubEventDialog() {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_create_club_event, null)
+        val etTitle = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_event_title)
+        val etTime = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_event_time)
+        val etLocation = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_event_location)
+        val etDescription = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_event_description)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btn_dialog_event_cancel)
+        val btnSubmit = dialogView.findViewById<MaterialButton>(R.id.btn_dialog_event_submit)
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        btnSubmit.setOnClickListener {
+            val title = etTitle.text.toString().trim()
+            val time = etTime.text.toString().trim()
+            val location = etLocation.text.toString().trim()
+            val description = etDescription.text.toString().trim()
+
+            if (title.isEmpty() || time.isEmpty() || location.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập Tên, Thời gian và Địa điểm sự kiện", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            btnSubmit.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    val request = com.example.runtrack.network.model.community.CreateClubEventRequest(
+                        title = title,
+                        event_time = time,
+                        location = location,
+                        description = description
+                    )
+                    val response = withContext(Dispatchers.IO) {
+                        ApiClient.getAuthenticatedService(this@ClubActivity).createClubEvent(clubId, request)
+                    }
+                    if (response.isSuccessful) {
+                        Toast.makeText(this@ClubActivity, "Tạo sự kiện '$title' thành công!", Toast.LENGTH_SHORT).show()
+                        dialog.dismiss()
+                        loadClubDetail()
+                    } else {
+                        Toast.makeText(this@ClubActivity, "Không thể tạo sự kiện", Toast.LENGTH_SHORT).show()
+                        btnSubmit.isEnabled = true
+                    }
+                } catch (_: Exception) {
+                    Toast.makeText(this@ClubActivity, "Lỗi kết nối khi tạo sự kiện", Toast.LENGTH_SHORT).show()
+                    btnSubmit.isEnabled = true
+                }
+            }
+        }
+
+        dialog.show()
     }
 
     private fun bindListTab(tabIndex: Int) {

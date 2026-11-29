@@ -316,6 +316,19 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/layout_club_tabs">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_create_club_event"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            android:text="+ Tạo sự kiện mới"
+            android:textColor="#121212"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:backgroundTint="#F4C073"
+            app:cornerRadius="6dp" />
+
         <EditText
             android:id="@+id/et_club_search"
             android:layout_width="match_parent"
