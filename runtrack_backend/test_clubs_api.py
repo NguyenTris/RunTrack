@@ -1,0 +1,126 @@
+from auth import create_access_token, get_password_hash
+from models import ActivityDB, ClubDB, ClubMemberDB, FriendshipDB, UserDB, UserProfileDB
+from seed import seed_database
+
+
+def _auth_header(email: str):
+    token = create_access_token({"sub": email})
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_get_my_clubs_and_sorting(client, db_session):
+    seed_database(db_session)
+    user = db_session.query(UserDB).filter(UserDB.email == "runner1@runtrack.app").first()
+    assert user is not None
+
+    headers = _auth_header(user.email)
+    res = client.get("/clubs/my", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    assert "joined_clubs" in data
+    assert "pending_invitations" in data
+    assert isinstance(data["joined_clubs"], list)
+    assert isinstance(data["pending_invitations"], list)
+
+
+def test_get_club_detail_real_stats(client, db_session):
+    user1 = UserDB(email="c1@test.com", password_hash=get_password_hash("Pass123"))
+    user2 = UserDB(email="c2@test.com", password_hash=get_password_hash("Pass123"))
+    club = ClubDB(name="CLB Kỷ Lục", description="Chạy đường dài")
+    db_session.add_all([user1, user2, club])
+    db_session.commit()
+
+    db_session.add_all([
+        UserProfileDB(user_id=user1.id, full_name="Runner Một"),
+        UserProfileDB(user_id=user2.id, full_name="Runner Hai"),
+        ClubMemberDB(club_id=club.id, user_id=user1.id),
+        ClubMemberDB(club_id=club.id, user_id=user2.id),
+        ActivityDB(user_id=user1.id, distance_km=12.5, duration_seconds=3600),
+        ActivityDB(user_id=user2.id, distance_km=18.0, duration_seconds=5000),
+    ])
+    db_session.commit()
+
+    h = _auth_header(user1.email)
+    res = client.get(f"/clubs/{club.id}/detail", headers=h)
+    assert res.status_code == 200
+    detail = res.json()
+    assert detail["club_id"] == club.id
+    assert detail["member_count"] == 2
+    assert detail["total_distance_km"] == 30.5
+    assert detail["is_joined"] is True
+    assert len(detail["members"]) == 2
+
+
+def test_club_invitation_flow(client, db_session):
+    u_inviter = UserDB(email="inviter@club.test", password_hash=get_password_hash("Pass123"))
+    u_invitee = UserDB(email="invitee@club.test", password_hash=get_password_hash("Pass123"))
+    db_session.add_all([u_inviter, u_invitee])
+    db_session.commit()
+
+    db_session.add_all([
+        UserProfileDB(user_id=u_inviter.id, full_name="Người Mời"),
+        UserProfileDB(user_id=u_invitee.id, full_name="Người Nhận"),
+        FriendshipDB(requester_id=u_inviter.id, addressee_id=u_invitee.id, status="accepted"),
+    ])
+    club = ClubDB(name="CLB Thử Thách Mới", description="Test Club")
+    db_session.add(club)
+    db_session.commit()
+
+    db_session.add(ClubMemberDB(club_id=club.id, user_id=u_inviter.id))
+    db_session.commit()
+
+    h_inviter = _auth_header(u_inviter.email)
+    h_invitee = _auth_header(u_invitee.email)
+
+    res_inv = client.post(f"/clubs/{club.id}/invite/{u_invitee.id}", headers=h_inviter)
+    assert res_inv.status_code == 200
+    inv_data = res_inv.json()
+    assert inv_data["club_id"] == club.id
+    invitation_id = inv_data["id"]
+
+    res_my = client.get("/clubs/my", headers=h_invitee)
+    assert res_my.status_code == 200
+    my_data = res_my.json()
+    assert len(my_data["pending_invitations"]) == 1
+    assert my_data["pending_invitations"][0]["id"] == invitation_id
+
+    res_accept = client.post(f"/clubs/invitations/{invitation_id}/accept", headers=h_invitee)
+    assert res_accept.status_code == 200
+    assert res_accept.json()["is_joined"] is True
+
+    res_my2 = client.get("/clubs/my", headers=h_invitee)
+    assert res_my2.status_code == 200
+    assert len(res_my2.json()["joined_clubs"]) == 1
+    assert len(res_my2.json()["pending_invitations"]) == 0
+
+
+def test_reject_club_invitation(client, db_session):
+    u_inviter = UserDB(email="inviter2@club.test", password_hash=get_password_hash("Pass123"))
+    u_invitee = UserDB(email="invitee2@club.test", password_hash=get_password_hash("Pass123"))
+    db_session.add_all([u_inviter, u_invitee])
+    db_session.commit()
+
+    db_session.add_all([
+        UserProfileDB(user_id=u_inviter.id, full_name="Người Mời 2"),
+        UserProfileDB(user_id=u_invitee.id, full_name="Người Nhận 2"),
+        FriendshipDB(requester_id=u_inviter.id, addressee_id=u_invitee.id, status="accepted"),
+    ])
+    club = ClubDB(name="CLB Từ Chối Test", description="Test Club 2")
+    db_session.add(club)
+    db_session.commit()
+
+    db_session.add(ClubMemberDB(club_id=club.id, user_id=u_inviter.id))
+    db_session.commit()
+
+    h_inviter = _auth_header(u_inviter.email)
+    h_invitee = _auth_header(u_invitee.email)
+
+    res_inv = client.post(f"/clubs/{club.id}/invite/{u_invitee.id}", headers=h_inviter)
+    assert res_inv.status_code == 200
+    invitation_id = res_inv.json()["id"]
+
+    res_del = client.delete(f"/clubs/invitations/{invitation_id}", headers=h_invitee)
+    assert res_del.status_code == 200
+
+    res_my = client.get("/clubs/my", headers=h_invitee)
+    assert len(res_my.json()["pending_invitations"]) == 0
