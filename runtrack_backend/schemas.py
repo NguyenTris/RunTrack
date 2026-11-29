@@ -334,6 +334,13 @@ class CreateClubRequest(BaseModel):
     location: Optional[str] = Field(default="", max_length=200)
 
 
+class CreateClubEventRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=150)
+    event_time: str = Field(..., min_length=1, max_length=120)
+    location: str = Field(..., min_length=1, max_length=200)
+    description: Optional[str] = Field(default="", max_length=1000)
+
+
 class ClubDetailResponse(BaseModel):
     club_id: int
     name: str

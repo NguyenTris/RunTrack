@@ -27,6 +27,7 @@ from schemas import (
     ClubInvitationItem,
     ClubMemberItem,
     ClubResponse,
+    CreateClubEventRequest,
     CreateClubRequest,
     GpsArtRouteItem,
     MyClubsResponse,
@@ -656,6 +657,54 @@ async def reject_or_cancel_club_invitation(
     db.commit()
     return {"message": "Đã xóa lời mời câu lạc bộ thành công"}
 
+
+
+@router.post("/clubs/{club_id}/events", response_model=ClubEventItem)
+async def create_club_event(
+    club_id: int,
+    body: CreateClubEventRequest,
+    current_user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    club = db.query(ClubDB).filter(ClubDB.id == club_id).first()
+    if not club:
+        raise HTTPException(status_code=404, detail="Không tìm thấy câu lạc bộ")
+
+    user_mem = (
+        db.query(ClubMemberDB)
+        .filter(ClubMemberDB.club_id == club_id, ClubMemberDB.user_id == current_user.id)
+        .first()
+    )
+    is_owner = (club.owner_id == current_user.id) or (user_mem and user_mem.role in ("admin", "owner"))
+    if not is_owner:
+        raise HTTPException(status_code=403, detail="Chỉ trưởng nhóm mới có quyền tạo sự kiện cho câu lạc bộ")
+
+    title_clean = body.title.strip()
+    if not title_clean:
+        raise HTTPException(status_code=400, detail="Tên sự kiện không được để trống")
+
+    time_clean = body.event_time.strip()
+    loc_clean = body.location.strip()
+    desc_clean = (body.description or "").strip()
+
+    if desc_clean and desc_clean not in time_clean:
+        time_clean = f"{time_clean} ({desc_clean})"
+
+    event = ClubEventDB(
+        club_id=club_id,
+        title=title_clean,
+        schedule_text=time_clean,
+        location=loc_clean,
+    )
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+
+    registration = ClubEventRegistrationDB(event_id=event.id, user_id=current_user.id)
+    db.add(registration)
+    db.commit()
+
+    return _build_club_event_item(event, current_user.id, db)
 
 
 @router.post("/clubs/events/{event_id}/toggle-register", response_model=ClubEventItem)
