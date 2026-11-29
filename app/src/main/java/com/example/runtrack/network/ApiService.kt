@@ -11,6 +11,7 @@ import com.example.runtrack.network.model.auth.ResetPasswordRequest
 import com.example.runtrack.network.model.community.ClubDetailResponse
 import com.example.runtrack.network.model.community.ClubEventItemDto
 import com.example.runtrack.network.model.community.ClubInvitationDto
+import com.example.runtrack.network.model.community.CreateClubRequest
 import com.example.runtrack.network.model.community.GpsArtRouteDto
 import com.example.runtrack.network.model.community.MyClubsResponse
 import com.example.runtrack.network.model.dashboard.ActivityCreateRequest
@@ -79,8 +80,17 @@ interface ApiService {
     @GET("clubs/my")
     suspend fun getMyClubs(): Response<MyClubsResponse>
 
+    @POST("clubs")
+    suspend fun createClub(@Body request: CreateClubRequest): Response<ClubDetailResponse>
+
     @GET("clubs/{club_id}/detail")
     suspend fun getClubDetail(@Path("club_id") clubId: Int): Response<ClubDetailResponse>
+
+    @DELETE("clubs/{club_id}")
+    suspend fun disbandClub(@Path("club_id") clubId: Int): Response<MessageResponse>
+
+    @POST("clubs/{club_id}/leave")
+    suspend fun leaveClub(@Path("club_id") clubId: Int): Response<MessageResponse>
 
     @POST("clubs/{club_id}/invite/{friend_id}")
     suspend fun inviteFriendToClub(

@@ -4,6 +4,12 @@ import com.example.runtrack.network.model.dashboard.RoutePointDto
 import com.example.runtrack.network.model.search.ClubResponse
 import com.google.gson.annotations.SerializedName
 
+data class CreateClubRequest(
+    val name: String,
+    val description: String = "",
+    val location: String = ""
+)
+
 data class ClubMemberDto(
     val user_id: Int = 0,
     val full_name: String = "",
@@ -37,6 +43,8 @@ data class ClubDetailResponse(
     val total_distance_km: Double = 0.0,
     val active_members_week: Int = 0,
     val is_joined: Boolean = false,
+    val is_owner: Boolean = false,
+    val current_user_role: String? = null,
     val latest_event: ClubEventItemDto? = null,
     val members: List<ClubMemberDto> = emptyList(),
     val events: List<ClubEventItemDto> = emptyList()
