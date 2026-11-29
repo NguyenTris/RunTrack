@@ -78,6 +78,70 @@ class MyClubsActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.btn_discover_clubs)?.setOnClickListener {
             startActivity(Intent(this, SearchActivity::class.java))
         }
+        findViewById<View>(R.id.btn_create_club_header)?.setOnClickListener {
+            showCreateClubDialog()
+        }
+    }
+
+    private fun showCreateClubDialog() {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_create_club, null)
+        val etName = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_club_name)
+        val etLocation = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_club_location)
+        val etDescription = dialogView.findViewById<android.widget.EditText>(R.id.et_dialog_club_description)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btn_dialog_cancel)
+        val btnSubmit = dialogView.findViewById<MaterialButton>(R.id.btn_dialog_submit)
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        btnCancel.setOnClickListener { dialog.dismiss() }
+
+        btnSubmit.setOnClickListener {
+            val name = etName.text.toString().trim()
+            val location = etLocation.text.toString().trim()
+            val description = etDescription.text.toString().trim()
+
+            if (name.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập tên câu lạc bộ", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            btnSubmit.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    val request = com.example.runtrack.network.model.community.CreateClubRequest(
+                        name = name,
+                        description = description,
+                        location = location
+                    )
+                    val response = withContext(Dispatchers.IO) {
+                        ApiClient.getAuthenticatedService(this@MyClubsActivity).createClub(request)
+                    }
+                    if (response.isSuccessful && response.body() != null) {
+                        val newClub = response.body()!!
+                        Toast.makeText(this@MyClubsActivity, "Tạo câu lạc bộ '${newClub.name}' thành công!", Toast.LENGTH_SHORT).show()
+                        dialog.dismiss()
+                        loadMyClubsData()
+
+                        val intent = Intent(this@MyClubsActivity, ClubActivity::class.java).apply {
+                            putExtra(ClubActivity.EXTRA_CLUB_ID, newClub.club_id)
+                        }
+                        startActivity(intent)
+                    } else {
+                        Toast.makeText(this@MyClubsActivity, "Tạo CLB thất bại: Tên CLB có thể đã bị trùng", Toast.LENGTH_SHORT).show()
+                        btnSubmit.isEnabled = true
+                    }
+                } catch (_: Exception) {
+                    Toast.makeText(this@MyClubsActivity, "Lỗi kết nối khi tạo câu lạc bộ", Toast.LENGTH_SHORT).show()
+                    btnSubmit.isEnabled = true
+                }
+            }
+        }
+
+        dialog.show()
     }
 
     private fun loadMyClubsData() {

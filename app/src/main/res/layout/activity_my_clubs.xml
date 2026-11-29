@@ -36,12 +36,28 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_create_club_header"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="+ Tạo CLB"
+            android:textColor="#121212"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:backgroundTint="#F4C073"
+            app:cornerRadius="16dp" />
+
         <ImageView
             android:id="@+id/btn_discover_clubs"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@+id/btn_create_club_header"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Discover"
             android:padding="4dp"
