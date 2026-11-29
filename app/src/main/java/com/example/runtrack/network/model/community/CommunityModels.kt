@@ -1,12 +1,16 @@
 package com.example.runtrack.network.model.community
 
 import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.example.runtrack.network.model.search.ClubResponse
 import com.google.gson.annotations.SerializedName
 
 data class ClubMemberDto(
     val user_id: Int = 0,
     val full_name: String = "",
+    val avatar_url: String? = null,
     val role: String = "Thành viên",
+    @SerializedName(value = "total_km", alternate = ["total_distance_km"])
+    val total_km: Double = 0.0,
     @SerializedName(value = "weekly_distance_km", alternate = ["weekly_km"])
     val weekly_distance_km: Double = 0.0
 )
@@ -27,10 +31,31 @@ data class ClubDetailResponse(
     val club_id: Int = 0,
     val name: String = "",
     val description: String = "",
+    val location: String? = null,
+    val created_at: String? = null,
     val member_count: Int = 0,
+    val total_distance_km: Double = 0.0,
+    val active_members_week: Int = 0,
     val is_joined: Boolean = false,
+    val latest_event: ClubEventItemDto? = null,
     val members: List<ClubMemberDto> = emptyList(),
     val events: List<ClubEventItemDto> = emptyList()
+)
+
+data class ClubInvitationDto(
+    val id: Int = 0,
+    val club_id: Int = 0,
+    val club_name: String = "",
+    val inviter_id: Int = 0,
+    val inviter_name: String = "",
+    val inviter_avatar_url: String? = null,
+    val club_member_count: Int = 0,
+    val created_at: String? = null
+)
+
+data class MyClubsResponse(
+    val joined_clubs: List<ClubResponse> = emptyList(),
+    val pending_invitations: List<ClubInvitationDto> = emptyList()
 )
 
 data class GpsArtRouteDto(
