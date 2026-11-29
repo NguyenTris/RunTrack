@@ -27,6 +27,7 @@ from schemas import (
     ClubInvitationItem,
     ClubMemberItem,
     ClubResponse,
+    CreateClubRequest,
     GpsArtRouteItem,
     MyClubsResponse,
     RoutePoint,
@@ -378,12 +379,18 @@ async def get_club_detail(
     location = latest_event.location if latest_event and latest_event.location else "Hà Nội"
     created_at_str = club.created_at.strftime("%d/%m/%Y") if hasattr(club, "created_at") and club.created_at else "01/01/2026"
 
-    is_joined = (
+    user_membership = (
         db.query(ClubMemberDB)
         .filter(ClubMemberDB.club_id == club_id, ClubMemberDB.user_id == current_user.id)
         .first()
-        is not None
     )
+    is_joined = user_membership is not None
+    is_owner = (
+        (club.owner_id is not None and club.owner_id == current_user.id)
+        or (user_membership is not None and user_membership.role in ("admin", "owner"))
+        or (earliest_member_id is not None and earliest_member_id == current_user.id)
+    )
+    current_user_role = user_membership.role if user_membership else None
 
     return ClubDetailResponse(
         club_id=club.id,
@@ -395,10 +402,129 @@ async def get_club_detail(
         total_distance_km=total_distance_km,
         active_members_week=active_members_week,
         is_joined=is_joined,
+        is_owner=is_owner,
+        current_user_role=current_user_role,
         latest_event=latest_event,
         members=members,
         events=event_items,
     )
+
+
+@router.post("/clubs", response_model=ClubDetailResponse)
+async def create_club(
+    body: CreateClubRequest,
+    current_user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    name_clean = body.name.strip()
+    if not name_clean:
+        raise HTTPException(status_code=400, detail="Tên câu lạc bộ không được để trống")
+
+    existing = db.query(ClubDB).filter(ClubDB.name.ilike(name_clean)).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Tên câu lạc bộ đã tồn tại, vui lòng chọn tên khác")
+
+    new_club = ClubDB(
+        name=name_clean,
+        description=(body.description or "").strip(),
+        owner_id=current_user.id,
+    )
+    db.add(new_club)
+    db.commit()
+    db.refresh(new_club)
+
+    membership = ClubMemberDB(club_id=new_club.id, user_id=current_user.id, role="admin")
+    db.add(membership)
+
+    loc_clean = (body.location or "").strip()
+    if loc_clean:
+        welcome_event = ClubEventDB(
+            club_id=new_club.id,
+            title=f"Buổi tập đầu tiên cùng {new_club.name}",
+            schedule_text="Cuối tuần này 05:30 AM",
+            location=loc_clean,
+        )
+        db.add(welcome_event)
+
+    db.commit()
+    return await get_club_detail(new_club.id, current_user, db)
+
+
+@router.delete("/clubs/{club_id}")
+async def disband_club(
+    club_id: int,
+    current_user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    club = db.query(ClubDB).filter(ClubDB.id == club_id).first()
+    if not club:
+        raise HTTPException(status_code=404, detail="Không tìm thấy câu lạc bộ")
+
+    user_mem = (
+        db.query(ClubMemberDB)
+        .filter(ClubMemberDB.club_id == club_id, ClubMemberDB.user_id == current_user.id)
+        .first()
+    )
+    is_owner = (club.owner_id == current_user.id) or (user_mem and user_mem.role in ("admin", "owner"))
+    if not is_owner:
+        raise HTTPException(status_code=403, detail="Chỉ trưởng nhóm mới có quyền giải tán câu lạc bộ")
+
+    db.query(ClubInvitationDB).filter(ClubInvitationDB.club_id == club_id).delete(synchronize_session=False)
+    db.query(ClubEventRegistrationDB).filter(
+        ClubEventRegistrationDB.event_id.in_(
+            db.query(ClubEventDB.id).filter(ClubEventDB.club_id == club_id)
+        )
+    ).delete(synchronize_session=False)
+    db.query(ClubEventDB).filter(ClubEventDB.club_id == club_id).delete(synchronize_session=False)
+    db.query(ChatMessageDB).filter(ChatMessageDB.club_id == club_id).delete(synchronize_session=False)
+    db.query(ClubMemberDB).filter(ClubMemberDB.club_id == club_id).delete(synchronize_session=False)
+    db.delete(club)
+
+    db.commit()
+    return {"message": "Đã giải tán câu lạc bộ thành công"}
+
+
+@router.post("/clubs/{club_id}/leave")
+async def leave_club(
+    club_id: int,
+    current_user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    club = db.query(ClubDB).filter(ClubDB.id == club_id).first()
+    if not club:
+        raise HTTPException(status_code=404, detail="Không tìm thấy câu lạc bộ")
+
+    user_mem = (
+        db.query(ClubMemberDB)
+        .filter(ClubMemberDB.club_id == club_id, ClubMemberDB.user_id == current_user.id)
+        .first()
+    )
+    if not user_mem:
+        raise HTTPException(status_code=400, detail="Bạn không phải là thành viên của câu lạc bộ này")
+
+    total_members = db.query(ClubMemberDB).filter(ClubMemberDB.club_id == club_id).count()
+    is_owner = (club.owner_id == current_user.id) or (user_mem.role in ("admin", "owner"))
+
+    if is_owner and total_members > 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Trưởng nhóm không thể rời câu lạc bộ khi còn thành viên khác. Vui lòng giải tán câu lạc bộ hoặc chuyển quyền trưởng nhóm",
+        )
+
+    db.delete(user_mem)
+    if total_members <= 1:
+        db.query(ClubInvitationDB).filter(ClubInvitationDB.club_id == club_id).delete(synchronize_session=False)
+        db.query(ClubEventRegistrationDB).filter(
+            ClubEventRegistrationDB.event_id.in_(
+                db.query(ClubEventDB.id).filter(ClubEventDB.club_id == club_id)
+            )
+        ).delete(synchronize_session=False)
+        db.query(ClubEventDB).filter(ClubEventDB.club_id == club_id).delete(synchronize_session=False)
+        db.query(ChatMessageDB).filter(ChatMessageDB.club_id == club_id).delete(synchronize_session=False)
+        db.delete(club)
+
+    db.commit()
+    return {"message": "Đã rời câu lạc bộ thành công"}
 
 
 @router.post("/clubs/{club_id}/invite/{friend_id}", response_model=ClubInvitationItem)
