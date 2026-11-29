@@ -277,13 +277,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
                 android:text="VÀO PHÒNG CHAT CLB"
                 android:textColor="#121212"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="#F4C073"
                 app:cornerRadius="8dp" />
+
+            <!-- Danger Action Button: Disband or Leave Club -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_club_danger_action"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="24dp"
+                android:visibility="gone"
+                android:text="GIẢI TÁN CÂU LẠC BỘ"
+                android:textColor="#FF5252"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#2A1616"
+                app:cornerRadius="8dp"
+                app:strokeColor="#FF5252"
+                app:strokeWidth="1dp" />
 
         </LinearLayout>
 

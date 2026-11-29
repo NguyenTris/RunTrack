@@ -185,8 +185,87 @@ class ClubActivity : AppCompatActivity() {
             )
         }
 
+        val btnDanger = findViewById<MaterialButton>(R.id.btn_club_danger_action)
+        if (detail.is_owner) {
+            btnDanger?.visibility = View.VISIBLE
+            btnDanger?.text = "GIẢI TÁN CÂU LẠC BỘ"
+            btnDanger?.setTextColor(Color.parseColor("#FF5252"))
+            btnDanger?.setOnClickListener {
+                confirmDisbandClub()
+            }
+        } else if (detail.is_joined) {
+            btnDanger?.visibility = View.VISIBLE
+            btnDanger?.text = "RỜI CÂU LẠC BỘ"
+            btnDanger?.setTextColor(Color.parseColor("#FFA726"))
+            btnDanger?.setOnClickListener {
+                confirmLeaveClub()
+            }
+        } else {
+            btnDanger?.visibility = View.GONE
+        }
+
         clubEvents = detail.events.map { it.toUiModel() }.toMutableList()
         selectTab(currentTab)
+    }
+
+    private fun confirmDisbandClub() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Giải tán câu lạc bộ")
+            .setMessage("Toàn bộ thành viên, sự kiện và lịch sử trò chuyện của CLB sẽ bị xóa vĩnh viễn. Bạn có chắc chắn muốn giải tán?")
+            .setPositiveButton("Giải tán") { dialog, _ ->
+                dialog.dismiss()
+                disbandClubApi()
+            }
+            .setNegativeButton("Hủy") { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun disbandClubApi() {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@ClubActivity).disbandClub(clubId)
+                }
+                if (response.isSuccessful) {
+                    Toast.makeText(this@ClubActivity, "Đã giải tán câu lạc bộ thành công", Toast.LENGTH_SHORT).show()
+                    finish()
+                } else {
+                    Toast.makeText(this@ClubActivity, "Không thể giải tán câu lạc bộ", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                Toast.makeText(this@ClubActivity, "Lỗi kết nối khi giải tán câu lạc bộ", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun confirmLeaveClub() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Rời câu lạc bộ")
+            .setMessage("Bạn có chắc chắn muốn rời khỏi câu lạc bộ $clubName?")
+            .setPositiveButton("Rời CLB") { dialog, _ ->
+                dialog.dismiss()
+                leaveClubApi()
+            }
+            .setNegativeButton("Hủy") { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun leaveClubApi() {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@ClubActivity).leaveClub(clubId)
+                }
+                if (response.isSuccessful) {
+                    Toast.makeText(this@ClubActivity, "Đã rời câu lạc bộ thành công", Toast.LENGTH_SHORT).show()
+                    finish()
+                } else {
+                    Toast.makeText(this@ClubActivity, "Không thể rời câu lạc bộ", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                Toast.makeText(this@ClubActivity, "Lỗi kết nối khi rời câu lạc bộ", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun loadFriendsForInvite() {
