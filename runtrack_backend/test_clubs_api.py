@@ -166,3 +166,47 @@ def test_create_and_disband_club(client, db_session):
     # Kiểm tra CLB đã bị xóa hoàn toàn khỏi DB
     res_detail = client.get(f"/clubs/{club_id}/detail", headers=h_owner)
     assert res_detail.status_code == 404
+
+
+def test_create_club_event_and_permission_check(client, db_session):
+    u_owner = UserDB(email="ev_owner@club.test", password_hash=get_password_hash("Pass123"))
+    u_member = UserDB(email="ev_member@club.test", password_hash=get_password_hash("Pass123"))
+    club = ClubDB(name="CLB Event Test", description="Sự kiện CLB")
+    db_session.add_all([u_owner, u_member, club])
+    db_session.commit()
+
+    club.owner_id = u_owner.id
+    db_session.add_all([
+        ClubMemberDB(club_id=club.id, user_id=u_owner.id, role="admin"),
+        ClubMemberDB(club_id=club.id, user_id=u_member.id, role="member"),
+    ])
+    db_session.commit()
+
+    h_owner = _auth_header(u_owner.email)
+    h_member = _auth_header(u_member.email)
+
+    res_fail = client.post(f"/clubs/{club.id}/events", json={
+        "title": "Chạy Hồ Tây",
+        "event_time": "Chủ Nhật 05:00 AM",
+        "location": "Công viên Bách Thảo",
+        "description": "5 KM Pace 6:00"
+    }, headers=h_member)
+    assert res_fail.status_code == 403
+
+    res_ok = client.post(f"/clubs/{club.id}/events", json={
+        "title": "Chạy dài Hồ Cầu Giấy",
+        "event_time": "Thứ Bảy 05:30 AM",
+        "location": "Công viên Cầu Giấy",
+        "description": "10 KM"
+    }, headers=h_owner)
+    assert res_ok.status_code == 200
+    ev_data = res_ok.json()
+    assert ev_data["title"] == "Chạy dài Hồ Cầu Giấy"
+    assert ev_data["registered_count"] == 1
+    assert ev_data["is_registered"] is True
+
+    res_detail = client.get(f"/clubs/{club.id}/detail", headers=h_owner)
+    assert res_detail.status_code == 200
+    detail = res_detail.json()
+    assert detail["latest_event"] is not None
+    assert detail["latest_event"]["title"] == "Chạy dài Hồ Cầu Giấy"

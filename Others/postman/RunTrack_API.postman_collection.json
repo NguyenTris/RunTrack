@@ -660,6 +660,38 @@
       "name": "5. Clubs",
       "item": [
         {
+          "name": "Create Club Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 403', function () {",
+                  "    pm.expect([200, 403, 404]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sự kiện chạy bộ cuối tuần\",\n  \"event_time\": \"Chủ Nhật 05:30 AM\",\n  \"location\": \"Công viên Bách Thảo\",\n  \"description\": \"5 KM Pace 6:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clubs/{{club_id}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["clubs", "{{club_id}}", "events"]
+            }
+          }
+        },
+        {
           "name": "Create Club",
           "event": [
             {
