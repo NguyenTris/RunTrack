@@ -328,6 +328,12 @@ class ClubEventItem(BaseModel):
     is_registered: bool
 
 
+class CreateClubRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    description: Optional[str] = Field(default="", max_length=1000)
+    location: Optional[str] = Field(default="", max_length=200)
+
+
 class ClubDetailResponse(BaseModel):
     club_id: int
     name: str
@@ -338,6 +344,8 @@ class ClubDetailResponse(BaseModel):
     total_distance_km: float = 0.0
     active_members_week: int = 0
     is_joined: bool = False
+    is_owner: bool = False
+    current_user_role: Optional[str] = None
     latest_event: Optional[ClubEventItem] = None
     members: List[ClubMemberItem] = Field(default_factory=list)
     events: List[ClubEventItem] = Field(default_factory=list)

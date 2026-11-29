@@ -373,3 +373,28 @@ def ensure_clubs_created_at_column(db_engine) -> None:
         conn.execute(text("ALTER TABLE clubs ADD COLUMN created_at TIMESTAMP"))
 
 
+def ensure_clubs_owner_id_column(db_engine) -> None:
+    """Bổ sung cột clubs.owner_id an toàn cho DB cũ (PostgreSQL & SQLite)."""
+    inspector = inspect(db_engine)
+    if not inspector.has_table("clubs"):
+        return
+    columns = {col["name"] for col in inspector.get_columns("clubs")}
+    if "owner_id" in columns:
+        return
+    with db_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE clubs ADD COLUMN owner_id INTEGER"))
+
+
+def ensure_club_members_role_column(db_engine) -> None:
+    """Bổ sung cột club_members.role an toàn cho DB cũ (PostgreSQL & SQLite)."""
+    inspector = inspect(db_engine)
+    if not inspector.has_table("club_members"):
+        return
+    columns = {col["name"] for col in inspector.get_columns("club_members")}
+    if "role" in columns:
+        return
+    with db_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE club_members ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'member'"))
+
+
+

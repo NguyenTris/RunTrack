@@ -69,6 +69,7 @@ class ClubDB(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     name = Column(String(120), unique=True, index=True, nullable=False)
     description = Column(Text, nullable=False, default="")
+    owner_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 
@@ -81,6 +82,7 @@ class ClubMemberDB(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     club_id = Column(Integer, ForeignKey("clubs.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    role = Column(String(20), nullable=False, default="member")  # "admin" hoặc "member"
     joined_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 
