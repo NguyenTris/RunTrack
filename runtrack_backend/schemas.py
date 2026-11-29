@@ -311,7 +311,10 @@ class LeaderboardResponse(BaseModel):
 class ClubMemberItem(BaseModel):
     user_id: int
     full_name: str
-    weekly_km: float
+    avatar_url: Optional[str] = None
+    role: str = "Thành viên"
+    total_km: float = 0.0
+    weekly_km: float = 0.0
     joined_at: Optional[str] = None
 
 
@@ -329,10 +332,31 @@ class ClubDetailResponse(BaseModel):
     club_id: int
     name: str
     description: str
+    location: Optional[str] = None
+    created_at: Optional[str] = None
     member_count: int
-    is_joined: bool
-    members: List[ClubMemberItem]
-    events: List[ClubEventItem]
+    total_distance_km: float = 0.0
+    active_members_week: int = 0
+    is_joined: bool = False
+    latest_event: Optional[ClubEventItem] = None
+    members: List[ClubMemberItem] = Field(default_factory=list)
+    events: List[ClubEventItem] = Field(default_factory=list)
+
+
+class ClubInvitationItem(BaseModel):
+    id: int
+    club_id: int
+    club_name: str
+    inviter_id: int
+    inviter_name: str
+    inviter_avatar_url: Optional[str] = None
+    club_member_count: int
+    created_at: Optional[str] = None
+
+
+class MyClubsResponse(BaseModel):
+    joined_clubs: List[ClubResponse] = Field(default_factory=list)
+    pending_invitations: List[ClubInvitationItem] = Field(default_factory=list)
 
 
 class GpsArtRouteItem(BaseModel):

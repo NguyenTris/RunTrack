@@ -169,3 +169,16 @@ class FriendshipDB(Base):
     )
 
 
+class ClubInvitationDB(Base):
+    """Bảng lời mời tham gia câu lạc bộ."""
+
+    __tablename__ = "club_invitations"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    club_id = Column(Integer, ForeignKey("clubs.id", ondelete="CASCADE"), nullable=False, index=True)
+    inviter_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    invitee_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="pending")  # "pending" hoặc "accepted"
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
+

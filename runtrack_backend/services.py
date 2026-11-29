@@ -360,3 +360,16 @@ def ensure_users_avatar_url_column(db_engine) -> None:
     with db_engine.begin() as conn:
         conn.execute(text("ALTER TABLE users ADD COLUMN avatar_url VARCHAR(500)"))
 
+
+def ensure_clubs_created_at_column(db_engine) -> None:
+    """Bổ sung cột clubs.created_at an toàn cho DB cũ (PostgreSQL & SQLite)."""
+    inspector = inspect(db_engine)
+    if not inspector.has_table("clubs"):
+        return
+    columns = {col["name"] for col in inspector.get_columns("clubs")}
+    if "created_at" in columns:
+        return
+    with db_engine.begin() as conn:
+        conn.execute(text("ALTER TABLE clubs ADD COLUMN created_at TIMESTAMP"))
+
+
