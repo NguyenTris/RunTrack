@@ -357,14 +357,19 @@ async def get_club_detail(
         )
         total_km_map = {uid: round(float(km or 0.0), 2) for uid, km in agg_total}
 
-    earliest_member_id = member_ids[0] if member_ids else None
+    def _determine_member_role_label(m_user_id: int, m_role: str) -> str:
+        if club.owner_id is not None and m_user_id == club.owner_id:
+            return "Trưởng nhóm"
+        if m_role in ("admin", "owner", "Trưởng nhóm"):
+            return "Trưởng nhóm"
+        return "Thành viên"
 
     members = [
         ClubMemberItem(
             user_id=user.id,
             full_name=(profile.full_name if profile and profile.full_name else user.email.split("@")[0]),
             avatar_url=(profile.avatar_url if profile and profile.avatar_url else user.avatar_url),
-            role=("Trưởng nhóm" if user.id == earliest_member_id else "Thành viên"),
+            role=_determine_member_role_label(user.id, membership.role or "member"),
             total_km=total_km_map.get(user.id, 0.0),
             weekly_km=weekly_km_map.get(user.id, 0.0),
             joined_at=membership.joined_at.isoformat() if membership.joined_at else None,
@@ -388,8 +393,7 @@ async def get_club_detail(
     is_joined = user_membership is not None
     is_owner = (
         (club.owner_id is not None and club.owner_id == current_user.id)
-        or (user_membership is not None and user_membership.role in ("admin", "owner"))
-        or (earliest_member_id is not None and earliest_member_id == current_user.id)
+        or (user_membership is not None and user_membership.role in ("admin", "owner", "Trưởng nhóm"))
     )
     current_user_role = user_membership.role if user_membership else None
 
