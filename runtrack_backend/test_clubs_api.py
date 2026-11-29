@@ -124,3 +124,45 @@ def test_reject_club_invitation(client, db_session):
 
     res_my = client.get("/clubs/my", headers=h_invitee)
     assert len(res_my.json()["pending_invitations"]) == 0
+
+
+def test_create_and_disband_club(client, db_session):
+    u_owner = UserDB(email="owner@club.test", password_hash=get_password_hash("Pass123"))
+    u_member = UserDB(email="member@club.test", password_hash=get_password_hash("Pass123"))
+    db_session.add_all([u_owner, u_member])
+    db_session.commit()
+
+    h_owner = _auth_header(u_owner.email)
+    h_member = _auth_header(u_member.email)
+
+    # 1. Owner tạo CLB mới
+    res_create = client.post("/clubs", json={
+        "name": "CLB Sài Gòn Night Run",
+        "description": "Chạy đêm Sài Gòn",
+        "location": "Quận 1, TP.HCM"
+    }, headers=h_owner)
+    assert res_create.status_code == 200
+    created_club = res_create.json()
+    club_id = created_club["club_id"]
+    assert created_club["name"] == "CLB Sài Gòn Night Run"
+    assert created_club["is_owner"] is True
+
+    # 2. Thêm member vào CLB
+    db_session.add(ClubMemberDB(club_id=club_id, user_id=u_member.id, role="member"))
+    db_session.commit()
+
+    # Member thường thử giải tán CLB -> 403 Forbidden
+    res_disband_fail = client.delete(f"/clubs/{club_id}", headers=h_member)
+    assert res_disband_fail.status_code == 403
+
+    # Member thường rời CLB thành công
+    res_leave = client.post(f"/clubs/{club_id}/leave", headers=h_member)
+    assert res_leave.status_code == 200
+
+    # Owner giải tán CLB thành công
+    res_disband_ok = client.delete(f"/clubs/{club_id}", headers=h_owner)
+    assert res_disband_ok.status_code == 200
+
+    # Kiểm tra CLB đã bị xóa hoàn toàn khỏi DB
+    res_detail = client.get(f"/clubs/{club_id}/detail", headers=h_owner)
+    assert res_detail.status_code == 404
