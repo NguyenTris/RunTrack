@@ -6,5 +6,7 @@ data class SearchItem(
     val subtitle: String,
     val type: SearchType,
     val avatarResId: Int? = null,
+    val avatarUrl: String? = null,
+    val friendStatus: String = "none",
     var isActionDone: Boolean = false
 )

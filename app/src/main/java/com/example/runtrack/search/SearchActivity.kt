@@ -19,9 +19,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.R
+import com.example.runtrack.chat.ChatDetailActivity
 import com.example.runtrack.network.ApiClient
+import com.example.runtrack.network.model.friend.FriendSearchUserDto
 import com.example.runtrack.network.model.search.ClubResponse
-import com.example.runtrack.network.model.search.FriendResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -67,6 +68,11 @@ class SearchActivity : AppCompatActivity() {
         updateTabSelection(SearchType.ALL)
     }
 
+    override fun onResume() {
+        super.onResume()
+        scheduleSearch(debounceMs = 0L)
+    }
+
     private fun initViews() {
         tvTopTitle = findViewById(R.id.tv_search_top_title)
         etQuery = findViewById(R.id.et_search_query)
@@ -109,6 +115,14 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun openSearchDetail(item: SearchItem) {
+        if (item.type == SearchType.FRIEND) {
+            val targetUserId = item.id.toIntOrNull() ?: return
+            if (item.friendStatus == "accepted") {
+                openChatWithUser(targetUserId, item.name, item.avatarUrl)
+            }
+            return
+        }
+
         val intent = Intent(this, SearchDetailActivity::class.java).apply {
             putExtra("EXTRA_ITEM_ID", item.id)
             putExtra("EXTRA_ITEM_NAME", item.name)
@@ -125,14 +139,90 @@ class SearchActivity : AppCompatActivity() {
             return
         }
 
-        item.isActionDone = !item.isActionDone
-        val msg = if (item.isActionDone) {
-            "Đã gửi lời mời kết bạn đến ${item.name}"
-        } else {
-            "Đã hủy lời mời kết bạn"
+        val targetUserId = item.id.toIntOrNull() ?: return
+        when (item.friendStatus) {
+            "none" -> {
+                sendFriendRequest(targetUserId, item.name)
+            }
+            "pending_sent" -> {
+                removeFriendship(targetUserId, "Đã hủy lời mời kết bạn")
+            }
+            "pending_received" -> {
+                acceptFriendRequest(targetUserId)
+            }
+            "accepted" -> {
+                openChatWithUser(targetUserId, item.name, item.avatarUrl)
+            }
         }
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-        renderResults()
+    }
+
+    private fun sendFriendRequest(targetUserId: Int, targetName: String) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@SearchActivity).sendFriendRequest(targetUserId)
+                }
+                if (response.isSuccessful) {
+                    Toast.makeText(
+                        this@SearchActivity,
+                        response.body()?.message ?: "Đã gửi lời mời kết bạn đến $targetName",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    scheduleSearch(debounceMs = 0L)
+                } else {
+                    Toast.makeText(this@SearchActivity, "Không thể gửi lời mời kết bạn", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@SearchActivity, "Lỗi kết nối: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun acceptFriendRequest(requesterId: Int) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@SearchActivity).acceptFriendRequest(requesterId)
+                }
+                if (response.isSuccessful) {
+                    Toast.makeText(this@SearchActivity, "Đã chấp nhận lời mời kết bạn", Toast.LENGTH_SHORT).show()
+                    scheduleSearch(debounceMs = 0L)
+                } else {
+                    Toast.makeText(this@SearchActivity, "Chấp nhận lời mời thất bại", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@SearchActivity, "Lỗi kết nối: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun removeFriendship(targetUserId: Int, successMsg: String) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@SearchActivity).removeFriendship(targetUserId)
+                }
+                if (response.isSuccessful) {
+                    Toast.makeText(this@SearchActivity, successMsg, Toast.LENGTH_SHORT).show()
+                    scheduleSearch(debounceMs = 0L)
+                } else {
+                    Toast.makeText(this@SearchActivity, "Thao tác thất bại", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@SearchActivity, "Lỗi kết nối: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun openChatWithUser(receiverId: Int, name: String, avatarUrl: String?) {
+        val intent = Intent(this, ChatDetailActivity::class.java).apply {
+            putExtra("EXTRA_CHAT_NAME", name)
+            putExtra("EXTRA_RECEIVER_ID", receiverId)
+            putExtra("EXTRA_AVATAR_URL", avatarUrl)
+            putExtra("EXTRA_IS_GROUP", false)
+            putExtra("EXTRA_IS_ONLINE", true)
+        }
+        startActivity(intent)
     }
 
     private fun toggleClubMembership(clubId: Int) {
@@ -227,7 +317,7 @@ class SearchActivity : AppCompatActivity() {
         val combined = mutableListOf<SearchItem>()
 
         if (tab == SearchType.ALL || tab == SearchType.FRIEND) {
-            val friendRes = service.searchFriends(q = query)
+            val friendRes = service.searchFriendsUsers(q = query)
             if (!friendRes.isSuccessful) {
                 throw IllegalStateException("Friends search failed: ${friendRes.code()}")
             }
@@ -245,14 +335,15 @@ class SearchActivity : AppCompatActivity() {
         return combined
     }
 
-    private fun mapFriendToSearchItem(friend: FriendResponse): SearchItem {
-        val subtitle = "${friend.mutual_friends} bạn chung"
+    private fun mapFriendToSearchItem(friend: FriendSearchUserDto): SearchItem {
         return SearchItem(
-            id = "friend_${friend.user_id}",
-            name = friend.full_name,
-            subtitle = subtitle,
+            id = friend.id.toString(),
+            name = friend.fullName,
+            subtitle = friend.email,
             type = SearchType.FRIEND,
-            isActionDone = friend.friend_status != "none"
+            avatarUrl = friend.avatarUrl,
+            friendStatus = friend.friendStatus,
+            isActionDone = friend.friendStatus != "none"
         )
     }
 
