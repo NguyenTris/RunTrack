@@ -15,18 +15,27 @@ data class RoutePointDto(
 data class ActivityItem(
     val id: String,
     val title: String = "Buổi chạy bộ",
+    val activity_type: String = "Ngoài trời",
     val distance_km: Float,
-    val duration_minutes: Int,
-    val run_date: String,
+    val duration_seconds: Int = 0,
+    val duration_minutes: Int = 0,
+    val avg_pace_seconds: Int = 0,
+    val calories_burned: Int = 0,
+    val avg_heart_rate: Int = 145,
+    val start_time: String? = null,
+    val created_at: String? = null,
+    val run_date: String? = null,
     val route_points: List<RoutePointDto>? = null
 )
 
 data class ActivityCreateRequest(
     val title: String = "Buổi chạy RunTrack",
+    val activity_type: String = "Ngoài trời",
     val distance_km: Double,
     val duration_seconds: Int,
     val avg_pace_seconds: Int? = null,
     val calories_burned: Int? = null,
+    val avg_heart_rate: Int? = 145,
     val route_points: List<RoutePointDto>? = null
 )
 
