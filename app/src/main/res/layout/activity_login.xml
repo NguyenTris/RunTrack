@@ -364,13 +364,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:background="@drawable/bg_input_focused"
+                    android:hint="@string/hint_email"
                     android:inputType="textEmailAddress"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
-                    android:text="@string/hint_email"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    tools:text="runner@pacepulse.io" />
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -430,16 +430,16 @@
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:background="@null"
+                    android:hint="@string/hint_password"
                     android:inputType="textPassword"
                     android:padding="0dp"
-                    android:text="@string/hint_password"
                     android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
                     android:textSize="16sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@+id/tvTogglePassword"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    tools:text="••••••••••" />
+                    app:layout_constraintTop_toTopOf="parent" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

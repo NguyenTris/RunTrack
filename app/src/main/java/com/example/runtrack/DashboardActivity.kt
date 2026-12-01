@@ -141,7 +141,7 @@ class DashboardActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         val frameStartBtn = findViewById<View>(R.id.frame_start_btn)
         frameStartBtn?.setOnClickListener {
-            startActivity(Intent(this, GpsArtActivity::class.java))
+            startActivity(Intent(this, TrackingActivity::class.java))
         }
 
         findViewById<View>(R.id.card_profile)?.setOnClickListener {
