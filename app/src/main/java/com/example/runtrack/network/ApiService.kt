@@ -148,6 +148,15 @@ interface ApiService {
         @Query("limit") limit: Int = 5
     ): Response<List<ActivityItem>>
 
+    @GET("activities")
+    suspend fun getActivities(
+        @Query("q") q: String? = null,
+        @Query("search") search: String? = null,
+        @Query("activity_type") activityType: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 50
+    ): Response<List<ActivityItem>>
+
     @POST("activities")
     suspend fun createActivity(@Body request: ActivityCreateRequest): Response<ActivityItem>
 

@@ -42,10 +42,12 @@ class ActivityDB(Base):
     id = Column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title = Column(String(150), nullable=False, default="Buổi chạy bộ")
+    activity_type = Column(String(50), nullable=True, default="Ngoài trời")
     distance_km = Column(Float, nullable=False)
     duration_seconds = Column(Integer, nullable=False)
     avg_pace_seconds = Column(Integer, nullable=False, default=0)
     calories_burned = Column(Integer, nullable=False, default=0)
+    avg_heart_rate = Column(Integer, nullable=True, default=145)
     start_time = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     route_points = Column(Text, nullable=True)
 

@@ -92,18 +92,27 @@ class RoutePoint(BaseModel):
 class ActivityItem(BaseModel):
     id: str
     title: str = "Buổi chạy bộ"
+    activity_type: str = "Ngoài trời"
     distance_km: float
-    duration_minutes: int
-    run_date: str
+    duration_seconds: int = 0
+    duration_minutes: int = 0
+    avg_pace_seconds: int = 0
+    calories_burned: int = 0
+    avg_heart_rate: Optional[int] = 145
+    start_time: Optional[str] = None
+    created_at: Optional[str] = None
+    run_date: str = ""
     route_points: List[RoutePoint] = Field(default_factory=list)
 
 
 class ActivityCreate(BaseModel):
     title: str = Field(default="Buổi chạy bộ", min_length=1, max_length=150)
+    activity_type: Optional[str] = Field(default="Ngoài trời", max_length=50)
     distance_km: float = Field(..., gt=0)
     duration_seconds: int = Field(..., gt=0)
     avg_pace_seconds: Optional[int] = Field(default=None, ge=0)
     calories_burned: Optional[int] = Field(default=None, ge=0)
+    avg_heart_rate: Optional[int] = Field(default=145, ge=0)
     start_time: Optional[datetime] = None
     route_points: List[RoutePoint] = Field(default_factory=list)
 

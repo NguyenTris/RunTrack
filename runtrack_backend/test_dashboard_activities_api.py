@@ -97,3 +97,70 @@ def test_create_activity_validation_error(client):
         json={"distance_km": -2.0, "duration_seconds": 0},
     )
     assert bad.status_code == 422
+
+
+def test_get_user_activities_search_and_filter(client, db_session):
+    headers = _auth_headers(client, email="history_search@runtrack.vn", full_name="Runner Search")
+
+    # Tạo 3 buổi chạy với các loại và tiêu đề khác nhau
+    a1 = client.post(
+        "/activities",
+        headers=headers,
+        json={
+            "title": "Chạy Hồ Gươm sáng sớm",
+            "activity_type": "Ngoài trời",
+            "distance_km": 5.2,
+            "duration_seconds": 1800,
+            "avg_heart_rate": 155,
+        },
+    )
+    assert a1.status_code == 201
+    assert a1.json()["activity_type"] == "Ngoài trời"
+    assert a1.json()["avg_heart_rate"] == 155
+
+    a2 = client.post(
+        "/activities",
+        headers=headers,
+        json={
+            "title": "Chạy máy Gym Fitness",
+            "activity_type": "Máy chạy",
+            "distance_km": 3.0,
+            "duration_seconds": 1200,
+            "avg_heart_rate": 140,
+        },
+    )
+    assert a2.status_code == 201
+
+    a3 = client.post(
+        "/activities",
+        headers=headers,
+        json={
+            "title": "Vẽ hình Trái Tim Hồ Tây",
+            "activity_type": "GPS Art",
+            "distance_km": 10.0,
+            "duration_seconds": 3600,
+            "avg_heart_rate": 160,
+        },
+    )
+    assert a3.status_code == 201
+
+    # 1. Lấy tất cả danh sách
+    res_all = client.get("/activities", headers=headers)
+    assert res_all.status_code == 200
+    items = res_all.json()
+    assert len(items) == 3
+
+    # 2. Tìm kiếm theo từ khóa q="Hồ Gươm"
+    res_q = client.get("/activities?q=Hồ Gươm", headers=headers)
+    assert res_q.status_code == 200
+    q_items = res_q.json()
+    assert len(q_items) == 1
+    assert q_items[0]["title"] == "Chạy Hồ Gươm sáng sớm"
+
+    # 3. Lọc theo activity_type="Máy chạy"
+    res_type = client.get("/activities?activity_type=Máy chạy", headers=headers)
+    assert res_type.status_code == 200
+    type_items = res_type.json()
+    assert len(type_items) == 1
+    assert type_items[0]["title"] == "Chạy máy Gym Fitness"
+
