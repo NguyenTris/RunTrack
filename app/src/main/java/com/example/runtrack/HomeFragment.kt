@@ -53,6 +53,17 @@ class HomeFragment : Fragment() {
     private var progressLinearKm: com.google.android.material.progressindicator.LinearProgressIndicator? = null
     private var tvRemainingKm: TextView? = null
 
+    // Last Run Card Views
+    private var tvLastRunTitle: TextView? = null
+    private var tvLastRunTimeTag: TextView? = null
+    private var tvLastRunDistance: TextView? = null
+    private var tvLastRunDuration: TextView? = null
+    private var tvLastRunPace: TextView? = null
+    private var tvLastRunExtraStats: TextView? = null
+    private var ivMapThumb: ImageView? = null
+    private var layoutLastRunContent: View? = null
+    private var layoutLastRunEmpty: View? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -72,6 +83,7 @@ class HomeFragment : Fragment() {
         loadRecoveryAndProfile()
         loadCurrentWeather()
         loadHomeStats()
+        loadLastRun()
     }
 
     private fun initViews(view: View) {
@@ -93,6 +105,16 @@ class HomeFragment : Fragment() {
         tvCirclePercent = view.findViewById(R.id.tv_circle_percent)
         progressLinearKm = view.findViewById(R.id.progress_linear_km)
         tvRemainingKm = view.findViewById(R.id.tv_remaining_km)
+
+        tvLastRunTitle = view.findViewById(R.id.tv_last_run_title)
+        tvLastRunTimeTag = view.findViewById(R.id.tv_last_run_time_tag)
+        tvLastRunDistance = view.findViewById(R.id.tv_last_run_distance)
+        tvLastRunDuration = view.findViewById(R.id.tv_last_run_duration)
+        tvLastRunPace = view.findViewById(R.id.tv_last_run_pace)
+        tvLastRunExtraStats = view.findViewById(R.id.tv_run_extra_stats)
+        ivMapThumb = view.findViewById(R.id.iv_map_thumb)
+        layoutLastRunContent = view.findViewById(R.id.layout_last_run_content)
+        layoutLastRunEmpty = view.findViewById(R.id.layout_last_run_empty)
     }
 
     private fun setupClickListeners(view: View) {
@@ -127,6 +149,21 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.card_my_club)?.setOnClickListener(openClubListener)
         view.findViewById<View>(R.id.tv_my_club_detail)?.setOnClickListener(openClubListener)
         view.findViewById<View>(R.id.btn_enter_my_club)?.setOnClickListener(openClubListener)
+
+        val openHistoryListener = View.OnClickListener {
+            try {
+                val intent = Intent(requireContext(), Class.forName("com.example.runtrack.ActivityHistoryActivity"))
+                startActivity(intent)
+            } catch (e: Exception) {
+                Log.e("HomeFragment", "Cannot open ActivityHistoryActivity: ${e.message}")
+            }
+        }
+        view.findViewById<View>(R.id.card_last_run)?.setOnClickListener(openHistoryListener)
+        view.findViewById<View>(R.id.tv_run_detail)?.setOnClickListener(openHistoryListener)
+
+        view.findViewById<View>(R.id.btn_start_first_run)?.setOnClickListener {
+            startActivity(Intent(requireContext(), GpsArtActivity::class.java))
+        }
 
         layoutHrvPill?.setOnClickListener {
             val activity = requireActivity()
@@ -268,6 +305,158 @@ class HomeFragment : Fragment() {
         super.onResume()
         view?.findViewById<BottomNavigationView>(R.id.bottom_navigation)?.selectedItemId = R.id.nav_activity
         loadRecoveryAndProfile()
+        loadLastRun()
+    }
+
+    private fun loadLastRun() {
+        val ctx = context ?: return
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val response = ApiClient.getAuthenticatedService(ctx).getRecentActivities(limit = 1)
+                if (response.isSuccessful && response.body() != null) {
+                    val activities = response.body()!!
+                    activity?.runOnUiThread {
+                        if (activities.isNotEmpty()) {
+                            val lastRun = activities[0]
+                            layoutLastRunContent?.visibility = View.VISIBLE
+                            layoutLastRunEmpty?.visibility = View.GONE
+
+                            val dateStr = if (!lastRun.start_time.isNullOrBlank()) lastRun.start_time else lastRun.run_date
+                            val (titleText, timeTagText) = formatRelativeDate(dateStr)
+                            tvLastRunTitle?.text = titleText
+                            tvLastRunTimeTag?.text = timeTagText
+
+                            tvLastRunDistance?.text = String.format(java.util.Locale.US, "%.2f", lastRun.distance_km)
+                            val durationSec = if (lastRun.duration_seconds > 0) lastRun.duration_seconds else lastRun.duration_minutes * 60
+                            tvLastRunDuration?.text = formatDuration(durationSec)
+                            tvLastRunPace?.text = formatPace(lastRun.avg_pace_seconds)
+                            tvLastRunExtraStats?.text = "${lastRun.avg_heart_rate} bpm • ${lastRun.calories_burned} kcal"
+
+                            if (lastRun.activity_type.lowercase().contains("máy")) {
+                                ivMapThumb?.setImageResource(R.drawable.ic_nav_activity)
+                                ivMapThumb?.setPadding(16, 16, 16, 16)
+                            } else {
+                                ivMapThumb?.setPadding(0, 0, 0, 0)
+                                val routeBitmap = drawMiniRouteBitmap(lastRun.route_points)
+                                if (routeBitmap != null) {
+                                    ivMapThumb?.setImageBitmap(routeBitmap)
+                                } else {
+                                    ivMapThumb?.setImageResource(R.drawable.ic_map_placeholder)
+                                }
+                            }
+                        } else {
+                            layoutLastRunContent?.visibility = View.GONE
+                            layoutLastRunEmpty?.visibility = View.VISIBLE
+                            tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
+                            tvLastRunTimeTag?.text = "--"
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("HomeFragment", "Lỗi tải buổi chạy gần nhất: ${e.message}")
+            }
+        }
+    }
+
+    private fun formatRelativeDate(dateStr: String?): Pair<String, String> {
+        if (dateStr.isNullOrBlank()) return Pair("BUỔI CHẠY GẦN NHẤT", "--")
+        try {
+            val sdfIso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.getDefault())
+            val date = sdfIso.parse(dateStr) ?: return Pair("BUỔI CHẠY GẦN NHẤT", "--")
+
+            val calNow = Calendar.getInstance()
+            val calRun = Calendar.getInstance().apply { time = date }
+
+            val timeFormat = java.text.SimpleDateFormat("HH:mm a", java.util.Locale.US)
+            val timeTag = timeFormat.format(date)
+
+            val isToday = calNow.get(Calendar.YEAR) == calRun.get(Calendar.YEAR) &&
+                    calNow.get(Calendar.DAY_OF_YEAR) == calRun.get(Calendar.DAY_OF_YEAR)
+
+            calNow.add(Calendar.DAY_OF_YEAR, -1)
+            val isYesterday = calNow.get(Calendar.YEAR) == calRun.get(Calendar.YEAR) &&
+                    calNow.get(Calendar.DAY_OF_YEAR) == calRun.get(Calendar.DAY_OF_YEAR)
+
+            val title = when {
+                isToday -> "BUỔI CHẠY GẦN NHẤT (HÔM NAY)"
+                isYesterday -> "BUỔI CHẠY GẦN NHẤT (HÔM QUA)"
+                else -> {
+                    val dateFormat = java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault())
+                    "BUỔI CHẠY GẦN NHẤT (${dateFormat.format(date)})"
+                }
+            }
+            return Pair(title, timeTag)
+        } catch (_: Exception) {
+            return Pair("BUỔI CHẠY GẦN NHẤT", "--")
+        }
+    }
+
+    private fun formatDuration(seconds: Int): String {
+        val hrs = seconds / 3600
+        val mins = (seconds % 3600) / 60
+        val secs = seconds % 60
+        return if (hrs > 0) {
+            String.format(java.util.Locale.US, "%d:%02d:%02d", hrs, mins, secs)
+        } else {
+            String.format(java.util.Locale.US, "%02d:%02d", mins, secs)
+        }
+    }
+
+    private fun formatPace(paceSeconds: Int): String {
+        if (paceSeconds <= 0) return "--'--"
+        val mins = paceSeconds / 60
+        val secs = paceSeconds % 60
+        return String.format(java.util.Locale.US, "%d'%02d\"", mins, secs)
+    }
+
+    private fun drawMiniRouteBitmap(routePoints: List<com.example.runtrack.network.model.dashboard.RoutePointDto>?): android.graphics.Bitmap? {
+        if (routePoints.isNullOrEmpty() || routePoints.size < 2) return null
+        val width = 160
+        val height = 160
+        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.parseColor("#1E293B"))
+
+        var minLat = Double.MAX_VALUE
+        var maxLat = -Double.MAX_VALUE
+        var minLng = Double.MAX_VALUE
+        var maxLng = -Double.MAX_VALUE
+
+        for (pt in routePoints) {
+            if (pt.lat < minLat) minLat = pt.lat
+            if (pt.lat > maxLat) maxLat = pt.lat
+            if (pt.lng < minLng) minLng = pt.lng
+            if (pt.lng > maxLng) maxLng = pt.lng
+        }
+
+        val latDiff = if (maxLat - minLat == 0.0) 0.0001 else maxLat - minLat
+        val lngDiff = if (maxLng - minLng == 0.0) 0.0001 else maxLng - minLng
+
+        val paint = android.graphics.Paint().apply {
+            color = android.graphics.Color.parseColor("#FF5722")
+            strokeWidth = 6f
+            style = android.graphics.Paint.Style.STROKE
+            isAntiAlias = true
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+
+        val padding = 20f
+        val drawW = width - 2 * padding
+        val drawH = height - 2 * padding
+
+        val path = android.graphics.Path()
+        for ((index, pt) in routePoints.withIndex()) {
+            val x = (padding + ((pt.lng - minLng) / lngDiff) * drawW).toFloat()
+            val y = (height - padding - ((pt.lat - minLat) / latDiff) * drawH).toFloat()
+            if (index == 0) {
+                path.moveTo(x, y)
+            } else {
+                path.lineTo(x, y)
+            }
+        }
+        canvas.drawPath(path, paint)
+        return bitmap
     }
 
     private fun setupBottomNavigation(view: View) {
