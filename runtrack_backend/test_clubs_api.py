@@ -210,3 +210,34 @@ def test_create_club_event_and_permission_check(client, db_session):
     detail = res_detail.json()
     assert detail["latest_event"] is not None
     assert detail["latest_event"]["title"] == "Chạy dài Hồ Cầu Giấy"
+
+
+def test_auto_cleanup_pending_invitation_if_already_joined(client, db_session):
+    u_owner = UserDB(email="inv_owner@club.test", password_hash=get_password_hash("Pass123"))
+    u_invitee = UserDB(email="inv_invitee@club.test", password_hash=get_password_hash("Pass123"))
+    club = ClubDB(name="CLB Cleanup Inv Test", description="Test Club")
+    db_session.add_all([u_owner, u_invitee, club])
+    db_session.commit()
+
+    db_session.add_all([
+        ClubMemberDB(club_id=club.id, user_id=u_owner.id, role="admin"),
+        FriendshipDB(requester_id=u_owner.id, addressee_id=u_invitee.id, status="accepted"),
+    ])
+    db_session.commit()
+
+    h_owner = _auth_header(u_owner.email)
+    h_invitee = _auth_header(u_invitee.email)
+
+    res_inv = client.post(f"/clubs/{club.id}/invite/{u_invitee.id}", headers=h_owner)
+    assert res_inv.status_code == 200
+
+    res_join = client.post(f"/clubs/{club.id}/toggle-join", headers=h_invitee)
+    assert res_join.status_code == 200
+    assert res_join.json()["is_joined"] is True
+
+    res_my = client.get("/clubs/my", headers=h_invitee)
+    assert res_my.status_code == 200
+    data = res_my.json()
+    assert len(data["pending_invitations"]) == 0
+    assert len(data["joined_clubs"]) == 1
+    assert data["joined_clubs"][0]["club_id"] == club.id
