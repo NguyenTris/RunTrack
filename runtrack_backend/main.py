@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from admin_routes import router as admin_router
 from chat_routes import router as chat_router
+from chat_ws import router as chat_ws_router
 from friend_routes import router as friend_router
 from auth import (
     create_access_token,
@@ -101,6 +102,7 @@ app.include_router(admin_router)
 app.include_router(progress_router)
 app.include_router(community_router)
 app.include_router(chat_router)
+app.include_router(chat_ws_router)
 app.include_router(friend_router)
 
 

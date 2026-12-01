@@ -5,5 +5,8 @@ data class ChatMessage(
     val text: String,
     val time: String,
     val isFromMe: Boolean,
-    val senderAvatarUrl: String? = null
+    val senderAvatarUrl: String? = null,
+    val createdAt: String? = null,
+    val isRead: Boolean = false,
+    val dateHeader: String? = null
 )

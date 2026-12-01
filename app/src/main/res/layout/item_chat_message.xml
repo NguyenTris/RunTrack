@@ -6,10 +6,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="#1A1D20"
-    app:cardCornerRadius="6dp"
+    app:cardBackgroundColor="#181B20"
+    app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
-    app:strokeColor="#24282D"
+    app:strokeColor="#242933"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -80,7 +80,7 @@
             android:id="@+id/tv_chat_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FF5722"
+            android:textColor="#FC4C02"
             android:textSize="12sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"

@@ -28,7 +28,8 @@ data class ChatMessageDto(
     @SerializedName("created_at") val createdAt: String,
     @SerializedName("is_from_me") val isFromMe: Boolean,
     @SerializedName("time") val time: String,
-    @SerializedName("sender_avatar_url") val senderAvatarUrl: String? = null
+    @SerializedName("sender_avatar_url") val senderAvatarUrl: String? = null,
+    @SerializedName("is_read") val isRead: Boolean = false
 )
 
 data class SendMessageRequest(

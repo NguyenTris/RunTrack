@@ -25,16 +25,40 @@ ChartJS.register(
   Filler
 );
 
+const CHART_FONT_FAMILY = "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif";
+
 const BASE_OPTIONS: ChartOptions<"bar"> = {
   responsive: true,
   maintainAspectRatio: false,
-  plugins: { legend: { display: false } },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: "#1F242C",
+      borderColor: "#242933",
+      borderWidth: 1,
+      titleColor: "#F4F4F6",
+      bodyColor: "#9CA3AF",
+      padding: 10,
+      cornerRadius: 8,
+      titleFont: { family: CHART_FONT_FAMILY, weight: 600, size: 12 },
+      bodyFont: { family: CHART_FONT_FAMILY, weight: 500, size: 12 },
+    },
+  },
   scales: {
-    x: { ticks: { color: "#9CA3AF" }, grid: { color: "rgba(31,41,55,0.45)" } },
+    x: {
+      ticks: {
+        color: "#9CA3AF",
+        font: { family: CHART_FONT_FAMILY, size: 11.5 },
+      },
+      grid: { color: "rgba(36, 41, 51, 0.75)" },
+    },
     y: {
       beginAtZero: true,
-      ticks: { color: "#9CA3AF" },
-      grid: { color: "rgba(31,41,55,0.45)" },
+      ticks: {
+        color: "#9CA3AF",
+        font: { family: CHART_FONT_FAMILY, size: 11.5 },
+      },
+      grid: { color: "rgba(36, 41, 51, 0.75)" },
     },
   },
 };
@@ -46,9 +70,10 @@ function buildDistanceData(dailyStats: AdminDailyStat[]) {
       {
         label: "Quãng đường (km)",
         data: dailyStats.map((d) => d.distance_km),
-        backgroundColor: "rgba(57, 255, 20, 0.72)",
-        borderColor: "#39FF14",
-        borderWidth: 1,
+        backgroundColor: "rgba(252, 76, 2, 0.84)",
+        hoverBackgroundColor: "#FC4C02",
+        borderColor: "#FC4C02",
+        borderWidth: 0,
         borderRadius: 6,
       },
     ],
@@ -63,10 +88,14 @@ function buildRunsData(dailyStats: AdminDailyStat[]) {
         label: "Số buổi chạy",
         data: dailyStats.map((d) => d.activities_count),
         borderColor: "#38BDF8",
-        backgroundColor: "rgba(56, 189, 248, 0.16)",
+        backgroundColor: "rgba(56, 189, 248, 0.14)",
+        pointBackgroundColor: "#38BDF8",
+        pointBorderColor: "#181B20",
+        pointBorderWidth: 2,
         fill: true,
         tension: 0.35,
         pointRadius: 4,
+        pointHoverRadius: 6,
       },
     ],
   };
@@ -79,7 +108,7 @@ export function DashboardCharts({ dailyStats }: { dailyStats: AdminDailyStat[] }
       <div className="card">
         <div className="section-title">
           <span>Quãng đường 7 ngày gần nhất (km)</span>
-          <span className="muted">Tổng: {formatKm(summary.totalKm)}</span>
+          <span className="muted tabular-nums">Tổng: {formatKm(summary.totalKm)}</span>
         </div>
         <div className="chart-box">
           <Bar data={buildDistanceData(dailyStats)} options={BASE_OPTIONS} />
@@ -88,7 +117,7 @@ export function DashboardCharts({ dailyStats }: { dailyStats: AdminDailyStat[] }
       <div className="card">
         <div className="section-title">
           <span>Số buổi chạy 7 ngày gần nhất</span>
-          <span className="muted">Tổng: {formatNumber(summary.totalRuns)} buổi</span>
+          <span className="muted tabular-nums">Tổng: {formatNumber(summary.totalRuns)} buổi</span>
         </div>
         <div className="chart-box">
           <Line data={buildRunsData(dailyStats)} options={BASE_OPTIONS as ChartOptions<"line">} />

@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.R
 import com.example.runtrack.network.ApiClient
+import com.example.runtrack.network.model.chat.ChatMessageDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,6 +34,7 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var btnTabAll: TextView
     private lateinit var btnTabFriends: TextView
     private lateinit var btnTabGroups: TextView
+    private lateinit var wsClient: ChatWebSocketClient
 
     private var currentFilter = ChatFilterType.ALL
     private var currentQuery = ""
@@ -43,11 +45,10 @@ class ChatActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_chat)
 
-        val root = findViewById<View>(R.id.root_layout_chat)
-        root?.let {
-            ViewCompat.setOnApplyWindowInsetsListener(it) { _, insets ->
-                val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                it.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        findViewById<View>(R.id.root_layout_chat)?.let { root ->
+            ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                 insets
             }
         }
@@ -55,7 +56,13 @@ class ChatActivity : AppCompatActivity() {
         initViews()
         setupListeners()
         setupRecyclerView()
+        initWebSocket()
         loadConversationsFromServer()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        wsClient.connect()
     }
 
     override fun onResume() {
@@ -63,36 +70,29 @@ class ChatActivity : AppCompatActivity() {
         loadConversationsFromServer()
     }
 
+    override fun onStop() {
+        super.onStop()
+        wsClient.disconnect()
+    }
+
     private fun initViews() {
         rvChatList = findViewById(R.id.rv_chat_list)
         etSearch = findViewById(R.id.et_search_chat)
         tvEmptyState = findViewById(R.id.tv_empty_state)
-
         btnTabAll = findViewById(R.id.btn_tab_all)
         btnTabFriends = findViewById(R.id.btn_tab_friends)
         btnTabGroups = findViewById(R.id.btn_tab_groups)
     }
 
     private fun setupListeners() {
-        findViewById<ImageView>(R.id.btn_back)?.setOnClickListener {
-            finish()
-        }
-
+        findViewById<ImageView>(R.id.btn_back)?.setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btn_manage_friends)?.setOnClickListener {
             startActivity(Intent(this, com.example.runtrack.friends.FriendsActivity::class.java))
         }
 
-        btnTabAll.setOnClickListener {
-            setTabSelected(ChatFilterType.ALL)
-        }
-
-        btnTabFriends.setOnClickListener {
-            setTabSelected(ChatFilterType.FRIENDS)
-        }
-
-        btnTabGroups.setOnClickListener {
-            setTabSelected(ChatFilterType.GROUPS)
-        }
+        btnTabAll.setOnClickListener { setTabSelected(ChatFilterType.ALL) }
+        btnTabFriends.setOnClickListener { setTabSelected(ChatFilterType.FRIENDS) }
+        btnTabGroups.setOnClickListener { setTabSelected(ChatFilterType.GROUPS) }
 
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -122,6 +122,27 @@ class ChatActivity : AppCompatActivity() {
         rvChatList.adapter = chatAdapter
     }
 
+    private fun initWebSocket() {
+        wsClient = ChatWebSocketClient(this, object : ChatWsListener {
+            override fun onNewMessage(conversationId: String, message: ChatMessageDto) {
+                loadConversationsFromServer()
+            }
+
+            override fun onPresence(userId: Int, isOnline: Boolean) {
+                var changed = false
+                allConversations = allConversations.map { item ->
+                    if (!item.isGroup && item.receiverId == userId && item.isOnline != isOnline) {
+                        changed = true
+                        item.copy(isOnline = isOnline)
+                    } else {
+                        item
+                    }
+                }
+                if (changed) applyFilters()
+            }
+        })
+    }
+
     private fun loadConversationsFromServer() {
         lifecycleScope.launch {
             try {
@@ -129,8 +150,7 @@ class ChatActivity : AppCompatActivity() {
                     ApiClient.getAuthenticatedService(this@ChatActivity).getConversations()
                 }
                 if (response.isSuccessful && response.body() != null) {
-                    val dtos = response.body()!!
-                    allConversations = dtos.map { dto ->
+                    allConversations = response.body()!!.map { dto ->
                         val category = if (dto.isGroup) ChatFilterType.GROUPS else ChatFilterType.FRIENDS
                         ChatItem(
                             id = dto.conversationId,
@@ -149,7 +169,6 @@ class ChatActivity : AppCompatActivity() {
                     applyFilters()
                 }
             } catch (_: Exception) {
-                // Giữ nguyên danh sách hiện tại nếu ngoại tuyến
             }
         }
     }
@@ -157,32 +176,16 @@ class ChatActivity : AppCompatActivity() {
     private fun setTabSelected(filterType: ChatFilterType) {
         if (currentFilter == filterType) return
         currentFilter = filterType
-
-        if (filterType == ChatFilterType.ALL) {
-            btnTabAll.background = ContextCompat.getDrawable(this, R.drawable.bg_chat_tab_selected)
-            btnTabAll.setTextColor(Color.WHITE)
-        } else {
-            btnTabAll.background = ContextCompat.getDrawable(this, R.drawable.bg_chat_tab_unselected)
-            btnTabAll.setTextColor(Color.parseColor("#AAAAAA"))
-        }
-
-        if (filterType == ChatFilterType.FRIENDS) {
-            btnTabFriends.background = ContextCompat.getDrawable(this, R.drawable.bg_chat_tab_selected)
-            btnTabFriends.setTextColor(Color.WHITE)
-        } else {
-            btnTabFriends.background = ContextCompat.getDrawable(this, R.drawable.bg_chat_tab_unselected)
-            btnTabFriends.setTextColor(Color.parseColor("#AAAAAA"))
-        }
-
-        if (filterType == ChatFilterType.GROUPS) {
-            btnTabGroups.background = ContextCompat.getDrawable(this, R.drawable.bg_chat_tab_selected)
-            btnTabGroups.setTextColor(Color.WHITE)
-        } else {
-            btnTabGroups.background = ContextCompat.getDrawable(this, R.drawable.bg_chat_tab_unselected)
-            btnTabGroups.setTextColor(Color.parseColor("#AAAAAA"))
-        }
-
+        styleTab(btnTabAll, filterType == ChatFilterType.ALL)
+        styleTab(btnTabFriends, filterType == ChatFilterType.FRIENDS)
+        styleTab(btnTabGroups, filterType == ChatFilterType.GROUPS)
         applyFilters()
+    }
+
+    private fun styleTab(tab: TextView, selected: Boolean) {
+        val bgRes = if (selected) R.drawable.bg_chat_tab_selected else R.drawable.bg_chat_tab_unselected
+        tab.background = ContextCompat.getDrawable(this, bgRes)
+        tab.setTextColor(if (selected) Color.WHITE else Color.parseColor("#9CA3AF"))
     }
 
     private fun applyFilters() {
@@ -192,25 +195,14 @@ class ChatActivity : AppCompatActivity() {
                 ChatFilterType.FRIENDS -> item.category == ChatFilterType.FRIENDS
                 ChatFilterType.GROUPS -> item.category == ChatFilterType.GROUPS
             }
-
-            val matchesQuery = if (currentQuery.isEmpty()) {
-                true
-            } else {
+            val matchesQuery = currentQuery.isEmpty() ||
                 item.name.contains(currentQuery, ignoreCase = true) ||
-                        item.lastMessage.contains(currentQuery, ignoreCase = true)
-            }
-
+                item.lastMessage.contains(currentQuery, ignoreCase = true)
             matchesCategory && matchesQuery
         }
 
         chatAdapter.updateList(filteredList)
-
-        if (filteredList.isEmpty()) {
-            tvEmptyState.visibility = View.VISIBLE
-            rvChatList.visibility = View.GONE
-        } else {
-            tvEmptyState.visibility = View.GONE
-            rvChatList.visibility = View.VISIBLE
-        }
+        tvEmptyState.visibility = if (filteredList.isEmpty()) View.VISIBLE else View.GONE
+        rvChatList.visibility = if (filteredList.isEmpty()) View.GONE else View.VISIBLE
     }
 }

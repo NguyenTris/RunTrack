@@ -70,6 +70,11 @@
       "key": "admin_club_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "conversation_id",
+      "value": "dm_1_2",
+      "type": "string"
     }
   ],
   "item": [
@@ -1637,6 +1642,36 @@
               "raw": "{{base_url}}/chat/messages",
               "host": ["{{base_url}}"],
               "path": ["chat", "messages"]
+            }
+          }
+        },
+        {
+          "name": "Mark Conversation Read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.test('Response includes updated message count', function () {",
+                  "    pm.expect(jsonData).to.have.property('updated');",
+                  "    pm.expect(jsonData.updated).to.be.a('number').and.at.least(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/chat/conversations/{{conversation_id}}/read",
+              "host": ["{{base_url}}"],
+              "path": ["chat", "conversations", "{{conversation_id}}", "read"]
             }
           }
         }
