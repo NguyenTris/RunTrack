@@ -46,9 +46,9 @@ class SearchAdapter(
             holder.ivAvatar.visibility = View.GONE
 
             if (item.isActionDone) {
-                holder.btnAction.text = "Đã tham gia"
-                holder.btnAction.background = ContextCompat.getDrawable(context, R.drawable.bg_search_btn_action_joined)
-                holder.btnAction.setTextColor(Color.parseColor("#8A8A8A"))
+                holder.btnAction.text = "Vào CLB"
+                holder.btnAction.background = ContextCompat.getDrawable(context, R.drawable.bg_search_btn_action)
+                holder.btnAction.setTextColor(Color.parseColor("#121212"))
             } else {
                 holder.btnAction.text = "Tham gia"
                 holder.btnAction.background = ContextCompat.getDrawable(context, R.drawable.bg_search_btn_action)

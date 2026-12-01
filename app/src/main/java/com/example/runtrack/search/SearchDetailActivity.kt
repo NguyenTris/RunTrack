@@ -3,6 +3,7 @@ package com.example.runtrack.search
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -12,10 +13,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.runtrack.R
 import com.example.runtrack.chat.ChatDetailActivity
+import com.example.runtrack.club.ClubActivity
+import com.example.runtrack.network.ApiClient
+import com.example.runtrack.network.model.community.ClubDetailResponse
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
 
 class SearchDetailActivity : AppCompatActivity() {
 
@@ -32,8 +41,13 @@ class SearchDetailActivity : AppCompatActivity() {
     private lateinit var btnFriendChat: MaterialButton
     private lateinit var btnClubJoin: MaterialButton
 
+    private var tvClubTotalDist: TextView? = null
+    private var tvClubSchedule: TextView? = null
+    private var tvClubLocation: TextView? = null
+
     private var isFriendAdded = false
     private var isClubJoined = false
+    private var currentClubId: Int = 1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +63,9 @@ class SearchDetailActivity : AppCompatActivity() {
             }
         }
 
-        val name = intent.getStringExtra("EXTRA_ITEM_NAME") ?: "Đức Huy"
+        val itemId = intent.getStringExtra("EXTRA_ITEM_ID")
+        currentClubId = itemId?.toIntOrNull() ?: 1
+        val name = intent.getStringExtra("EXTRA_ITEM_NAME") ?: "RunTrack Club"
         val subtitle = intent.getStringExtra("EXTRA_ITEM_SUBTITLE") ?: ""
         val typeName = intent.getStringExtra("EXTRA_ITEM_TYPE") ?: SearchType.FRIEND.name
         val type = try { SearchType.valueOf(typeName) } catch (e: Exception) { SearchType.FRIEND }
@@ -57,6 +73,10 @@ class SearchDetailActivity : AppCompatActivity() {
         initViews()
         setupListeners(name, subtitle, type)
         bindData(name, subtitle, type)
+
+        if (type == SearchType.CLUB) {
+            fetchRealClubDetail(currentClubId)
+        }
     }
 
     private fun initViews() {
@@ -72,6 +92,10 @@ class SearchDetailActivity : AppCompatActivity() {
         btnFriendAdd = findViewById(R.id.btn_friend_add)
         btnFriendChat = findViewById(R.id.btn_friend_chat)
         btnClubJoin = findViewById(R.id.btn_club_join)
+
+        tvClubTotalDist = findViewById(R.id.tv_club_total_dist)
+        tvClubSchedule = findViewById(R.id.tv_club_schedule)
+        tvClubLocation = findViewById(R.id.tv_club_location)
     }
 
     private fun setupListeners(name: String, subtitle: String, type: SearchType) {
@@ -101,19 +125,90 @@ class SearchDetailActivity : AppCompatActivity() {
             }
             startActivity(intent)
         }
+    }
 
-        btnClubJoin.setOnClickListener {
-            isClubJoined = !isClubJoined
-            if (isClubJoined) {
-                btnClubJoin.text = "Đã tham gia CLB"
-                btnClubJoin.setBackgroundColor(Color.parseColor("#22262B"))
-                btnClubJoin.setTextColor(Color.parseColor("#8E8E93"))
-                Toast.makeText(this, "Chào mừng bạn đến với $name!", Toast.LENGTH_SHORT).show()
-            } else {
-                btnClubJoin.text = "Tham gia CLB"
-                btnClubJoin.setBackgroundColor(Color.parseColor("#F4C073"))
-                btnClubJoin.setTextColor(Color.parseColor("#121212"))
-                Toast.makeText(this, "Đã rời khỏi $name", Toast.LENGTH_SHORT).show()
+    private fun fetchRealClubDetail(clubId: Int) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@SearchDetailActivity).getClubDetail(clubId)
+                }
+                if (response.isSuccessful && response.body() != null) {
+                    bindRealClubDetail(response.body()!!)
+                }
+            } catch (e: Exception) {
+                Log.e("SearchDetailActivity", "Lỗi tải chi tiết CLB: ${e.message}")
+            }
+        }
+    }
+
+    private fun bindRealClubDetail(detail: ClubDetailResponse) {
+        tvName.text = detail.name
+        val desc = if (detail.description.isNotBlank()) " • ${detail.description}" else ""
+        tvSubtitle.text = "${detail.member_count} thành viên$desc"
+
+        tvClubTotalDist?.text = String.format(Locale.US, "%.1f KM • %d thành viên tuần này", detail.total_distance_km, detail.active_members_week)
+
+        val latest = detail.latest_event
+        if (latest != null && latest.title.isNotBlank()) {
+            val timeStr = if (latest.event_time.isNotBlank()) " [${latest.event_time}]" else ""
+            tvClubSchedule?.text = "${latest.title}$timeStr"
+        } else {
+            tvClubSchedule?.text = "Cuối tuần & Sáng các ngày trong tuần"
+        }
+
+        val loc = if (!detail.location.isNullOrBlank()) detail.location else "Hà Nội"
+        tvClubLocation?.text = loc
+
+        isClubJoined = detail.is_joined
+        updateClubJoinButtonState(detail.club_id)
+    }
+
+    private fun updateClubJoinButtonState(clubId: Int) {
+        if (isClubJoined) {
+            btnClubJoin.text = "VÀO PHÒNG CLB"
+            btnClubJoin.setBackgroundColor(Color.parseColor("#F4C073"))
+            btnClubJoin.setTextColor(Color.parseColor("#121212"))
+            btnClubJoin.setOnClickListener {
+                val intent = Intent(this, ClubActivity::class.java).apply {
+                    putExtra(ClubActivity.EXTRA_CLUB_ID, clubId)
+                }
+                startActivity(intent)
+            }
+        } else {
+            btnClubJoin.text = "THAM GIA CLB"
+            btnClubJoin.setBackgroundColor(Color.parseColor("#F4C073"))
+            btnClubJoin.setTextColor(Color.parseColor("#121212"))
+            btnClubJoin.setOnClickListener {
+                toggleClubJoinInDetail(clubId)
+            }
+        }
+    }
+
+    private fun toggleClubJoinInDetail(clubId: Int) {
+        btnClubJoin.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@SearchDetailActivity).toggleJoinClub(clubId)
+                }
+                btnClubJoin.isEnabled = true
+                if (response.isSuccessful && response.body() != null) {
+                    val updated = response.body()!!
+                    isClubJoined = updated.is_joined
+                    Toast.makeText(this@SearchDetailActivity, "Chào mừng bạn đến với ${updated.name}!", Toast.LENGTH_SHORT).show()
+                    updateClubJoinButtonState(clubId)
+
+                    val intent = Intent(this@SearchDetailActivity, ClubActivity::class.java).apply {
+                        putExtra(ClubActivity.EXTRA_CLUB_ID, clubId)
+                    }
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(this@SearchDetailActivity, "Không thể gia nhập CLB", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: Exception) {
+                btnClubJoin.isEnabled = true
+                Toast.makeText(this@SearchDetailActivity, "Lỗi kết nối khi tham gia CLB", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -128,6 +223,7 @@ class SearchDetailActivity : AppCompatActivity() {
             ivAvatar.visibility = View.GONE
             layoutFriendSection.visibility = View.GONE
             layoutClubSection.visibility = View.VISIBLE
+            updateClubJoinButtonState(currentClubId)
         } else {
             tvTopTitle.text = "Hồ sơ Runner"
             ivGroupIcon.visibility = View.GONE
