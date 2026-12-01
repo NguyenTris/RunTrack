@@ -117,6 +117,21 @@ class LoginActivity : AppCompatActivity() {
                     SessionManager.setUsername(this@LoginActivity, email)
                     SessionManager.saveAuthToken(this@LoginActivity, token)
 
+                    try {
+                        val userRes = ApiClient.getAuthenticatedService(this@LoginActivity).getCurrentUser()
+                        if (userRes.isSuccessful && userRes.body() != null) {
+                            val user = userRes.body()!!
+                            SessionManager.saveUserId(this@LoginActivity, user.id)
+                            val name = if (!user.full_name.isNullOrBlank()) user.full_name else user.email.substringBefore("@")
+                            SessionManager.saveFullName(this@LoginActivity, name)
+                            if (!user.avatar_url.isNullOrBlank()) {
+                                SessionManager.saveAvatarUrl(this@LoginActivity, user.avatar_url)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w("LoginActivity", "Không thể đồng bộ thông tin user ngay: ${e.message}")
+                    }
+
                     val intent = Intent(this@LoginActivity, AuthSuccessActivity::class.java)
                     startActivity(intent)
                     finish()
