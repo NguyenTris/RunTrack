@@ -123,6 +123,15 @@ class SearchActivity : AppCompatActivity() {
             return
         }
 
+        if (item.type == SearchType.CLUB && item.isActionDone) {
+            val clubId = item.id.toIntOrNull() ?: return
+            val intent = Intent(this, com.example.runtrack.club.ClubActivity::class.java).apply {
+                putExtra(com.example.runtrack.club.ClubActivity.EXTRA_CLUB_ID, clubId)
+            }
+            startActivity(intent)
+            return
+        }
+
         val intent = Intent(this, SearchDetailActivity::class.java).apply {
             putExtra("EXTRA_ITEM_ID", item.id)
             putExtra("EXTRA_ITEM_NAME", item.name)
@@ -135,7 +144,14 @@ class SearchActivity : AppCompatActivity() {
     private fun handleActionClick(item: SearchItem) {
         if (item.type == SearchType.CLUB) {
             val clubId = item.id.toIntOrNull() ?: return
-            toggleClubMembership(clubId)
+            if (item.isActionDone) {
+                val intent = Intent(this, com.example.runtrack.club.ClubActivity::class.java).apply {
+                    putExtra(com.example.runtrack.club.ClubActivity.EXTRA_CLUB_ID, clubId)
+                }
+                startActivity(intent)
+            } else {
+                toggleClubMembership(clubId)
+            }
             return
         }
 

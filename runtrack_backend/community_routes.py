@@ -241,7 +241,20 @@ async def get_my_clubs(
         .order_by(ClubInvitationDB.id.desc())
         .all()
     )
-    pending_invitations = [_build_club_invitation_item(inv, db) for inv in invitations]
+
+    valid_invitations = []
+    invitation_changed = False
+    for inv in invitations:
+        if inv.club_id in joined_club_ids:
+            inv.status = "accepted"
+            invitation_changed = True
+        else:
+            valid_invitations.append(inv)
+
+    if invitation_changed:
+        db.commit()
+
+    pending_invitations = [_build_club_invitation_item(inv, db) for inv in valid_invitations]
 
     return MyClubsResponse(
         joined_clubs=joined_clubs,
