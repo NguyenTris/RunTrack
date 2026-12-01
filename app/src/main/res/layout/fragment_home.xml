@@ -27,7 +27,7 @@
             android:paddingStart="12dp"
             android:paddingTop="12dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="88dp">
+            android:paddingBottom="110dp">
 
             <!-- CARD 1: Profile & Status Card -->
             <com.google.android.material.card.MaterialCardView
@@ -1200,6 +1200,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/surface_card"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"

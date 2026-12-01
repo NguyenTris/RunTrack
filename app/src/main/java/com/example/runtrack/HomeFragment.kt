@@ -154,6 +154,9 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireContext(), ActivityHistoryActivity::class.java))
         }
         view.findViewById<View>(R.id.card_last_run)?.setOnClickListener(openHistoryListener)
+        view.findViewById<View>(R.id.layout_last_run_content)?.setOnClickListener(openHistoryListener)
+        view.findViewById<View>(R.id.layout_run_metrics)?.setOnClickListener(openHistoryListener)
+        view.findViewById<View>(R.id.tv_last_run_title)?.setOnClickListener(openHistoryListener)
         view.findViewById<View>(R.id.tv_run_detail)?.setOnClickListener(openHistoryListener)
         view.findViewById<View>(R.id.btn_view_history_empty)?.setOnClickListener(openHistoryListener)
 
@@ -308,48 +311,68 @@ class HomeFragment : Fragment() {
         val ctx = context ?: return
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val response = ApiClient.getAuthenticatedService(ctx).getRecentActivities(limit = 1)
+                var activities: List<com.example.runtrack.network.model.dashboard.ActivityItem>? = null
+                val service = ApiClient.getAuthenticatedService(ctx)
+                val response = service.getRecentActivities(limit = 1)
                 if (response.isSuccessful && response.body() != null) {
-                    val activities = response.body()!!
-                    activity?.runOnUiThread {
-                        if (activities.isNotEmpty()) {
-                            val lastRun = activities[0]
-                            layoutLastRunContent?.visibility = View.VISIBLE
-                            layoutLastRunEmpty?.visibility = View.GONE
+                    activities = response.body()
+                } else {
+                    val fallbackRes = service.getActivities(limit = 1)
+                    if (fallbackRes.isSuccessful && fallbackRes.body() != null) {
+                        activities = fallbackRes.body()
+                    }
+                }
 
-                            val dateStr = if (!lastRun.start_time.isNullOrBlank()) lastRun.start_time else lastRun.run_date
-                            val (titleText, timeTagText) = formatRelativeDate(dateStr)
-                            tvLastRunTitle?.text = titleText
-                            tvLastRunTimeTag?.text = timeTagText
+                activity?.runOnUiThread {
+                    if (!activities.isNullOrEmpty()) {
+                        val lastRun = activities[0]
+                        layoutLastRunContent?.visibility = View.VISIBLE
+                        layoutLastRunEmpty?.visibility = View.GONE
 
-                            tvLastRunDistance?.text = String.format(java.util.Locale.US, "%.2f", lastRun.distance_km)
-                            val durationSec = if (lastRun.duration_seconds > 0) lastRun.duration_seconds else lastRun.duration_minutes * 60
-                            tvLastRunDuration?.text = formatDuration(durationSec)
-                            tvLastRunPace?.text = formatPace(lastRun.avg_pace_seconds)
-                            tvLastRunExtraStats?.text = "${lastRun.avg_heart_rate} bpm • ${lastRun.calories_burned} kcal"
-
-                            if (lastRun.activity_type.lowercase().contains("máy")) {
-                                ivMapThumb?.setImageResource(R.drawable.ic_nav_activity)
-                                ivMapThumb?.setPadding(16, 16, 16, 16)
-                            } else {
-                                ivMapThumb?.setPadding(0, 0, 0, 0)
-                                val routeBitmap = drawMiniRouteBitmap(lastRun.route_points)
-                                if (routeBitmap != null) {
-                                    ivMapThumb?.setImageBitmap(routeBitmap)
-                                } else {
-                                    ivMapThumb?.setImageResource(R.drawable.ic_map_placeholder)
-                                }
-                            }
+                        val dateStr = if (!lastRun.start_time.isNullOrBlank()) {
+                            lastRun.start_time
+                        } else if (!lastRun.created_at.isNullOrBlank()) {
+                            lastRun.created_at
                         } else {
-                            layoutLastRunContent?.visibility = View.GONE
-                            layoutLastRunEmpty?.visibility = View.VISIBLE
-                            tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
-                            tvLastRunTimeTag?.text = "--"
+                            lastRun.run_date ?: ""
                         }
+                        val (titleText, timeTagText) = formatRelativeDate(dateStr)
+                        tvLastRunTitle?.text = titleText
+                        tvLastRunTimeTag?.text = timeTagText
+
+                        tvLastRunDistance?.text = String.format(java.util.Locale.US, "%.2f", lastRun.distance_km)
+                        val durationSec = if (lastRun.duration_seconds > 0) lastRun.duration_seconds else lastRun.duration_minutes * 60
+                        tvLastRunDuration?.text = formatDuration(durationSec)
+                        tvLastRunPace?.text = formatPace(lastRun.avg_pace_seconds)
+                        tvLastRunExtraStats?.text = "${lastRun.avg_heart_rate} bpm • ${lastRun.calories_burned} kcal"
+
+                        if (lastRun.activity_type.lowercase().contains("máy")) {
+                            ivMapThumb?.setImageResource(R.drawable.ic_nav_activity)
+                            ivMapThumb?.setPadding(16, 16, 16, 16)
+                        } else {
+                            ivMapThumb?.setPadding(0, 0, 0, 0)
+                            val routeBitmap = drawMiniRouteBitmap(lastRun.route_points)
+                            if (routeBitmap != null) {
+                                ivMapThumb?.setImageBitmap(routeBitmap)
+                            } else {
+                                ivMapThumb?.setImageResource(R.drawable.ic_map_placeholder)
+                            }
+                        }
+                    } else {
+                        layoutLastRunContent?.visibility = View.GONE
+                        layoutLastRunEmpty?.visibility = View.VISIBLE
+                        tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
+                        tvLastRunTimeTag?.text = "--"
                     }
                 }
             } catch (e: Exception) {
-                Log.e("HomeFragment", "Lỗi tải buổi chạy gần nhất: ${e.message}")
+                Log.e("HomeFragment", "Lỗi tải buổi chạy gần nhất: ${e.message}", e)
+                activity?.runOnUiThread {
+                    layoutLastRunContent?.visibility = View.GONE
+                    layoutLastRunEmpty?.visibility = View.VISIBLE
+                    tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
+                    tvLastRunTimeTag?.text = "--"
+                }
             }
         }
     }
