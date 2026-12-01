@@ -77,6 +77,17 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 | `GET` | `/gps-art/routes` | Public | — | `200 GpsArtRouteItem[]` (`{id, name, distance_km, city, icon_key, points: [{lat, lng}]}`) |
 | `POST` | `/activities` | Bearer | bổ sung `route_points?: [{lat, lng}]` | `201 ActivityItem` (kèm `route_points`) |
 
+### 4.4. Real-time Chat WebSocket (`chat_ws.py` + `chat_routes.py`)
+- **WebSocket Endpoint:** `WS /ws/chat?token=<jwt>` (đóng code `4001` nếu token thiếu/hết hạn/thu hồi).
+- **REST đánh dấu đã đọc:** `POST /chat/conversations/{conversation_id}/read` (Bearer) → `200 {"updated": int}` và phát sự kiện `read_receipt` qua WebSocket.
+- **Presence thực tế:** `GET /chat/conversations` trả `is_online: true` khi đối phương đang có kết nối WebSocket hoạt động.
+- **Sự kiện Client → Server (JSON):**
+  - `{"type": "message", "conversation_id": "dm_1_2"|"club_1", "receiver_id": int?, "club_id": int?, "content": str}` → lưu DB + phát `{"type": "new_message", "conversation_id": str, "message": ChatMessageResponse}` cho người gửi & người nhận/thành viên CLB.
+  - `{"type": "typing", "conversation_id": str, "is_typing": bool}` → phát `{"type": "typing", "conversation_id": str, "user_id": int, "user_name": str, "is_typing": bool}` tới các thành viên khác trong hội thoại.
+  - `{"type": "read", "conversation_id": str}` → cập nhật `is_read = True` trong DB + phát `{"type": "read_receipt", "conversation_id": str, "reader_id": int}`.
+- **Sự kiện Server → Client tự động:**
+  - `{"type": "presence", "user_id": int, "is_online": bool}` khi kết nối/ngắt kết nối.
+
 ## 5. Ranh Giới Sở Hữu (Dev-Squad Disjoint Ownership)
 - `backend-dev`: `runtrack_backend/{models.py, schemas.py, services.py, main.py, progress_routes.py, community_routes.py, seed.py, docker-compose.yml, .env.example}`, `Others/database/runtrack_schema_and_seed.sql`
 - `ui-ux-dev`: `app/**` (bao gồm `app/build.gradle.kts`, `AndroidManifest.xml`, `local.properties.example`, `network/**`, Progress/Leaderboard/Club/Auth/Profile/GpsArt/Tracking/RunSummary)
