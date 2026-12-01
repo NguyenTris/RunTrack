@@ -475,6 +475,21 @@
                 android:textStyle="bold"
                 app:cornerRadius="12dp" />
 
+            <!-- Progress History (Month / Year) Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_open_progress_history"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:text="TIẾN ĐỘ THÁNG / NĂM"
+                android:textColor="@color/kinetic_orange"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/kinetic_orange"
+                app:strokeWidth="1.5dp" />
+
         </LinearLayout>
     </ScrollView>
 

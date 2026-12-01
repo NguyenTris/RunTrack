@@ -1,5 +1,6 @@
 package com.example.runtrack
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -74,6 +75,10 @@ class WeeklyGoalDetailActivity : AppCompatActivity() {
         val btnEditAction = findViewById<MaterialButton>(R.id.btn_edit_weekly_goal_action)
         btnEditAction?.setOnClickListener {
             showEditWeeklyGoalDialog()
+        }
+
+        findViewById<MaterialButton>(R.id.btn_open_progress_history)?.setOnClickListener {
+            startActivity(Intent(this, ProgressActivity::class.java))
         }
 
         val dayViews = listOf(
