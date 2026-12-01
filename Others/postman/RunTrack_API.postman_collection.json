@@ -521,6 +521,35 @@
           }
         },
         {
+          "name": "Get User Activities",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/activities?q=",
+              "host": ["{{base_url}}"],
+              "path": ["activities"],
+              "query": [{ "key": "q", "value": "" }]
+            }
+          }
+        },
+        {
           "name": "Get Weekly Activities",
           "event": [
             {

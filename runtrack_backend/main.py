@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import or_
+from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session
 
 from admin_routes import router as admin_router
@@ -50,6 +50,7 @@ from services import (
     VN_TZ,
     build_user_profile_response,
     build_weekly_activities_response,
+    ensure_activities_extra_columns,
     ensure_activities_route_points_column,
     ensure_club_members_role_column,
     ensure_clubs_created_at_column,
@@ -70,6 +71,7 @@ async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
     ensure_users_role_column(engine)
     ensure_activities_route_points_column(engine)
+    ensure_activities_extra_columns(engine)
     ensure_users_avatar_url_column(engine)
     ensure_clubs_created_at_column(engine)
     ensure_clubs_owner_id_column(engine)
@@ -348,6 +350,39 @@ async def get_recent_activities(
     return [to_activity_item(act) for act in activities]
 
 
+@app.get("/activities", response_model=List[ActivityItem])
+async def get_user_activities(
+    q: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    activity_type: Optional[str] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=50, ge=1, le=100),
+    current_user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query_text = (q or search or "").strip()
+    stmt = db.query(ActivityDB).filter(ActivityDB.user_id == current_user.id)
+    if query_text:
+        pattern = f"%{query_text}%"
+        stmt = stmt.filter(
+            or_(
+                ActivityDB.title.ilike(pattern),
+                ActivityDB.activity_type.ilike(pattern),
+                cast(ActivityDB.start_time, String).ilike(pattern),
+            )
+        )
+    if activity_type and activity_type.strip() and activity_type.strip().lower() != "tất cả":
+        stmt = stmt.filter(ActivityDB.activity_type.ilike(f"%{activity_type.strip()}%"))
+
+    activities = (
+        stmt.order_by(ActivityDB.start_time.desc())
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .all()
+    )
+    return [to_activity_item(act) for act in activities]
+
+
 @app.post("/activities", response_model=ActivityItem, status_code=status.HTTP_201_CREATED)
 async def create_activity(
     data: ActivityCreate,
@@ -369,10 +404,12 @@ async def create_activity(
     activity = ActivityDB(
         user_id=current_user.id,
         title=data.title,
+        activity_type=data.activity_type or "Ngoài trời",
         distance_km=data.distance_km,
         duration_seconds=data.duration_seconds,
         avg_pace_seconds=avg_pace,
         calories_burned=calories,
+        avg_heart_rate=data.avg_heart_rate or 145,
         start_time=start_time_utc,
         route_points=serialize_route_points(data.route_points),
     )

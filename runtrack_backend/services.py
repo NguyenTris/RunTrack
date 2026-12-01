@@ -140,12 +140,20 @@ def to_activity_item(act: ActivityDB) -> ActivityItem:
     """Chuyển bản ghi ORM ActivityDB sang schema ActivityItem trả về API."""
     run_dt = ensure_utc(act.start_time).astimezone(VN_TZ) if act.start_time else datetime.now(VN_TZ)
     points = [RoutePoint(**pt) for pt in parse_route_points(getattr(act, "route_points", None))]
+    iso_str = run_dt.isoformat()
     return ActivityItem(
         id=str(act.id),
         title=act.title or "Buổi chạy bộ",
+        activity_type=getattr(act, "activity_type", None) or "Ngoài trời",
         distance_km=round(float(act.distance_km), 2),
+        duration_seconds=int(act.duration_seconds) if act.duration_seconds else 0,
         duration_minutes=int(act.duration_seconds // 60) if act.duration_seconds else 0,
-        run_date=run_dt.isoformat(),
+        avg_pace_seconds=int(act.avg_pace_seconds) if act.avg_pace_seconds else 0,
+        calories_burned=int(act.calories_burned) if act.calories_burned else 0,
+        avg_heart_rate=int(act.avg_heart_rate) if getattr(act, "avg_heart_rate", None) is not None else 145,
+        start_time=iso_str,
+        created_at=iso_str,
+        run_date=iso_str,
         route_points=points,
     )
 
@@ -347,6 +355,19 @@ def ensure_activities_route_points_column(db_engine) -> None:
         return
     with db_engine.begin() as conn:
         conn.execute(text("ALTER TABLE run_activities ADD COLUMN route_points TEXT"))
+
+
+def ensure_activities_extra_columns(db_engine) -> None:
+    """Bổ sung cột run_activities.activity_type và avg_heart_rate an toàn cho DB cũ."""
+    inspector = inspect(db_engine)
+    if not inspector.has_table("run_activities"):
+        return
+    columns = {col["name"] for col in inspector.get_columns("run_activities")}
+    with db_engine.begin() as conn:
+        if "activity_type" not in columns:
+            conn.execute(text("ALTER TABLE run_activities ADD COLUMN activity_type VARCHAR(50) DEFAULT 'Ngoài trời'"))
+        if "avg_heart_rate" not in columns:
+            conn.execute(text("ALTER TABLE run_activities ADD COLUMN avg_heart_rate INTEGER DEFAULT 145"))
 
 
 def ensure_users_avatar_url_column(db_engine) -> None:
