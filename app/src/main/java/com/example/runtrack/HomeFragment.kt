@@ -151,15 +151,11 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.btn_enter_my_club)?.setOnClickListener(openClubListener)
 
         val openHistoryListener = View.OnClickListener {
-            try {
-                val intent = Intent(requireContext(), Class.forName("com.example.runtrack.ActivityHistoryActivity"))
-                startActivity(intent)
-            } catch (e: Exception) {
-                Log.e("HomeFragment", "Cannot open ActivityHistoryActivity: ${e.message}")
-            }
+            startActivity(Intent(requireContext(), ActivityHistoryActivity::class.java))
         }
         view.findViewById<View>(R.id.card_last_run)?.setOnClickListener(openHistoryListener)
         view.findViewById<View>(R.id.tv_run_detail)?.setOnClickListener(openHistoryListener)
+        view.findViewById<View>(R.id.btn_view_history_empty)?.setOnClickListener(openHistoryListener)
 
         view.findViewById<View>(R.id.btn_start_first_run)?.setOnClickListener {
             startActivity(Intent(requireContext(), GpsArtActivity::class.java))
@@ -360,14 +356,37 @@ class HomeFragment : Fragment() {
 
     private fun formatRelativeDate(dateStr: String?): Pair<String, String> {
         if (dateStr.isNullOrBlank()) return Pair("BUỔI CHẠY GẦN NHẤT", "--")
-        try {
-            val sdfIso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.getDefault())
-            val date = sdfIso.parse(dateStr) ?: return Pair("BUỔI CHẠY GẦN NHẤT", "--")
+        var date: java.util.Date? = null
+        val patterns = arrayOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss"
+        )
+        for (pat in patterns) {
+            try {
+                val sdf = java.text.SimpleDateFormat(pat, java.util.Locale.getDefault())
+                date = sdf.parse(dateStr)
+                if (date != null) break
+            } catch (_: Exception) {}
+        }
+        if (date == null) {
+            val clean = dateStr.take(19).replace("T", " ")
+            try {
+                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+                date = sdf.parse(clean)
+            } catch (_: Exception) {}
+        }
+        if (date == null) return Pair("BUỔI CHẠY GẦN NHẤT", "--")
 
+        try {
             val calNow = Calendar.getInstance()
             val calRun = Calendar.getInstance().apply { time = date }
 
-            val timeFormat = java.text.SimpleDateFormat("HH:mm a", java.util.Locale.US)
+            val timeFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
             val timeTag = timeFormat.format(date)
 
             val isToday = calNow.get(Calendar.YEAR) == calRun.get(Calendar.YEAR) &&
