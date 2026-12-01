@@ -184,6 +184,11 @@ interface ApiService {
         @Body request: com.example.runtrack.network.model.chat.SendMessageRequest
     ): Response<com.example.runtrack.network.model.chat.ChatMessageDto>
 
+    @POST("chat/conversations/{conversation_id}/read")
+    suspend fun markConversationRead(
+        @Path("conversation_id") conversationId: String
+    ): Response<JsonObject>
+
     @GET("friends")
     suspend fun getFriendsOverview(): Response<com.example.runtrack.network.model.friend.FriendsOverviewResponse>
 

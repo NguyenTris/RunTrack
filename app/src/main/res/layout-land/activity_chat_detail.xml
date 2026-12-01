@@ -5,7 +5,7 @@
     android:id="@+id/root_chat_detail"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="#0F1115"
     tools:context=".chat.ChatDetailActivity">
 
     <!-- Top Header Bar -->
@@ -13,7 +13,7 @@
         android:id="@+id/layout_detail_top_bar"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:background="#1A1D20"
+        android:background="#181B20"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -31,7 +31,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#FFFFFF" />
+            app:tint="#F4F4F6" />
 
         <!-- Avatar -->
         <FrameLayout
@@ -80,7 +80,7 @@
             android:layout_marginStart="12dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:textColor="#F4F4F6"
             android:textSize="15sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
@@ -94,7 +94,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:text="Đang hoạt động"
-            android:textColor="#39FF14"
+            android:textColor="#22C55E"
             android:textSize="11sp"
             app:layout_constraintBottom_toBottomOf="@+id/frame_detail_avatar"
             app:layout_constraintEnd_toEndOf="parent"
@@ -108,7 +108,7 @@
         android:id="@+id/detail_top_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#282C32"
+        android:background="#242933"
         app:layout_constraintTop_toBottomOf="@+id/layout_detail_top_bar" />
 
     <!-- Messages List RecyclerView -->
@@ -119,18 +119,36 @@
         android:clipToPadding="false"
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
-        app:layout_constraintBottom_toTopOf="@+id/layout_detail_input_bar"
+        app:layout_constraintBottom_toTopOf="@+id/tv_typing_indicator"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/detail_top_divider"
         tools:listitem="@layout/item_chat_bubble" />
+
+    <!-- Real-time Typing Indicator -->
+    <TextView
+        android:id="@+id/tv_typing_indicator"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp"
+        android:text="Đang nhập..."
+        android:textColor="#9CA3AF"
+        android:textSize="12sp"
+        android:textStyle="italic"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/layout_detail_input_bar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <!-- Bottom Input Bar -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layout_detail_input_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#16181A"
+        android:background="#14171C"
         android:paddingStart="16dp"
         android:paddingTop="6dp"
         android:paddingEnd="16dp"
@@ -151,8 +169,8 @@
             android:maxLines="2"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#8E8E93"
+            android:textColor="#F4F4F6"
+            android:textColorHint="#9CA3AF"
             android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_send_message"
@@ -165,7 +183,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="Send"
             android:src="@drawable/ic_send_message"
-            app:backgroundTint="#FF5722"
+            app:backgroundTint="#FC4C02"
             app:fabCustomSize="40dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

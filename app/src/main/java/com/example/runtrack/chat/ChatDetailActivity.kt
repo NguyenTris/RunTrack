@@ -1,13 +1,17 @@
 package com.example.runtrack.chat
 
+import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -16,10 +20,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.example.runtrack.R
+import com.example.runtrack.SessionManager
 import com.example.runtrack.network.ApiClient
-import com.example.runtrack.network.ApiConfig
+import com.example.runtrack.network.model.chat.ChatMessageDto
 import com.example.runtrack.network.model.chat.SendMessageRequest
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -35,7 +39,11 @@ class ChatDetailActivity : AppCompatActivity() {
     private lateinit var etInput: EditText
     private lateinit var btnSend: FloatingActionButton
     private lateinit var messageAdapter: ChatMessageAdapter
+    private lateinit var wsClient: ChatWebSocketClient
 
+    private var tvDetailStatus: TextView? = null
+    private var viewOnlineDot: View? = null
+    private var tvTypingIndicator: TextView? = null
     private var btnUnfriend: MaterialButton? = null
     private var tvNotFriendsBanner: TextView? = null
 
@@ -44,107 +52,129 @@ class ChatDetailActivity : AppCompatActivity() {
     private var clubId: Int? = null
     private var partnerAvatarUrl: String? = null
     private var partnerName: String = "Người dùng"
+    private var isGroup: Boolean = false
+    private var currentUserId: Int = 0
 
     private val messages = mutableListOf<ChatMessage>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var isSendingTyping = false
+
+    private val stopTypingRunnable = Runnable {
+        val convId = conversationId
+        if (isSendingTyping && convId != null) {
+            isSendingTyping = false
+            wsClient.sendTyping(convId, false)
+        }
+    }
+
+    private val hidePartnerTypingRunnable = Runnable {
+        tvTypingIndicator?.visibility = View.GONE
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_chat_detail)
+        applySystemInsets()
 
-        val root = findViewById<View>(R.id.root_chat_detail)
-        root?.let {
-            ViewCompat.setOnApplyWindowInsetsListener(it) { _, insets ->
-                val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                it.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        currentUserId = SessionManager.getUserId(this)
+        readIntentExtras()
+
+        initHeader(partnerName, isGroup, intent.getBooleanExtra("EXTRA_IS_ONLINE", false))
+        initMessagesRecyclerView()
+        initInput()
+        initWebSocket()
+
+        loadMessagesFromServer(scrollToBottom = true)
+        markConversationReadViaRest()
+        startFallbackPolling()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        wsClient.connect()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        mainHandler.removeCallbacks(stopTypingRunnable)
+        mainHandler.removeCallbacks(hidePartnerTypingRunnable)
+        if (isSendingTyping) {
+            isSendingTyping = false
+            conversationId?.let { wsClient.sendTyping(it, false) }
+        }
+        wsClient.disconnect()
+    }
+
+    private fun applySystemInsets() {
+        findViewById<View>(R.id.root_chat_detail)?.let { root ->
+            ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                 insets
             }
         }
+    }
 
+    private fun readIntentExtras() {
         conversationId = intent.getStringExtra("EXTRA_CONVERSATION_ID")
         partnerAvatarUrl = intent.getStringExtra("EXTRA_AVATAR_URL")
         val rId = intent.getIntExtra("EXTRA_RECEIVER_ID", -1)
         if (rId != -1) receiverId = rId
         val cId = intent.getIntExtra("EXTRA_CLUB_ID", -1)
         if (cId != -1) clubId = cId
-
         partnerName = intent.getStringExtra("EXTRA_CHAT_NAME") ?: "Người dùng"
-        val isGroup = intent.getBooleanExtra("EXTRA_IS_GROUP", false)
-        val isOnline = intent.getBooleanExtra("EXTRA_IS_ONLINE", false)
-
-        initHeader(partnerName, isGroup, isOnline)
-        initMessagesRecyclerView()
-        initInput()
-
-        startMessagePolling()
+        isGroup = intent.getBooleanExtra("EXTRA_IS_GROUP", false)
     }
 
-    private fun initHeader(name: String, isGroup: Boolean, isOnline: Boolean) {
-        findViewById<ImageView>(R.id.btn_detail_back)?.setOnClickListener {
-            finish()
-        }
-
+    private fun initHeader(name: String, group: Boolean, isOnline: Boolean) {
+        findViewById<ImageView>(R.id.btn_detail_back)?.setOnClickListener { finish() }
         findViewById<TextView>(R.id.tv_detail_name)?.text = name
-
-        val tvStatus = findViewById<TextView>(R.id.tv_detail_status)
-        val viewOnline = findViewById<View>(R.id.view_detail_online_dot)
-        val ivGroup = findViewById<ImageView>(R.id.iv_detail_group_icon)
-        val ivAvatar = findViewById<ShapeableImageView>(R.id.iv_detail_avatar)
-
+        tvDetailStatus = findViewById(R.id.tv_detail_status)
+        viewOnlineDot = findViewById(R.id.view_detail_online_dot)
+        tvTypingIndicator = findViewById(R.id.tv_typing_indicator)
         btnUnfriend = findViewById(R.id.btn_unfriend_chat)
         tvNotFriendsBanner = findViewById(R.id.tv_not_friends_banner)
-
-        if (isGroup) {
+        val ivGroup = findViewById<ImageView>(R.id.iv_detail_group_icon)
+        val ivAvatar = findViewById<ShapeableImageView>(R.id.iv_detail_avatar)
+        if (group) {
             ivGroup?.visibility = View.VISIBLE
             ivAvatar?.visibility = View.GONE
-            viewOnline?.visibility = View.GONE
-            tvStatus?.text = "Nhóm chạy RunTrack"
+            viewOnlineDot?.visibility = View.GONE
+            tvDetailStatus?.text = "Nhóm chạy RunTrack"
+            tvDetailStatus?.setTextColor(Color.parseColor("#9CA3AF"))
             btnUnfriend?.visibility = View.GONE
         } else {
             ivGroup?.visibility = View.GONE
             ivAvatar?.visibility = View.VISIBLE
+            setupUnfriendButton()
+            ChatDetailUiHelper.loadAvatar(this, ivAvatar, partnerAvatarUrl)
+            updateOnlineStatus(isOnline)
+        }
+    }
 
-            if (receiverId != null) {
-                btnUnfriend?.visibility = View.VISIBLE
-                btnUnfriend?.setOnClickListener {
-                    confirmUnfriend()
+    private fun setupUnfriendButton() {
+        val targetId = receiverId
+        btnUnfriend?.visibility = if (targetId != null) View.VISIBLE else View.GONE
+        if (targetId != null) {
+            btnUnfriend?.setOnClickListener {
+                ChatDetailUiHelper.showUnfriendDialog(this, lifecycleScope, targetId, partnerName) {
+                    disableChatForNonFriends()
                 }
-            } else {
-                btnUnfriend?.visibility = View.GONE
-            }
-
-            if (!partnerAvatarUrl.isNullOrBlank() && ivAvatar != null) {
-                val fullUrl = if (partnerAvatarUrl!!.startsWith("http://") || partnerAvatarUrl!!.startsWith("https://")) {
-                    partnerAvatarUrl!!
-                } else {
-                    ApiConfig.BASE_URL.trimEnd('/') + "/" + partnerAvatarUrl!!.trimStart('/')
-                }
-                Glide.with(this)
-                    .load(fullUrl)
-                    .placeholder(R.drawable.ic_person_chat)
-                    .error(R.drawable.ic_person_chat)
-                    .circleCrop()
-                    .into(ivAvatar)
-            } else {
-                ivAvatar?.setImageResource(R.drawable.ic_person_chat)
-            }
-
-            if (isOnline) {
-                viewOnline?.visibility = View.VISIBLE
-                tvStatus?.text = "Đang hoạt động"
-            } else {
-                viewOnline?.visibility = View.GONE
-                tvStatus?.text = "Ngoại tuyến"
             }
         }
     }
 
+    private fun updateOnlineStatus(isOnline: Boolean) {
+        if (isGroup) return
+        viewOnlineDot?.visibility = if (isOnline) View.VISIBLE else View.GONE
+        tvDetailStatus?.text = if (isOnline) "Đang hoạt động" else "Ngoại tuyến"
+        tvDetailStatus?.setTextColor(Color.parseColor(if (isOnline) "#22C55E" else "#9CA3AF"))
+    }
+
     private fun initMessagesRecyclerView() {
         rvMessages = findViewById(R.id.rv_detail_messages)
-        val layoutManager = LinearLayoutManager(this)
-        layoutManager.stackFromEnd = true
-        rvMessages.layoutManager = layoutManager
-
+        rvMessages.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         messageAdapter = ChatMessageAdapter(messages)
         rvMessages.adapter = messageAdapter
     }
@@ -155,76 +185,106 @@ class ChatDetailActivity : AppCompatActivity() {
 
         btnSend.setOnClickListener {
             val text = etInput.text.toString().trim()
-            if (text.isNotEmpty()) {
-                sendMessageToServer(text)
-            }
+            if (text.isNotEmpty()) sendMessage(text)
         }
+
+        etInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                handleLocalTyping(s?.isNotBlank() == true)
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
     }
 
-    private fun loadMessagesFromServer(scrollToBottom: Boolean = false) {
+    private fun handleLocalTyping(hasText: Boolean) {
         val convId = conversationId ?: return
-        lifecycleScope.launch {
-            try {
-                val response = withContext(Dispatchers.IO) {
-                    ApiClient.getAuthenticatedService(this@ChatDetailActivity)
-                        .getChatMessages(convId)
-                }
-                if (response.isSuccessful && response.body() != null) {
-                    val dtos = response.body()!!
-                    val newMessages = dtos.map { dto ->
-                        ChatMessage(
-                            id = dto.id,
-                            text = dto.content,
-                            time = dto.time,
-                            isFromMe = dto.isFromMe,
-                            senderAvatarUrl = dto.senderAvatarUrl
-                        )
-                    }
-
-                    val isNewMessageAdded = newMessages.size > messageAdapter.itemCount
-                    messageAdapter.updateList(newMessages)
-
-                    if (scrollToBottom || isNewMessageAdded) {
-                        if (messageAdapter.itemCount > 0) {
-                            rvMessages.smoothScrollToPosition(messageAdapter.itemCount - 1)
-                        }
-                    }
-                } else if (response.code() == 403) {
-                    disableChatForNonFriends()
-                }
-            } catch (_: Exception) {
+        mainHandler.removeCallbacks(stopTypingRunnable)
+        if (hasText) {
+            if (!isSendingTyping) {
+                isSendingTyping = true
+                wsClient.sendTyping(convId, true)
             }
+            mainHandler.postDelayed(stopTypingRunnable, 1500L)
+        } else if (isSendingTyping) {
+            isSendingTyping = false
+            wsClient.sendTyping(convId, false)
         }
     }
 
-    private fun sendMessageToServer(content: String) {
+    private fun initWebSocket() {
+        wsClient = ChatWebSocketClient(this, object : ChatWsListener {
+            override fun onConnected() {
+                conversationId?.let { wsClient.sendRead(it) }
+            }
+
+            override fun onNewMessage(conversationId: String, message: ChatMessageDto) {
+                handleIncomingMessage(conversationId, message)
+            }
+
+            override fun onTyping(conversationId: String, userId: Int, userName: String, isTyping: Boolean) {
+                if (conversationId != this@ChatDetailActivity.conversationId || userId == currentUserId) return
+                mainHandler.removeCallbacks(hidePartnerTypingRunnable)
+                if (isTyping) {
+                    val label = if (isGroup && userName.isNotBlank()) "$userName đang nhập..." else "Đang nhập..."
+                    tvTypingIndicator?.text = label
+                    tvTypingIndicator?.visibility = View.VISIBLE
+                    mainHandler.postDelayed(hidePartnerTypingRunnable, 4000L)
+                } else {
+                    tvTypingIndicator?.visibility = View.GONE
+                }
+            }
+
+            override fun onReadReceipt(conversationId: String, readerId: Int) {
+                if (conversationId == this@ChatDetailActivity.conversationId && readerId != currentUserId) {
+                    messageAdapter.markAllMineAsRead()
+                }
+            }
+
+            override fun onPresence(userId: Int, isOnline: Boolean) {
+                if (!isGroup && receiverId != null && userId == receiverId) {
+                    updateOnlineStatus(isOnline)
+                }
+            }
+        })
+    }
+
+    private fun handleIncomingMessage(convId: String, dto: ChatMessageDto) {
+        if (conversationId == null) conversationId = convId
+        if (convId != conversationId) return
+        val msg = ChatDateHelper.fromDto(dto, currentUserId)
+        if (messageAdapter.addOrUpdateMessage(msg) && messageAdapter.itemCount > 0) {
+            rvMessages.smoothScrollToPosition(messageAdapter.itemCount - 1)
+        }
+        if (!msg.isFromMe) {
+            tvTypingIndicator?.visibility = View.GONE
+            wsClient.sendRead(convId)
+        }
+    }
+
+    private fun sendMessage(content: String) {
         etInput.text.clear()
+        mainHandler.removeCallbacks(stopTypingRunnable)
+        if (isSendingTyping) {
+            isSendingTyping = false
+            conversationId?.let { wsClient.sendTyping(it, false) }
+        }
+        if (wsClient.isConnected() && wsClient.sendMessage(conversationId, receiverId, clubId, content)) return
+        sendMessageViaRest(content)
+    }
+
+    private fun sendMessageViaRest(content: String) {
         lifecycleScope.launch {
             try {
-                val req = SendMessageRequest(
-                    conversationId = conversationId,
-                    receiverId = receiverId,
-                    clubId = clubId,
-                    content = content
-                )
-                val response = withContext(Dispatchers.IO) {
+                val req = SendMessageRequest(conversationId, receiverId, clubId, content)
+                val res = withContext(Dispatchers.IO) {
                     ApiClient.getAuthenticatedService(this@ChatDetailActivity).sendMessage(req)
                 }
-                if (response.isSuccessful && response.body() != null) {
-                    val dto = response.body()!!
-                    if (conversationId == null) {
-                        conversationId = dto.conversationId
-                    }
-                    val sentMsg = ChatMessage(
-                        id = dto.id,
-                        text = dto.content,
-                        time = dto.time,
-                        isFromMe = true,
-                        senderAvatarUrl = dto.senderAvatarUrl
-                    )
-                    messageAdapter.addMessage(sentMsg)
-                    rvMessages.smoothScrollToPosition(messageAdapter.itemCount - 1)
-                } else if (response.code() == 403) {
+                if (res.isSuccessful && res.body() != null) {
+                    val dto = res.body()!!
+                    if (conversationId == null) conversationId = dto.conversationId
+                    handleIncomingMessage(dto.conversationId, dto.copy(isFromMe = true))
+                } else if (res.code() == 403) {
                     disableChatForNonFriends()
                     Toast.makeText(this@ChatDetailActivity, "Hai người chưa kết bạn nên không thể nhắn tin", Toast.LENGTH_SHORT).show()
                 } else {
@@ -236,33 +296,34 @@ class ChatDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun confirmUnfriend() {
-        val targetId = receiverId ?: return
-        AlertDialog.Builder(this)
-            .setTitle("Hủy kết bạn")
-            .setMessage("Bạn có chắc chắn muốn hủy kết bạn với $partnerName?")
-            .setPositiveButton("Hủy kết bạn") { dialog, _ ->
-                dialog.dismiss()
-                performUnfriend(targetId)
-            }
-            .setNegativeButton("Quay lại", null)
-            .show()
-    }
-
-    private fun performUnfriend(targetUserId: Int) {
+    private fun loadMessagesFromServer(scrollToBottom: Boolean = false) {
+        val convId = conversationId ?: return
         lifecycleScope.launch {
             try {
-                val response = withContext(Dispatchers.IO) {
-                    ApiClient.getAuthenticatedService(this@ChatDetailActivity).removeFriendship(targetUserId)
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@ChatDetailActivity).getChatMessages(convId)
                 }
-                if (response.isSuccessful) {
-                    Toast.makeText(this@ChatDetailActivity, "Đã hủy kết bạn với $partnerName", Toast.LENGTH_SHORT).show()
+                if (res.isSuccessful && res.body() != null) {
+                    val newMessages = res.body()!!.map { ChatDateHelper.fromDto(it, currentUserId) }
+                    val hadNew = newMessages.size > messageAdapter.itemCount
+                    messageAdapter.updateList(newMessages)
+                    if ((scrollToBottom || hadNew) && messageAdapter.itemCount > 0) {
+                        rvMessages.smoothScrollToPosition(messageAdapter.itemCount - 1)
+                    }
+                } else if (res.code() == 403) {
                     disableChatForNonFriends()
-                } else {
-                    Toast.makeText(this@ChatDetailActivity, "Hủy kết bạn thất bại", Toast.LENGTH_SHORT).show()
                 }
-            } catch (e: Exception) {
-                Toast.makeText(this@ChatDetailActivity, "Lỗi kết nối: ${e.message}", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun markConversationReadViaRest() {
+        val convId = conversationId ?: return
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                ApiClient.getAuthenticatedService(this@ChatDetailActivity).markConversationRead(convId)
+            } catch (_: Exception) {
             }
         }
     }
@@ -276,12 +337,12 @@ class ChatDetailActivity : AppCompatActivity() {
         btnSend.alpha = 0.5f
     }
 
-    private fun startMessagePolling() {
+    private fun startFallbackPolling() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
-                    loadMessagesFromServer()
-                    delay(3000)
+                    delay(10000L)
+                    if (!wsClient.isConnected()) loadMessagesFromServer()
                 }
             }
         }
