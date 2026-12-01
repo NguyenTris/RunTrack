@@ -151,6 +151,7 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.btn_enter_my_club)?.setOnClickListener(openClubListener)
 
         val openHistoryListener = View.OnClickListener {
+            Toast.makeText(requireContext(), "Mở lịch sử hoạt động...", Toast.LENGTH_SHORT).show()
             startActivity(Intent(requireContext(), ActivityHistoryActivity::class.java))
         }
         view.findViewById<View>(R.id.card_last_run)?.setOnClickListener(openHistoryListener)
