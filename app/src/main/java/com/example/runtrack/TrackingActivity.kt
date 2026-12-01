@@ -75,11 +75,22 @@ class TrackingActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private fun applyWindowInsets() {
         val root = findViewById<View>(R.id.root_layout_tracking) ?: return
+        val topBar = findViewById<View>(R.id.layout_top_bar_tracking)
+        val extraTopPx = (12 * resources.displayMetrics.density).roundToInt()
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            root.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            root.setPadding(bars.left, 0, bars.right, bars.bottom)
+            topBar?.setPadding(
+                topBar.paddingLeft,
+                bars.top + extraTopPx,
+                topBar.paddingRight,
+                topBar.paddingBottom
+            )
             insets
         }
+        ViewCompat.requestApplyInsets(root)
     }
 
     private fun parseRouteExtras() {
