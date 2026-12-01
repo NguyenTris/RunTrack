@@ -217,11 +217,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
-                    android:text="#128 / 1.248"
+                    android:text="-- / --"
                     android:textColor="@color/text_secondary"
                     android:textSize="10sp"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:text="#1 / 12" />
 
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/iv_user_avatar"
@@ -242,26 +243,45 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Trần Minh Anh"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Đang tải..."
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     app:layout_constraintEnd_toStartOf="@+id/tv_user_time_sticky"
                     app:layout_constraintStart_toEndOf="@+id/iv_user_avatar"
-                    app:layout_constraintTop_toTopOf="@+id/iv_user_avatar" />
+                    app:layout_constraintTop_toTopOf="@+id/iv_user_avatar"
+                    tools:text="Người chạy" />
+
+                <TextView
+                    android:id="@+id/tv_user_gap"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="--"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp"
+                    app:layout_constraintEnd_toStartOf="@+id/tv_user_time_sticky"
+                    app:layout_constraintStart_toEndOf="@+id/iv_user_avatar"
+                    app:layout_constraintTop_toBottomOf="@+id/tv_user_name_sticky" />
 
                 <TextView
                     android:id="@+id/tv_user_time_sticky"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
-                    android:text="23:48"
+                    android:text="--"
                     android:textColor="@color/kinetic_orange"
-                    android:textSize="18sp"
+                    android:textSize="16sp"
                     android:textStyle="bold"
                     app:layout_constraintBottom_toBottomOf="@+id/iv_user_avatar"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="@+id/iv_user_avatar" />
+                    app:layout_constraintTop_toTopOf="@+id/iv_user_avatar"
+                    tools:text="5'30&quot;/km" />
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 

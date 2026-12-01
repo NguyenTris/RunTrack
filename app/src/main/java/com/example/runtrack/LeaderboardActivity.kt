@@ -36,6 +36,9 @@ class LeaderboardActivity : AppCompatActivity() {
     private lateinit var tvNameRank3: TextView
     private lateinit var tvTimeRank3: TextView
     private lateinit var tvUserRankRatio: TextView
+    private lateinit var tvUserNameSticky: TextView
+    private var tvUserGap: TextView? = null
+    private lateinit var tvUserTimeSticky: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +74,9 @@ class LeaderboardActivity : AppCompatActivity() {
         tvNameRank3 = findViewById(R.id.tv_name_rank3)
         tvTimeRank3 = findViewById(R.id.tv_time_rank3)
         tvUserRankRatio = findViewById(R.id.tv_user_rank_ratio)
+        tvUserNameSticky = findViewById(R.id.tv_user_name_sticky)
+        tvUserGap = findViewById(R.id.tv_user_gap)
+        tvUserTimeSticky = findViewById(R.id.tv_user_time_sticky)
     }
 
     private fun setupListeners() {
@@ -112,8 +118,7 @@ class LeaderboardActivity : AppCompatActivity() {
 
     private fun bindLeaderboard(data: LeaderboardResponse) {
         tvRunnersCountPodium.text = "${data.total_runners} người chạy"
-        val userRankText = data.current_user_rank?.let { "#$it" } ?: "--"
-        tvUserRankRatio.text = "$userRankText / ${data.total_runners}"
+        bindCurrentUserCard(data)
 
         bindPodiumSlot(data.entries.getOrNull(0), tvNameRank1, tvTimeRank1)
         bindPodiumSlot(data.entries.getOrNull(1), tvNameRank2, tvTimeRank2)
@@ -133,6 +138,32 @@ class LeaderboardActivity : AppCompatActivity() {
 
         rvRanks.adapter = LeaderboardAdapter(remaining) { runner ->
             Toast.makeText(this, "${runner.name} — ${runner.time}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun bindCurrentUserCard(data: LeaderboardResponse) {
+        val current = data.entries.firstOrNull { it.is_current_user }
+        val rankNumber = current?.rank ?: data.current_user_rank
+        val rankText = rankNumber?.let { "#$it" } ?: "--"
+        tvUserRankRatio.text = "$rankText / ${data.total_runners}"
+
+        if (current == null) {
+            tvUserNameSticky.text = "Chưa có xếp hạng"
+            tvUserGap?.text = "Hoàn thành 1 buổi chạy để lên bảng xếp hạng"
+            tvUserTimeSticky.text = "--"
+            return
+        }
+
+        tvUserNameSticky.text = current.full_name.ifBlank { "Bạn" }
+        tvUserTimeSticky.text = current.avg_pace_display.ifBlank {
+            String.format(Locale.US, "%.2f KM", current.total_distance_km)
+        }
+        val above = data.entries.firstOrNull { it.rank == current.rank - 1 }
+        tvUserGap?.text = if (above != null && above.total_distance_km > current.total_distance_km) {
+            val gapKm = above.total_distance_km - current.total_distance_km
+            String.format(Locale.US, "Cách hạng %d: %.2f km · %d buổi", above.rank, gapKm, current.activities_count)
+        } else {
+            String.format(Locale.US, "%d buổi chạy · %.1f KM", current.activities_count, current.total_distance_km)
         }
     }
 
@@ -163,6 +194,9 @@ class LeaderboardActivity : AppCompatActivity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         tvRunnersCountPodium.text = "0 người chạy"
         tvUserRankRatio.text = "-- / 0"
+        tvUserNameSticky.text = "--"
+        tvUserGap?.text = "Không thể tải dữ liệu"
+        tvUserTimeSticky.text = "--"
         bindPodiumSlot(null, tvNameRank1, tvTimeRank1)
         bindPodiumSlot(null, tvNameRank2, tvTimeRank2)
         bindPodiumSlot(null, tvNameRank3, tvTimeRank3)
