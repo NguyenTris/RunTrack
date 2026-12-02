@@ -75,6 +75,7 @@ interface ApiService {
     @GET("leaderboard")
     suspend fun getLeaderboard(
         @Query("scope") scope: String = "global",
+        @Query("metric") metric: String = "distance",
         @Query("limit") limit: Int = 20
     ): Response<LeaderboardResponse>
 

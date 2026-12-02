@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from auth import get_password_hash
-from models import ActivityDB, ClubDB, ClubEventDB, PasswordResetTokenDB, UserDB, UserProfileDB
+from models import ActivityDB, ClubDB, ClubEventDB, FriendshipDB, PasswordResetTokenDB, UserDB, UserProfileDB
 from seed import seed_database
 
 
@@ -246,6 +246,14 @@ def test_leaderboard_global_and_friends_scope(client, db_session):
     assert client.get("/leaderboard").status_code == 401
     seed_database(db_session)
     _create_user_with_goal(db_session, "solo@runtrack.app", "Pass@123", "Solo Runner")
+
+    u1 = db_session.query(UserDB).filter(UserDB.email == "runner1@runtrack.app").first()
+    u2 = db_session.query(UserDB).filter(UserDB.email == "runner2@runtrack.app").first()
+    u3 = db_session.query(UserDB).filter(UserDB.email == "runner3@runtrack.app").first()
+    db_session.add(FriendshipDB(requester_id=u1.id, addressee_id=u2.id, status="accepted"))
+    db_session.add(FriendshipDB(requester_id=u1.id, addressee_id=u3.id, status="accepted"))
+    db_session.commit()
+
     headers = _login_headers(client, "runner1@runtrack.app", "Runner@123")
 
     global_resp = client.get("/leaderboard?scope=global&limit=10", headers=headers)
@@ -258,6 +266,11 @@ def test_leaderboard_global_and_friends_scope(client, db_session):
     me_global = [e for e in g_data["entries"] if e["is_current_user"]]
     assert len(me_global) == 1
     assert g_data["current_user_rank"] == me_global[0]["rank"]
+
+    resp_5k = client.get("/leaderboard?scope=global&metric=5k&limit=10", headers=headers)
+    assert resp_5k.status_code == 200
+    data_5k = resp_5k.json()
+    assert data_5k["metric"] == "5k"
 
     friends_resp = client.get("/leaderboard?scope=friends&limit=10", headers=headers)
     assert friends_resp.status_code == 200

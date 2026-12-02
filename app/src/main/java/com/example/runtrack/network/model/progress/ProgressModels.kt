@@ -67,11 +67,14 @@ data class LeaderboardEntryDto(
     val avg_pace_display: String = "",
     @SerializedName(value = "activities_count", alternate = ["total_activities"])
     val activities_count: Int = 0,
-    val is_current_user: Boolean = false
+    val is_current_user: Boolean = false,
+    val best_5k_seconds: Int? = null,
+    val metric_display: String? = null
 )
 
 data class LeaderboardResponse(
     val scope: String = "global",
+    val metric: String = "distance",
     val total_runners: Int = 0,
     val current_user_rank: Int? = null,
     val entries: List<LeaderboardEntryDto> = emptyList()
