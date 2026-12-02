@@ -1,76 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="200dp"
-    android:height="200dp"
+    android:width="180dp"
+    android:height="180dp"
     android:viewportWidth="200"
     android:viewportHeight="200">
 
-    <!-- HUD Background Grid Lines -->
-    <!-- Vertical Grid Lines -->
+    <!-- Soft Outer Athletic Glow Ring -->
     <path
-        android:pathData="M40,20 L40,180 M70,20 L70,180 M100,20 L100,180 M130,20 L130,180 M160,20 L160,180"
-        android:strokeColor="#1F2A2A2E"
-        android:strokeWidth="1" />
+        android:fillColor="#1AFC4C02"
+        android:pathData="M100,12 A88,88 0 1,1 99.9,12 Z" />
 
-    <!-- Horizontal Grid Lines -->
+    <!-- Circular Dark Athletic Emblem -->
     <path
-        android:pathData="M20,40 L180,40 M20,70 L180,70 M20,100 L180,100 M20,130 L180,130 M20,160 L180,160"
-        android:strokeColor="#1F2A2A2E"
-        android:strokeWidth="1" />
+        android:fillColor="#181B20"
+        android:pathData="M100,26 A74,74 0 1,1 99.9,26 Z"
+        android:strokeColor="#2A303C"
+        android:strokeWidth="2" />
 
-    <!-- Corner HUD Brackets -->
+    <!-- Inner Accent Ring -->
     <path
-        android:pathData="M30,45 L30,30 L45,30"
-        android:strokeColor="#3A3A3E"
-        android:strokeWidth="1.5" />
-    <path
-        android:pathData="M155,30 L170,30 L170,45"
-        android:strokeColor="#3A3A3E"
-        android:strokeWidth="1.5" />
-    <path
-        android:pathData="M30,155 L30,170 L45,170"
-        android:strokeColor="#3A3A3E"
-        android:strokeWidth="1.5" />
-    <path
-        android:pathData="M155,170 L170,170 L170,155"
-        android:strokeColor="#3A3A3E"
+        android:pathData="M100,36 A64,64 0 1,1 99.9,36 Z"
+        android:strokeColor="#33FC4C02"
         android:strokeWidth="1.5" />
 
-    <!-- Top-Left Cyan Accent Dot -->
+    <!-- Bold Athletic "R" Monogram in Strava Orange -->
     <path
-        android:fillColor="#00E5FF"
-        android:pathData="M30,30 h5 v5 h-5 z" />
+        android:fillColor="#FC4C02"
+        android:pathData="M68,62 L108,62 C124,62 135,71 135,86 C135,97 128,105 117,108 L138,140 L115,140 L97,111 L87,111 L87,140 L68,140 Z M87,78 L87,96 L105,96 C112,96 116,92 116,87 C116,81 112,78 105,78 Z" />
 
-    <!-- Geometric "R" Symbol in Kinetic Orange -->
-    <!-- Left Vertical Stem -->
+    <!-- Dynamic Forward Track Accent -->
     <path
-        android:fillColor="#FF9500"
-        android:pathData="M70,55 h20 v90 h-20 z" />
-
-    <!-- Top Horizontal Bar & Top Loop -->
-    <path
-        android:fillColor="#FF9500"
-        android:pathData="M90,55 h35 l15,15 v25 h-40 v-15 h20 v-10 h-30 z" />
-
-    <!-- Middle Connection & Right Leg -->
-    <path
-        android:fillColor="#FF9500"
-        android:pathData="M90,95 h35 l20,50 h-25 l-15,-35 h-15 v35 h-0 z" />
-
-    <!-- Downward Orange Caret Accent -->
-    <path
-        android:fillColor="#FF5500"
-        android:pathData="M130,148 L138,158 L146,148 Z" />
-
-    <!-- Horizontal Orange Line Accent -->
-    <path
-        android:pathData="M125,135 L165,135"
-        android:strokeColor="#FF5500"
-        android:strokeWidth="3" />
-
-    <!-- Bottom-Right Corner Orange Dot Accent -->
-    <path
-        android:fillColor="#FF5500"
-        android:pathData="M167,167 h4 v4 h-4 z" />
+        android:pathData="M68,150 L132,150"
+        android:strokeColor="#FC4C02"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
 
 </vector>

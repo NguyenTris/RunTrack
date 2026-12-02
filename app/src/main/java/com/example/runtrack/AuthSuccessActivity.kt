@@ -69,7 +69,7 @@ class AuthSuccessActivity : AppCompatActivity() {
         val timeFormat = SimpleDateFormat("HH:mm:ss 'UTC'", Locale.getDefault())
 
         tvSessionDate?.text = dateFormat.format(now)
-        tvConnectionTime?.text = "ĐÃ THIẾT LẬP KẾT NỐI / ${timeFormat.format(now)}"
+        tvConnectionTime?.text = "Đã đăng nhập lúc ${timeFormat.format(now)}"
 
         val cachedUserId = SessionManager.getUserId(this)
         val cachedFullName = SessionManager.getFullName(this)
@@ -81,12 +81,12 @@ class AuthSuccessActivity : AppCompatActivity() {
             cachedUsername.substringBefore("@")
         }
 
-        tvRunnerName?.text = displayName.uppercase(Locale.ROOT)
+        tvRunnerName?.text = displayName
 
         if (cachedUserId > 0) {
-            tvRunnerId?.text = String.format(Locale.ROOT, "PP-ID / %04d", cachedUserId)
+            tvRunnerId?.text = String.format(Locale.ROOT, "RunTrack #%04d", cachedUserId)
         } else {
-            tvRunnerId?.text = "PP-ID / ----"
+            tvRunnerId?.text = "Thành viên RunTrack"
         }
     }
 
@@ -104,8 +104,8 @@ class AuthSuccessActivity : AppCompatActivity() {
                     }
 
                     withContext(Dispatchers.Main) {
-                        tvRunnerName?.text = name.uppercase(Locale.ROOT)
-                        tvRunnerId?.text = String.format(Locale.ROOT, "PP-ID / %04d", user.id)
+                        tvRunnerName?.text = name
+                        tvRunnerId?.text = String.format(Locale.ROOT, "RunTrack #%04d", user.id)
                     }
                 }
             } catch (e: Exception) {
