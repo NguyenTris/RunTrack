@@ -308,10 +308,13 @@ class LeaderboardEntry(BaseModel):
     total_activities: int
     avg_pace_display: str
     is_current_user: bool
+    best_5k_seconds: Optional[int] = None
+    metric_display: Optional[str] = None
 
 
 class LeaderboardResponse(BaseModel):
     scope: str
+    metric: str = "distance"
     total_runners: int
     current_user_rank: Optional[int] = None
     entries: List[LeaderboardEntry]
