@@ -14,9 +14,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
+import com.example.runtrack.club.MyClubsActivity
+import com.example.runtrack.friends.FriendsActivity
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.ApiConfig
-import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,13 +26,34 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Calendar
+import java.util.Locale
 
 class ProfileFragment : Fragment() {
 
     private var ivUserAvatar: ImageView? = null
     private var tvRunnerName: TextView? = null
     private var tvRunnerIdCode: TextView? = null
-    private var tvRunnerTag: TextView? = null
+    private var tvFriendsCount: TextView? = null
+    private var tvClubsCount: TextView? = null
+    private var tvMonthlyFrequencySubtitle: TextView? = null
+
+    // Week bar views
+    private var tvW1Km: TextView? = null
+    private var tvW1Runs: TextView? = null
+    private var viewW1Bar: View? = null
+
+    private var tvW2Km: TextView? = null
+    private var tvW2Runs: TextView? = null
+    private var viewW2Bar: View? = null
+
+    private var tvW3Km: TextView? = null
+    private var tvW3Runs: TextView? = null
+    private var viewW3Bar: View? = null
+
+    private var tvW4Km: TextView? = null
+    private var tvW4Runs: TextView? = null
+    private var viewW4Bar: View? = null
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent(),
@@ -53,41 +75,71 @@ class ProfileFragment : Fragment() {
         ivUserAvatar = view.findViewById(R.id.iv_user_avatar)
         tvRunnerName = view.findViewById(R.id.tv_runner_name_profile)
         tvRunnerIdCode = view.findViewById(R.id.tv_runner_id_code)
-        tvRunnerTag = view.findViewById(R.id.tv_runner_tag)
 
-        val frameAvatarBox = view.findViewById<View>(R.id.frame_avatar_box)
-        frameAvatarBox?.setOnClickListener {
+        tvFriendsCount = view.findViewById(R.id.tv_friends_count)
+        tvClubsCount = view.findViewById(R.id.tv_clubs_count)
+        tvMonthlyFrequencySubtitle = view.findViewById(R.id.tv_monthly_frequency_subtitle)
+
+        tvW1Km = view.findViewById(R.id.tv_w1_km)
+        tvW1Runs = view.findViewById(R.id.tv_w1_runs)
+        viewW1Bar = view.findViewById(R.id.view_w1_bar)
+
+        tvW2Km = view.findViewById(R.id.tv_w2_km)
+        tvW2Runs = view.findViewById(R.id.tv_w2_runs)
+        viewW2Bar = view.findViewById(R.id.view_w2_bar)
+
+        tvW3Km = view.findViewById(R.id.tv_w3_km)
+        tvW3Runs = view.findViewById(R.id.tv_w3_runs)
+        viewW3Bar = view.findViewById(R.id.view_w3_bar)
+
+        tvW4Km = view.findViewById(R.id.tv_w4_km)
+        tvW4Runs = view.findViewById(R.id.tv_w4_runs)
+        viewW4Bar = view.findViewById(R.id.view_w4_bar)
+
+        view.findViewById<View>(R.id.frame_avatar_box)?.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
 
-        // Open HUD Settings & Peripherals
-        val openSettingsAction = {
+        // Open Settings
+        view.findViewById<View>(R.id.btn_settings_hub)?.setOnClickListener {
             startActivity(Intent(requireContext(), HudSettingsActivity::class.java))
         }
 
-        view.findViewById<View>(R.id.btn_settings_hub)?.setOnClickListener { openSettingsAction() }
-        view.findViewById<View>(R.id.btn_settings_hub_item)?.setOnClickListener { openSettingsAction() }
-        view.findViewById<View>(R.id.layout_settings_container)?.setOnClickListener { openSettingsAction() }
-        view.findViewById<View>(R.id.layout_devices_container)?.setOnClickListener { openSettingsAction() }
-        view.findViewById<View>(R.id.card_hr_zones)?.setOnClickListener { openSettingsAction() }
-
-        val btnLogout = view.findViewById<MaterialButton>(R.id.btnLogout)
-        btnLogout?.setOnClickListener {
-            btnLogout.isEnabled = false
-            performLogout()
+        // Friends & Clubs navigation
+        view.findViewById<View>(R.id.layout_friends_click)?.setOnClickListener {
+            startActivity(Intent(requireContext(), FriendsActivity::class.java))
+        }
+        view.findViewById<View>(R.id.layout_clubs_click)?.setOnClickListener {
+            startActivity(Intent(requireContext(), MyClubsActivity::class.java))
         }
 
-        val tvBtnHome = view.findViewById<TextView>(R.id.tv_btn_home)
-        tvBtnHome?.setOnClickListener {
+        // Quick route actions
+        view.findViewById<View>(R.id.btn_quick_analytics)?.setOnClickListener {
+            startActivity(Intent(requireContext(), ProgressActivity::class.java))
+        }
+        view.findViewById<View>(R.id.btn_quick_bio)?.setOnClickListener {
+            startActivity(Intent(requireContext(), HudSettingsActivity::class.java))
+        }
+        view.findViewById<View>(R.id.btn_quick_hud)?.setOnClickListener {
+            startActivity(Intent(requireContext(), HudSettingsActivity::class.java))
+        }
+
+        view.findViewById<TextView>(R.id.tv_btn_home)?.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
 
-        loadProfileData()
+        loadAllProfileData()
     }
 
     override fun onResume() {
         super.onResume()
+        loadAllProfileData()
+    }
+
+    private fun loadAllProfileData() {
         loadProfileData()
+        loadSocialData()
+        loadMonthlyFrequencyData()
     }
 
     private fun loadProfileData() {
@@ -126,8 +178,111 @@ class ProfileFragment : Fragment() {
                     }
                 }
             } catch (_: Exception) {
-                // Sử dụng dữ liệu offline đã lưu trong SessionManager
+                // Offline fallback
             }
+        }
+    }
+
+    private fun loadSocialData() {
+        val context = context ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val friendsRes = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(context).getFriendsOverview()
+                }
+                if (friendsRes.isSuccessful && friendsRes.body() != null) {
+                    val friendsCount = friendsRes.body()!!.friends.size
+                    tvFriendsCount?.text = friendsCount.toString()
+                }
+
+                val clubsRes = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(context).getMyClubs()
+                }
+                if (clubsRes.isSuccessful && clubsRes.body() != null) {
+                    val clubsCount = clubsRes.body()!!.joined_clubs.size
+                    tvClubsCount?.text = clubsCount.toString()
+                }
+            } catch (_: Exception) {
+                // Safe fallback to 0 or cached state
+            }
+        }
+    }
+
+    private fun loadMonthlyFrequencyData() {
+        val context = context ?: return
+        val cal = Calendar.getInstance()
+        val currentMonth = cal.get(Calendar.MONTH) + 1
+        val currentYear = cal.get(Calendar.YEAR)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(context).getProgressMonth(year = currentYear, month = currentMonth)
+                }
+                if (!isAdded) return@launch
+                if (response.isSuccessful && response.body() != null) {
+                    val data = response.body()!!
+                    tvMonthlyFrequencySubtitle?.text = String.format(
+                        Locale.US,
+                        "Tháng %d/%d • %.1f km • %d buổi chạy",
+                        currentMonth,
+                        currentYear,
+                        data.total_distance_km,
+                        data.total_activities
+                    )
+
+                    val daysMap = data.days.associateBy { it.day }
+
+                    var w1Km = 0.0; var w1Runs = 0
+                    var w2Km = 0.0; var w2Runs = 0
+                    var w3Km = 0.0; var w3Runs = 0
+                    var w4Km = 0.0; var w4Runs = 0
+
+                    for (day in 1..data.days_in_month) {
+                        val dto = daysMap[day] ?: continue
+                        when (day) {
+                            in 1..7 -> { w1Km += dto.distance_km; w1Runs += dto.activities_count }
+                            in 8..14 -> { w2Km += dto.distance_km; w2Runs += dto.activities_count }
+                            in 15..21 -> { w3Km += dto.distance_km; w3Runs += dto.activities_count }
+                            else -> { w4Km += dto.distance_km; w4Runs += dto.activities_count }
+                        }
+                    }
+
+                    val maxKm = maxOf(w1Km, w2Km, w3Km, w4Km, 1.0)
+                    bindWeekBar(tvW1Km, tvW1Runs, viewW1Bar, w1Km, w1Runs, maxKm)
+                    bindWeekBar(tvW2Km, tvW2Runs, viewW2Bar, w2Km, w2Runs, maxKm)
+                    bindWeekBar(tvW3Km, tvW3Runs, viewW3Bar, w3Km, w3Runs, maxKm)
+                    bindWeekBar(tvW4Km, tvW4Runs, viewW4Bar, w4Km, w4Runs, maxKm)
+                }
+            } catch (_: Exception) {
+                // Keep default empty chart state
+            }
+        }
+    }
+
+    private fun bindWeekBar(
+        tvKm: TextView?,
+        tvRuns: TextView?,
+        viewBar: View?,
+        km: Double,
+        runs: Int,
+        maxKm: Double
+    ) {
+        tvKm?.text = String.format(Locale.US, "%.1f km", km)
+        tvRuns?.text = String.format(Locale.US, "%d buổi", runs)
+
+        if (viewBar != null && isAdded) {
+            val density = resources.displayMetrics.density
+            val minHeightPx = (8 * density).toInt()
+            val maxBarHeightPx = (76 * density).toInt()
+            val heightPx = if (maxKm > 0) {
+                (minHeightPx + (km / maxKm) * (maxBarHeightPx - minHeightPx)).toInt()
+            } else {
+                minHeightPx
+            }
+            val lp = viewBar.layoutParams
+            lp.height = heightPx
+            viewBar.layoutParams = lp
         }
     }
 
@@ -135,7 +290,6 @@ class ProfileFragment : Fragment() {
         tvRunnerName?.text = fullName
         val displayId = if (userId > 0) "ID: PR-$userId" else "ID: PR-3452"
         tvRunnerIdCode?.text = displayId
-        tvRunnerTag?.text = if (userId > 0) "NGƯỜI CHẠY / PR-$userId" else "NGƯỜI CHẠY / PR-3452"
 
         if (!avatarUrl.isNullOrBlank() && ivUserAvatar != null && isAdded) {
             val fullUrl = if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
@@ -201,30 +355,6 @@ class ProfileFragment : Fragment() {
         } catch (e: Exception) {
             e.printStackTrace()
             null
-        }
-    }
-
-    private fun performLogout() {
-        val appContext = requireContext().applicationContext
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    ApiClient.getAuthenticatedService(appContext).logout()
-                }
-            } catch (_: Exception) {
-                // Luôn xóa phiên đăng nhập cục bộ kể cả khi ngoại tuyến
-            } finally {
-                SessionManager.setLoggedIn(appContext, false)
-                SessionManager.clearAuthToken(appContext)
-
-                if (isAdded) {
-                    val intent = Intent(requireContext(), LoginActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    }
-                    startActivity(intent)
-                    requireActivity().finishAffinity()
-                }
-            }
         }
     }
 }
