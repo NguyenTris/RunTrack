@@ -1,632 +1,995 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [SCR-01] MASTER SETTINGS & PERIPHERALS HUB -->
-<!-- Architecture: RelativeLayout (Root) + ScrollView > LinearLayout (Body) + RelativeLayout (Bars) -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- MASTER SETTINGS & PERIPHERALS HUB -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hud_canvas">
+    android:background="#121418"
+    android:orientation="vertical">
 
-    <!-- PRE-HEADER TELEMETRY STRIP (Fixed Top) -->
-    <LinearLayout
-        android:id="@+id/telemetryStrip"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_telemetry_strip_height"
-        android:layout_alignParentTop="true"
-        android:background="@color/hud_surface_dark"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/hud_space_md"
-        android:paddingEnd="@dimen/hud_space_md">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="monospace"
-            android:letterSpacing="0.1"
-            android:text="PACEPULSE // HUD V2.4"
-            android:textColor="@color/hud_text_dim"
-            android:textSize="@dimen/hud_text_telemetry_strip" />
-
-        <TextView
-            android:id="@+id/tvGpsStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:letterSpacing="0.1"
-            android:text="GPS LOCK 100%"
-            android:textColor="@color/hud_signal"
-            android:textSize="@dimen/hud_text_telemetry_strip" />
-    </LinearLayout>
-
-    <!-- TOP APP BAR (Fixed below telemetry strip) -->
+    <!-- TOP APP BAR -->
     <RelativeLayout
         android:id="@+id/topAppBar"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_top_bar_height"
-        android:layout_below="@id/telemetryStrip"
-        android:background="@color/hud_surface"
-        android:paddingStart="@dimen/hud_space_md"
-        android:paddingEnd="@dimen/hud_space_md">
+        android:layout_height="56dp"
+        android:background="#121418"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:layout_alignParentStart="true"
-            android:fontFamily="monospace"
-            android:gravity="center_vertical"
-            android:text="&lt; HOME"
-            android:textColor="@color/hud_primary"
-            android:textSize="@dimen/hud_text_body"
-            android:textStyle="bold" />
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Quay lại"
+            android:padding="4dp"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="#FF5722" />
 
         <TextView
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_centerInParent="true"
-            android:fontFamily="monospace"
-            android:gravity="center_vertical"
-            android:letterSpacing="0.1"
-            android:text="BẢNG CÀI ĐẶT &amp; THIẾT BỊ"
-            android:textAllCaps="true"
-            android:textColor="@color/hud_text_primary"
-            android:textSize="@dimen/hud_text_title"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="12dp"
+            android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Cài đặt &amp; Thiết bị"
+            android:textColor="#FF5722"
+            android:textSize="18sp"
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- BOTTOM STATUS STRIP (Fixed Bottom) -->
-    <LinearLayout
-        android:id="@+id/bottomStatusStrip"
+    <View
         android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:layout_alignParentBottom="true"
-        android:background="@color/hud_surface_dark"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/hud_space_md"
-        android:paddingEnd="@dimen/hud_space_md">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="monospace"
-            android:text="STATION: RUNNER #016"
-            android:textColor="@color/hud_text_dim"
-            android:textSize="@dimen/hud_text_caption" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:text="SYS_STATUS: 200 OK"
-            android:textColor="@color/hud_signal"
-            android:textSize="@dimen/hud_text_caption" />
-    </LinearLayout>
+        android:layout_height="1dp"
+        android:background="#22262B" />
 
     <!-- SCROLLABLE BODY CONTENT -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@id/bottomStatusStrip"
-        android:layout_below="@id/topAppBar"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/hud_space_md">
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
 
             <!-- SECTION 1: HARDWARE & PERIPHERALS -->
             <TextView
-                style="@style/HudText.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ THIẾT BỊ NGOẠI VI // HARDWARE TELEMETRY" />
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="10dp"
+                android:text="Thiết bị ngoại vi"
+                android:textColor="#9CA3AF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <!-- BAR 1: BLE DEVICES (Green Accent) -->
-            <RelativeLayout
+            <!-- CARD 1: BLE DEVICES (Green Accent) -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barBleDevices"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_green"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvBleTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="THIẾT BỊ CẢM BIẾN BLE" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_signal"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconBleContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_green">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvBleTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="BLE"
+                            android:src="@drawable/ic_bluetooth"
+                            app:tint="#00E676" />
+                    </FrameLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <ImageView
+                        android:id="@+id/chevronBle"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/hud_badge_green"
-                        android:fontFamily="monospace"
-                        android:paddingStart="@dimen/hud_space_xs"
-                        android:paddingEnd="@dimen/hud_space_xs"
-                        android:text="ONLINE"
-                        android:textColor="@color/hud_signal"
-                        android:textSize="9sp" />
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconBleContainer"
+                        android:layout_toStartOf="@id/chevronBle"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/hud_space_sm"
-                        android:fontFamily="monospace"
-                        android:text="POLAR H10 CHEST | PIN: 88% | 62 BPM"
-                        android:textColor="@color/hud_text_cyan"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-            </RelativeLayout>
+                        <TextView
+                            android:id="@+id/tvBleTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="THIẾT BỊ CẢM BIẾN BLE"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
-            <!-- BAR 2: HEART RATE ZONES & ALERTS (Orange Accent) -->
-            <RelativeLayout
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_status_badge_green"
+                                android:paddingStart="6dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="6dp"
+                                android:paddingBottom="2dp"
+                                android:text="ONLINE"
+                                android:textColor="#00E676"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="POLAR H10 CHEST | PIN: 88% | 62 BPM"
+                                android:textColor="#9CA3AF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 2: HEART RATE ZONES & ALERTS (Orange Accent) -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barHeartRate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_lg"
-                android:background="@drawable/hud_bg_bar_orange"
+                android:layout_marginBottom="16dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvHrTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="VÙNG NHỊP TIM &amp; CẢNH BÁO" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_alert"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconHrContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_orange">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvHrTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Heart Rate"
+                            android:src="@drawable/ic_heart"
+                            app:tint="#FF5722" />
+                    </FrameLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <ImageView
+                        android:id="@+id/chevronHr"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/hud_badge_orange"
-                        android:fontFamily="monospace"
-                        android:paddingStart="@dimen/hud_space_xs"
-                        android:paddingEnd="@dimen/hud_space_xs"
-                        android:text="ALERT 185"
-                        android:textColor="@color/hud_alert"
-                        android:textSize="9sp" />
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconHrContainer"
+                        android:layout_toStartOf="@id/chevronHr"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/hud_space_sm"
-                        android:fontFamily="monospace"
-                        android:text="MAX: 192 BPM | ZONE 5 TRIGGER"
-                        android:textColor="@color/hud_text_orange"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-            </RelativeLayout>
+                        <TextView
+                            android:id="@+id/tvHrTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="VÙNG NHỊP TIM &amp; CẢNH BÁO"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_status_badge_orange"
+                                android:paddingStart="6dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="6dp"
+                                android:paddingBottom="2dp"
+                                android:text="ALERT 185"
+                                android:textColor="#FF5722"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="MAX: 192 BPM | ZONE 5 TRIGGER"
+                                android:textColor="#9CA3AF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- SECTION 2: WORKOUT CONFIGURATION -->
             <TextView
-                style="@style/HudText.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ CẤU HÌNH TẬP LUYỆN // PREFERENCES" />
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="10dp"
+                android:text="Cấu hình tập luyện"
+                android:textColor="#9CA3AF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <!-- BAR 3: GOALS (Cyan Accent) -->
-            <RelativeLayout
+            <!-- CARD 3: GOALS (Cyan Accent) -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barGoals"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_cyan"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvGoalsTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="MỤC TIÊU TẬP LUYỆN TUẦN" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconGoalsContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_cyan">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvGoalsTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Goals"
+                            android:src="@drawable/ic_target"
+                            app:tint="#00B0FF" />
+                    </FrameLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <ImageView
+                        android:id="@+id/chevronGoals"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/hud_badge_cyan"
-                        android:fontFamily="monospace"
-                        android:paddingStart="@dimen/hud_space_xs"
-                        android:paddingEnd="@dimen/hud_space_xs"
-                        android:text="69%"
-                        android:textColor="@color/hud_primary"
-                        android:textSize="9sp" />
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconGoalsContainer"
+                        android:layout_toStartOf="@id/chevronGoals"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/hud_space_sm"
-                        android:fontFamily="monospace"
-                        android:text="34.5 / 50.0 KM | CÒN 3 NGÀY"
-                        android:textColor="@color/hud_text_cyan"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-            </RelativeLayout>
+                        <TextView
+                            android:id="@+id/tvGoalsTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="MỤC TIÊU TẬP LUYỆN TUẦN"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
-            <!-- BAR 4: RUN PREFERENCES (Cyan Accent) -->
-            <RelativeLayout
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_status_badge_cyan"
+                                android:paddingStart="6dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="6dp"
+                                android:paddingBottom="2dp"
+                                android:text="69%"
+                                android:textColor="#00B0FF"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="34.5 / 50.0 KM | CÒN 3 NGÀY"
+                                android:textColor="#9CA3AF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 4: RUN PREFERENCES (Cyan Accent) -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barRunPreferences"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_cyan"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvRunPrefTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="TÙY CHỌN CHẠY &amp; GIỌNG NÓI" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconRunPrefContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_cyan">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvRunPrefTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="AUDIO CUES: 1KM | AUTO-PAUSE: BẬT | METRIC"
-                    android:textColor="@color/hud_text_sub"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Run Pref"
+                            android:src="@drawable/ic_shoes"
+                            app:tint="#00B0FF" />
+                    </FrameLayout>
 
-            <!-- BAR 5: BIOMETRICS (Neutral Accent) -->
-            <RelativeLayout
+                    <ImageView
+                        android:id="@+id/chevronRunPref"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconRunPrefContainer"
+                        android:layout_toStartOf="@id/chevronRunPref"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvRunPrefTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="TÙY CHỌN CHẠY &amp; GIỌNG NÓI"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="AUDIO CUES: 1KM | AUTO-PAUSE: BẬT | METRIC"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 5: BIOMETRICS (Orange Accent) -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barBiometrics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_neutral"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvBioTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="HỒ SƠ THỂ CHẤT &amp; SINH TRẮC" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconBioContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_orange">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvBioTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="72.5 KG | 178 CM | BMI 22.9 | BMR 1,740 KCAL"
-                    android:textColor="@color/hud_text_sub"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Biometrics"
+                            android:src="@drawable/ic_bio"
+                            app:tint="#FF5722" />
+                    </FrameLayout>
 
-            <!-- BAR 6: PERMISSIONS (Neutral Accent) -->
-            <RelativeLayout
+                    <ImageView
+                        android:id="@+id/chevronBio"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconBioContainer"
+                        android:layout_toStartOf="@id/chevronBio"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvBioTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="HỒ SƠ THỂ CHẤT &amp; SINH TRẮC"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="72.5 KG | 178 CM | BMI 22.9 | BMR 1,740 KCAL"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 6: PERMISSIONS (Green Accent) -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barPermissions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_lg"
-                android:background="@drawable/hud_bg_bar_neutral"
+                android:layout_marginBottom="16dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvPermTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="QUYỀN HỆ THỐNG &amp; BẢO MẬT" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconPermContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_green">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvPermTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Permissions"
+                            android:src="@drawable/ic_shield_check"
+                            app:tint="#00E676" />
+                    </FrameLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <ImageView
+                        android:id="@+id/chevronPerm"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/hud_badge_green"
-                        android:fontFamily="monospace"
-                        android:paddingStart="@dimen/hud_space_xs"
-                        android:paddingEnd="@dimen/hud_space_xs"
-                        android:text="GPS BG: OK"
-                        android:textColor="@color/hud_signal"
-                        android:textSize="9sp" />
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconPermContainer"
+                        android:layout_toStartOf="@id/chevronPerm"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/hud_space_sm"
-                        android:fontFamily="monospace"
-                        android:text="JWT ENCRYPTED"
-                        android:textColor="@color/hud_text_sub"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-            </RelativeLayout>
+                        <TextView
+                            android:id="@+id/tvPermTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="QUYỀN HỆ THỐNG &amp; BẢO MẬT"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
-            <!-- SECTION 4: SYSTEM & PERSONALIZATION -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_status_badge_green"
+                                android:paddingStart="6dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="6dp"
+                                android:paddingBottom="2dp"
+                                android:text="GPS BG: OK"
+                                android:textColor="#00E676"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="JWT ENCRYPTED"
+                                android:textColor="#9CA3AF"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- SECTION 3: SYSTEM & PERSONALIZATION -->
             <TextView
-                style="@style/HudText.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ HỆ THỐNG &amp; TÙY BIẾN // CUSTOMIZATION" />
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="10dp"
+                android:text="Hệ thống &amp; Tùy biến"
+                android:textColor="#9CA3AF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <!-- BAR 7: THEME & HUD PALETTES -->
-            <RelativeLayout
+            <!-- CARD 7: THEME & HUD PALETTES -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barTheme"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_neutral"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvThemeTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="CHỦ ĐỀ &amp; GIAO DIỆN HUD" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconThemeContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_orange">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvThemeTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="AEROSPACE DARK | HIGH CONTRAST NEON"
-                    android:textColor="@color/hud_text_sub"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Theme"
+                            android:src="@drawable/ic_wand"
+                            app:tint="#FF5722" />
+                    </FrameLayout>
 
-            <!-- BAR 8: LANGUAGE & FONT SCALE -->
-            <RelativeLayout
+                    <ImageView
+                        android:id="@+id/chevronTheme"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconThemeContainer"
+                        android:layout_toStartOf="@id/chevronTheme"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvThemeTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CHỦ ĐỀ &amp; GIAO DIỆN HUD"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="AEROSPACE DARK | HIGH CONTRAST NEON"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 8: LANGUAGE & FONT SCALE -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barLanguage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_neutral"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvLangTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="NGÔN NGỮ &amp; CỠ CHỮ" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconLangContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_cyan">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvLangTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="TIẾNG VIỆT | CỠ CHỮ 100% | MONOSPACE"
-                    android:textColor="@color/hud_text_sub"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Language"
+                            android:src="@drawable/ic_compass"
+                            app:tint="#00B0FF" />
+                    </FrameLayout>
 
-            <!-- BAR 9: EXPORT TELEMETRY & GPX -->
-            <RelativeLayout
+                    <ImageView
+                        android:id="@+id/chevronLang"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconLangContainer"
+                        android:layout_toStartOf="@id/chevronLang"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvLangTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="NGÔN NGỮ &amp; CỠ CHỮ"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="TIẾNG VIỆT | CỠ CHỮ 100%"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 9: EXPORT TELEMETRY & GPX -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barExportData"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_bg_bar_neutral"
+                android:layout_marginBottom="12dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvExportTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="XUẤT DỮ LIỆU &amp; FILE GPX" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconExportContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_cyan">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvExportTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="GPX | TCX | CSV | STRAVA COMPATIBLE"
-                    android:textColor="@color/hud_text_sub"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Export"
+                            android:src="@drawable/ic_download"
+                            app:tint="#00B0FF" />
+                    </FrameLayout>
 
-            <!-- BAR 10: HELP CENTER & SUPPORT FAQ -->
-            <RelativeLayout
+                    <ImageView
+                        android:id="@+id/chevronExport"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconExportContainer"
+                        android:layout_toStartOf="@id/chevronExport"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvExportTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="XUẤT DỮ LIỆU &amp; FILE GPX"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="GPX | TCX | CSV | STRAVA COMPATIBLE"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 10: HELP CENTER & SUPPORT FAQ -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barHelpCenter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_lg"
-                android:background="@drawable/hud_bg_bar_neutral"
+                android:layout_marginBottom="16dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvHelpTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="TRUNG TÂM TRỢ GIÚP &amp; HỎI ĐÁP FAQ" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[MỞ &gt;]"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <FrameLayout
+                        android:id="@+id/iconHelpContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_orange">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvHelpTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="HỎI ĐÁP KỸ THUẬT | EMAIL 24/7 | HOTLINE 1900 6868"
-                    android:textColor="@color/hud_text_sub"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Help"
+                            android:src="@drawable/ic_shield_security"
+                            app:tint="#FF5722" />
+                    </FrameLayout>
+
+                    <ImageView
+                        android:id="@+id/chevronHelp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconHelpContainer"
+                        android:layout_toStartOf="@id/chevronHelp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvHelpTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="TRUNG TÂM TRỢ GIÚP &amp; HỎI ĐÁP FAQ"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="HỎI ĐÁP KỸ THUẬT | EMAIL 24/7 | HOTLINE 1900 6868"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- EMERGENCY LOGOUT BUTTON -->
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
-                style="@style/HudButton.Outline"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/hud_btn_height"
-                android:layout_marginTop="@dimen/hud_space_sm"
-                android:text="ĐĂNG XUẤT AN TOÀN // REVOKE JWT" />
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
+                android:text="Đăng xuất"
+                android:textColor="#FF5722"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1A1D24"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_logout"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconTint="#FF5722"
+                app:strokeColor="#FF5722"
+                app:strokeWidth="1dp" />
+
         </LinearLayout>
     </ScrollView>
-</RelativeLayout>
+</LinearLayout>
