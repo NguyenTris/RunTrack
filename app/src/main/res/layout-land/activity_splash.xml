@@ -12,13 +12,13 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/container_content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="24dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="24dp"
+        android:layout_height="match_parent"
+        android:paddingStart="32dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="32dp"
         android:paddingBottom="24dp">
 
-        <!-- Landscape Split Guidelines -->
+        <!-- Guidelines -->
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guideline_top"
             android:layout_width="wrap_content"
@@ -38,89 +38,76 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.88" />
+            app:layout_constraintGuide_percent="0.85" />
 
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guideline_land_split"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            app:layout_constraintGuide_percent="0.45" />
+            app:layout_constraintGuide_percent="0.44" />
 
-        <!-- LEFT PANE: Header Tag & Central Logo Grid -->
+        <!-- Hidden Legacy HUD Header -->
         <View
             android:id="@+id/indicator_header"
             android:layout_width="3dp"
             android:layout_height="14dp"
-            android:background="@drawable/bg_header_tag_indicator"
-            app:layout_constraintBottom_toBottomOf="@+id/tv_header_title"
+            android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/tv_header_title" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/tv_header_code"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.15"
             android:text="@string/header_code"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toStartOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toTopOf="@+id/guideline_top"
-            tools:text="RT / 01" />
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/tv_header_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:letterSpacing="0.15"
             android:text="@string/header_system"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="@+id/tv_header_code"
-            app:layout_constraintEnd_toStartOf="@+id/tv_header_code"
-            app:layout_constraintStart_toEndOf="@+id/indicator_header"
-            app:layout_constraintTop_toTopOf="@+id/tv_header_code"
-            tools:text="ENDURANCE SYSTEM" />
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
+        <!-- LEFT PANE: Soft Circular RunTrack Logo -->
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/iv_logo_grid"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
+            android:layout_width="160dp"
+            android:layout_height="160dp"
             android:contentDescription="@string/cd_logo"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_runtrack_logo"
-            app:layout_constraintBottom_toTopOf="@+id/guideline_logo_bottom"
-            app:layout_constraintDimensionRatio="1:1"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/guideline_land_split"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/guideline_logo_top"
+            app:layout_constraintTop_toTopOf="parent"
             tools:src="@drawable/ic_runtrack_logo" />
 
-        <!-- RIGHT PANE: Title, Subtitle, Step Indicators & Action Button -->
+        <!-- RIGHT PANE: Brand Title, Slogan & Pill CTA -->
         <TextView
             android:id="@+id/tv_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:gravity="center"
+            android:gravity="start"
+            android:letterSpacing="0"
             android:maxLines="1"
             android:text="@string/title_runtrack"
+            android:textAllCaps="false"
             android:textColor="@color/text_primary"
+            android:textSize="34sp"
             android:textStyle="bold"
-            app:autoSizeMaxTextSize="38sp"
-            app:autoSizeMinTextSize="22sp"
-            app:autoSizeStepGranularity="2sp"
-            app:autoSizeTextType="uniform"
+            app:layout_constraintBottom_toTopOf="@+id/tv_subtitle"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toTopOf="@+id/guideline_top"
-            app:layout_constraintWidth_max="480dp"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="packed"
+            app:layout_constraintWidth_max="420dp"
             tools:text="RunTrack" />
 
         <TextView
@@ -128,153 +115,118 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
+            android:layout_marginTop="10dp"
+            android:gravity="start"
+            android:letterSpacing="0"
             android:lineSpacingExtra="4dp"
             android:text="@string/subtitle_runtrack"
             android:textColor="@color/text_secondary"
-            android:textSize="14sp"
+            android:textSize="15sp"
+            app:layout_constraintBottom_toTopOf="@+id/btn_action"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
             app:layout_constraintTop_toBottomOf="@+id/tv_title"
-            app:layout_constraintWidth_max="480dp"
-            tools:text="Kết nối nhịp tim,\nvẽ đường kỷ lục" />
+            app:layout_constraintWidth_max="420dp"
+            tools:text="Theo dõi từng bước chạy, kết nối cộng đồng của bạn" />
 
-        <!-- Step Progress Indicator Bars in Right Pane -->
+        <!-- Hidden Legacy Mechanical Progress & Slashes -->
         <View
-            android:id="@+id/indicator_step_5"
+            android:id="@+id/indicator_step_1"
             android:layout_width="0dp"
             android:layout_height="3dp"
-            android:background="@drawable/bg_indicator_inactive"
-            app:layout_constraintBottom_toBottomOf="@+id/indicator_step_1"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/indicator_step_1"
-            app:layout_constraintWidth_max="32dp" />
-
-        <View
-            android:id="@+id/indicator_step_4"
-            android:layout_width="0dp"
-            android:layout_height="3dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_indicator_inactive"
-            app:layout_constraintBottom_toBottomOf="@+id/indicator_step_1"
-            app:layout_constraintEnd_toStartOf="@+id/indicator_step_5"
-            app:layout_constraintTop_toTopOf="@+id/indicator_step_1"
-            app:layout_constraintWidth_max="32dp" />
-
-        <View
-            android:id="@+id/indicator_step_3"
-            android:layout_width="0dp"
-            android:layout_height="3dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_indicator_inactive"
-            app:layout_constraintBottom_toBottomOf="@+id/indicator_step_1"
-            app:layout_constraintEnd_toStartOf="@+id/indicator_step_4"
-            app:layout_constraintTop_toTopOf="@+id/indicator_step_1"
-            app:layout_constraintWidth_max="32dp" />
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
         <View
             android:id="@+id/indicator_step_2"
             android:layout_width="0dp"
             android:layout_height="3dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_indicator_active"
-            app:layout_constraintBottom_toBottomOf="@+id/indicator_step_1"
-            app:layout_constraintEnd_toStartOf="@+id/indicator_step_3"
-            app:layout_constraintTop_toTopOf="@+id/indicator_step_1"
-            app:layout_constraintWidth_max="32dp" />
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
         <View
-            android:id="@+id/indicator_step_1"
+            android:id="@+id/indicator_step_3"
             android:layout_width="0dp"
             android:layout_height="3dp"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="20dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_indicator_active"
-            app:layout_constraintEnd_toStartOf="@+id/indicator_step_2"
+            android:visibility="gone"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle"
-            app:layout_constraintWidth_max="32dp" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
-        <!-- Step Label Below Indicators -->
+        <View
+            android:id="@+id/indicator_step_4"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
+
+        <View
+            android:id="@+id/indicator_step_5"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
+
         <TextView
             android:id="@+id/tv_step_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:letterSpacing="0.2"
             android:text="@string/step_label_khoi_dong"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
+            android:visibility="gone"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toBottomOf="@+id/indicator_step_1"
-            tools:text="KHỞI ĐỘNG" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
-        <!-- Divider Line with Slashes -->
         <View
             android:id="@+id/divider_line_left"
             android:layout_width="0dp"
             android:layout_height="1dp"
-            android:layout_marginStart="24dp"
-            android:background="@color/surface_border"
-            app:layout_constraintBottom_toBottomOf="@+id/tv_divider_slashes"
-            app:layout_constraintEnd_toStartOf="@+id/tv_divider_slashes"
+            android:visibility="gone"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toTopOf="@+id/tv_divider_slashes"
-            app:layout_constraintWidth_max="140dp" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
         <TextView
             android:id="@+id/tv_divider_slashes"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="12dp"
             android:text="@string/divider_slashes"
-            android:textColor="@color/kinetic_orange"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
+            android:visibility="gone"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toBottomOf="@+id/tv_step_label"
-            tools:text="//" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
         <View
             android:id="@+id/divider_line_right"
             android:layout_width="0dp"
             android:layout_height="1dp"
-            android:background="@color/surface_border"
-            app:layout_constraintBottom_toBottomOf="@+id/tv_divider_slashes"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/tv_divider_slashes"
-            app:layout_constraintTop_toTopOf="@+id/tv_divider_slashes"
-            app:layout_constraintWidth_max="140dp" />
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle" />
 
-        <!-- Kinetic Action Button -->
+        <!-- Primary Athletic Pill CTA -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_action"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="54dp"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
-            android:letterSpacing="0.1"
+            android:layout_marginTop="24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
             android:text="@string/btn_start_run"
-            android:textColor="@color/bg_dark"
-            android:textSize="14sp"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="16sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/electric_cyan"
-            app:cornerRadius="0dp"
+            app:backgroundTint="@color/kinetic_orange"
+            app:cornerRadius="28dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/guideline_land_split"
-            app:layout_constraintTop_toBottomOf="@+id/tv_divider_slashes"
-            app:layout_constraintWidth_max="480dp"
-            tools:text="BẮT ĐẦU CHẠY" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_subtitle"
+            app:layout_constraintWidth_max="420dp"
+            tools:text="Bắt đầu ngay" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
