@@ -6,15 +6,20 @@
 
     <!-- Athletic Dark Natural Palette -->
     <color name="bg_dark">#0F1115</color>
+    <color name="bg_dark_profile">#121418</color>
     <color name="surface_card">#181B20</color>
+    <color name="surface_card_dark">#1A1D24</color>
     <color name="surface_card_sub">#14171C</color>
     <color name="surface_border">#242933</color>
     <color name="surface_input">#13161B</color>
     <color name="card_stroke">#242933</color>
+    <color name="card_stroke_dark">#2A2F3A</color>
 
     <!-- Athletic Natural Accents -->
     <color name="kinetic_orange">#FC4C02</color>
+    <color name="burnt_orange">#FF5722</color>
     <color name="electric_cyan">#38BDF8</color>
+    <color name="cyan_accent">#00B0FF</color>
     <color name="neon_green">#22C55E</color>
     <color name="signal_green">#22C55E</color>
     <color name="logo_orange">#FC4C02</color>
