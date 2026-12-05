@@ -127,13 +127,13 @@ class ProfileFragment : Fragment() {
 
         // Quick route actions
         view.findViewById<View>(R.id.btn_quick_analytics)?.setOnClickListener {
-            startActivity(Intent(requireContext(), ProgressActivity::class.java))
+            startActivity(Intent(requireContext(), TelemetryAnalyticsActivity::class.java))
         }
         view.findViewById<View>(R.id.btn_quick_bio)?.setOnClickListener {
-            startActivity(Intent(requireContext(), HudSettingsActivity::class.java))
+            startActivity(Intent(requireContext(), BiometricCalibrationActivity::class.java))
         }
         view.findViewById<View>(R.id.btn_quick_hud)?.setOnClickListener {
-            startActivity(Intent(requireContext(), HudSettingsActivity::class.java))
+            startActivity(Intent(requireContext(), HudConfigActivity::class.java))
         }
 
         view.findViewById<TextView>(R.id.tv_btn_home)?.setOnClickListener {

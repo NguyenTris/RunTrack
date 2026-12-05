@@ -5,7 +5,6 @@ import com.example.runtrack.util.BiometricProfileHelper
 import com.example.runtrack.util.HudMetricType
 import com.example.runtrack.util.TelemetryStatsHelper
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.SimpleDateFormat

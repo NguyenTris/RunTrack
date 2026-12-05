@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Bluetooth Low Energy (Smartwatch & Heart Rate Sensors) -->
     <!-- Android 11 trở xuống (API <= 30) -->
@@ -189,6 +190,24 @@
         <!-- Activity History & Search Activity -->
         <activity
             android:name=".ActivityHistoryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Telemetry Analytics (7-day report) Activity -->
+        <activity
+            android:name=".TelemetryAnalyticsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Biometric Calibration Activity -->
+        <activity
+            android:name=".BiometricCalibrationActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- HUD Config Activity -->
+        <activity
+            android:name=".HudConfigActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
