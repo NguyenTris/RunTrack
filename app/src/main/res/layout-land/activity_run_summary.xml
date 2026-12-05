@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
-    tools:context=".AuthSuccessActivity">
+    tools:context=".RunSummaryActivity">
 
     <!-- Top Navigation Bar -->
     <RelativeLayout
@@ -48,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
-                android:text="TELEMETRY HUD"
+                android:text="RUN SUMMARY"
                 android:textColor="@color/kinetic_orange"
                 android:textSize="9sp"
                 android:textStyle="bold" />
@@ -66,14 +66,6 @@
             app:shapeAppearanceOverlay="@style/CircleAvatar" />
     </RelativeLayout>
 
-    <!-- 50% Guideline for 2-Column Split -->
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline_pane_50"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.5" />
-
     <!-- Main 2-Column Scrollable Area -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/nested_scroll_summary"
@@ -90,7 +82,7 @@
             android:orientation="horizontal"
             android:padding="12dp">
 
-            <!-- LEFT COLUMN (0% to 50%) -->
+            <!-- LEFT COLUMN -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -98,7 +90,7 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <!-- Card 1: Achievement Card -->
+                <!-- Card 1: Information Card -->
                 <FrameLayout
                     android:id="@+id/card_achievement"
                     android:layout_width="match_parent"
@@ -126,30 +118,40 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tv_summary_achievement_header"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
-                                android:text="HOÀN THÀNH XUẤT SẮC!"
+                                android:text="Buổi chạy bộ"
                                 android:textColor="@color/white"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_summary_achievement_sub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
-                                android:text="✪ Kỷ lục Pace tốt nhất tháng này"
+                                android:text="Ngoài trời"
                                 android:textColor="@color/white"
                                 android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tv_summary_achievement_date"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="--:-- • --/--/----"
+                                android:textColor="#E0E0E0"
+                                android:textSize="10sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </FrameLayout>
 
-                <!-- Card 2: Map Card -->
+                <!-- Card 2: Real Google Map Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_map_summary"
                     android:layout_width="match_parent"
-                    android:layout_height="180dp"
+                    android:layout_height="220dp"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="8dp"
@@ -157,20 +159,118 @@
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
 
-                    <ImageView
-                        android:id="@+id/iv_map_route"
+                    <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="Map route"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/ic_map_placeholder" />
+                        android:layout_height="match_parent">
+
+                        <androidx.fragment.app.FragmentContainerView
+                            android:id="@+id/map_container_summary"
+                            android:name="com.google.android.gms.maps.SupportMapFragment"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent" />
+
+                        <TextView
+                            android:id="@+id/tv_no_gps_overlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#E60F172A"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:padding="16dp"
+                            android:text="Chưa có dữ liệu GPS lộ trình"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="top|start"
+                            android:layout_margin="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tv_badge_gps_status"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_badge_dark"
+                                android:drawableStart="@drawable/dot_green"
+                                android:drawablePadding="4dp"
+                                android:fontFamily="monospace"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="3dp"
+                                android:text="GPS LOCKED"
+                                android:textColor="@color/white"
+                                android:textSize="9sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_badge_route_name"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_badge_dark"
+                                android:fontFamily="monospace"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="3dp"
+                                android:text="LỘ TRÌNH CHẠY"
+                                android:textColor="@color/white"
+                                android:textSize="9sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_badge_route_distance"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|start"
+                            android:layout_margin="8dp"
+                            android:background="@drawable/bg_badge_dark"
+                            android:drawableStart="@drawable/dot_orange"
+                            android:drawablePadding="4dp"
+                            android:fontFamily="monospace"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="3dp"
+                            android:text="LỘ TRÌNH 0.00 KM"
+                            android:textColor="@color/white"
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_badge_finish_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_margin="8dp"
+                            android:background="@drawable/bg_badge_dark"
+                            android:fontFamily="monospace"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="3dp"
+                            android:text="HOÀN THÀNH"
+                            android:textColor="@color/white"
+                            android:textSize="9sp"
+                            android:textStyle="bold" />
+
+                    </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Card 3: Distance & Stats Grid -->
+            </LinearLayout>
+
+            <!-- RIGHT COLUMN -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <!-- Card 3: Distance & 4 Real Stats Grid -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_distance_stats"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/surface_card"
                     app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
@@ -191,140 +291,283 @@
                             android:textColor="@color/text_secondary"
                             android:textSize="10sp" />
 
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tv_summary_distance_val"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="monospace"
+                                android:text="0.00"
+                                android:textColor="@color/text_primary"
+                                android:textSize="32sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:fontFamily="monospace"
+                                android:text="KM"
+                                android:textColor="@color/kinetic_orange"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
                         <TextView
+                            android:id="@+id/tv_summary_distance_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
-                            android:text="5.42 KM"
-                            android:textColor="@color/text_primary"
-                            android:textSize="32sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            android:text="📈 Hoàn thành buổi chạy"
+                            android:textColor="@color/neon_green"
+                            android:textSize="10sp" />
 
-            </LinearLayout>
-
-            <!-- RIGHT COLUMN (50% to 100%) -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <!-- Card 4: Heart Rate Zones -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_hr_zones"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="@color/surface_card"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:text="PHÂN BỐ NHỊP TIM"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Card 6: Lap Splits -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_lap_splits"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="@color/surface_card"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:text="CHI TIẾT LAPS (SPLITS)"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/rv_lap_splits"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            tools:listitem="@layout/item_lap_split" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            android:orientation="vertical">
 
-                <!-- Card 7: Equipment -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_equipment"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="@color/surface_card"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                            <!-- Row 1 -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:orientation="horizontal">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="2dp"
+                                    android:layout_weight="1"
+                                    app:cardBackgroundColor="@color/surface_card_sub"
+                                    app:cardCornerRadius="4dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:text="THIẾT BỊ &amp; TRANG BỊ"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical"
+                                        android:padding="8dp">
 
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/rv_equipment"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            tools:listitem="@layout/item_equipment" />
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="THỜI GIAN"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="9sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_duration_val"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="00:00"
+                                            android:textColor="@color/text_primary"
+                                            android:textSize="16sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_duration_sub"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="TỔNG THỜI GIAN"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="8sp" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="2dp"
+                                    android:layout_weight="1"
+                                    app:cardBackgroundColor="@color/surface_card_sub"
+                                    app:cardCornerRadius="4dp">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical"
+                                        android:padding="8dp">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="PACE TB"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="9sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_pace_val"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="--'--"
+                                            android:textColor="@color/kinetic_orange"
+                                            android:textSize="16sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_pace_sub"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="/KM"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="8sp" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                            </LinearLayout>
+
+                            <!-- Row 2 -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="2dp"
+                                    android:layout_weight="1"
+                                    app:cardBackgroundColor="@color/surface_card_sub"
+                                    app:cardCornerRadius="4dp">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical"
+                                        android:padding="8dp">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="NĂNG LƯỢNG"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="9sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_calories_val"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="0"
+                                            android:textColor="@color/text_primary"
+                                            android:textSize="16sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_calories_sub"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="KCAL TIÊU THỤ"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="8sp" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="2dp"
+                                    android:layout_weight="1"
+                                    app:cardBackgroundColor="@color/surface_card_sub"
+                                    app:cardCornerRadius="4dp">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="vertical"
+                                        android:padding="8dp">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="NHỊP TIM TB"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="9sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_hr_val"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="--"
+                                            android:textColor="@color/text_primary"
+                                            android:textSize="16sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tv_summary_hr_sub"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:fontFamily="monospace"
+                                            android:text="BPM TRUNG BÌNH"
+                                            android:textColor="@color/text_secondary"
+                                            android:textSize="8sp" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                            </LinearLayout>
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Action Buttons -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_share_summary"
+                <LinearLayout
+                    android:id="@+id/layout_action_buttons_summary"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:backgroundTint="@color/kinetic_orange"
-                    android:fontFamily="monospace"
-                    android:text="CHIA SẺ LÊN BẢNG TIN &amp; STRAVA"
-                    android:textColor="@color/bg_dark"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    app:cornerRadius="6dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_export_gpx"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/surface_card"
+                        android:fontFamily="monospace"
+                        android:text="XUẤT FILE GPX"
+                        android:textColor="@color/electric_cyan"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_download"
+                        app:iconTint="@color/electric_cyan"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_back_home"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/surface_card"
+                        android:fontFamily="monospace"
+                        android:text="VỀ TRANG CHỦ"
+                        android:textColor="@color/kinetic_orange"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="6dp"
+                        app:icon="@drawable/ic_home"
+                        app:iconTint="@color/kinetic_orange"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
 
             </LinearLayout>
 

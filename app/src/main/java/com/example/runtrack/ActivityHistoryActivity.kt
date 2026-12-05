@@ -172,6 +172,7 @@ class ActivityHistoryActivity : AppCompatActivity() {
 
     private fun openActivityDetail(item: ActivityItem) {
         val intent = Intent(this, RunSummaryActivity::class.java).apply {
+            putExtra(RunSummaryActivity.EXTRA_ACTIVITY_JSON, com.google.gson.Gson().toJson(item))
             putExtra(RunSummaryActivity.EXTRA_DISTANCE_KM, item.distance_km.toDouble())
             val durationSec = if (item.duration_seconds > 0) item.duration_seconds else item.duration_minutes * 60
             putExtra(RunSummaryActivity.EXTRA_DURATION_SECONDS, durationSec)
