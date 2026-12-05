@@ -70,29 +70,24 @@ class AccountPermissionsFragment : Fragment() {
     private fun checkPermissionsState() {
         val context = context ?: return
 
-        // 1. Background / Fine GPS Permission
+        // 1. Location Access Permission (Fine or Coarse)
         val hasFineLoc = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        val hasBgLoc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_BACKGROUND_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            hasFineLoc
-        }
+        val hasCoarseLoc = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
 
-        if (hasBgLoc && hasFineLoc) {
-            tagBgLoc.text = "ĐÃ CẤP"
+        val hasLocPermission = hasFineLoc || hasCoarseLoc
+
+        if (hasLocPermission) {
+            tagBgLoc.text = getString(R.string.perm_location_granted)
             tagBgLoc.setBackgroundResource(R.drawable.bg_badge_orange)
-        } else if (hasFineLoc) {
-            tagBgLoc.text = "CHƯA CẤP NGẦM"
-            tagBgLoc.setBackgroundResource(R.drawable.hud_badge_cyan)
         } else {
-            tagBgLoc.text = "CHƯA CẤP"
+            tagBgLoc.text = getString(R.string.perm_location_denied)
             tagBgLoc.setBackgroundResource(R.drawable.bg_badge_dark)
         }
 
