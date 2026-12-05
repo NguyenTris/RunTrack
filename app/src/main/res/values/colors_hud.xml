@@ -1,48 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Athletic Dark Natural HUD - Color Palette Tokens -->
+<!-- Athletic Natural HUD - Light Color Tokens -->
 <resources>
     <!-- Core HUD Telemetry Colors -->
-    <color name="hud_primary">#38BDF8</color>
-    <color name="hud_primary_variant">#0284C7</color>
-    <color name="hud_primary_container">#0C2536</color>
+    <color name="hud_primary">#0284C7</color>
+    <color name="hud_primary_variant">#0369A1</color>
+    <color name="hud_primary_container">#E0F2FE</color>
 
     <color name="hud_alert">#FC4C02</color>
     <color name="hud_alert_variant">#C23B02</color>
-    <color name="hud_alert_container">#331508</color>
+    <color name="hud_alert_container">#FFEDD5</color>
 
-    <color name="hud_signal">#22C55E</color>
-    <color name="hud_signal_variant">#16A34A</color>
-    <color name="hud_signal_container">#0B2917</color>
+    <color name="hud_signal">#16A34A</color>
+    <color name="hud_signal_variant">#15803D</color>
+    <color name="hud_signal_container">#DCFCE7</color>
 
     <!-- Surfaces & Grounding -->
-    <color name="hud_canvas">#0F1115</color>
-    <color name="hud_surface">#181B20</color>
-    <color name="hud_surface_card">#181B20</color>
-    <color name="hud_surface_sub">#14171C</color>
-    <color name="hud_surface_dark">#0B0D10</color>
+    <color name="hud_canvas">#F8FAFC</color>
+    <color name="hud_surface">#FFFFFF</color>
+    <color name="hud_surface_card">#FFFFFF</color>
+    <color name="hud_surface_sub">#F1F5F9</color>
+    <color name="hud_surface_dark">#E2E8F0</color>
 
     <!-- Structural Borders -->
-    <color name="hud_border_structural">#242933</color>
-    <color name="hud_border_dim">#1C2028</color>
-    <color name="hud_border_active">#38BDF8</color>
+    <color name="hud_border_structural">#E2E8F0</color>
+    <color name="hud_border_dim">#F1F5F9</color>
+    <color name="hud_border_active">#0284C7</color>
     <color name="hud_border_alert">#FC4C02</color>
 
     <!-- Typography Colors -->
-    <color name="hud_text_primary">#F4F4F6</color>
-    <color name="hud_text_secondary">#D1D5DB</color>
-    <color name="hud_text_dim">#9CA3AF</color>
-    <color name="hud_text_sub">#9CA3AF</color>
-    <color name="hud_text_cyan">#7DD3FC</color>
-    <color name="hud_text_orange">#FDBA74</color>
-    <color name="hud_text_green">#4ADE80</color>
+    <color name="hud_text_primary">#0F172A</color>
+    <color name="hud_text_secondary">#334155</color>
+    <color name="hud_text_dim">#64748B</color>
+    <color name="hud_text_sub">#64748B</color>
+    <color name="hud_text_cyan">#0284C7</color>
+    <color name="hud_text_orange">#EA580C</color>
+    <color name="hud_text_green">#16A34A</color>
 
     <!-- Zones Spectrum -->
     <color name="hud_zone_1">#64748B</color>
-    <color name="hud_zone_2">#38BDF8</color>
-    <color name="hud_zone_3">#22C55E</color>
-    <color name="hud_zone_4">#F59E0B</color>
+    <color name="hud_zone_2">#0284C7</color>
+    <color name="hud_zone_3">#16A34A</color>
+    <color name="hud_zone_4">#D97706</color>
     <color name="hud_zone_5">#FC4C02</color>
 
     <!-- Modal Scrim Overlay -->
-    <color name="hud_scrim_overlay">#D90F1115</color>
+    <color name="hud_scrim_overlay">#80000000</color>
 </resources>

@@ -1,37 +1,30 @@
 package com.example.runtrack.settings
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.runtrack.R
+import com.example.runtrack.util.ThemeUtils
 
 /**
- * [SCR-THEME-01] Theme & HUD Palettes Settings Screen.
+ * [SCR-THEME-01] Interface & Battery Saver Settings Screen.
  */
 class ThemeFragment : Fragment() {
 
-    private lateinit var cardAerospace: View
-    private lateinit var radioAerospace: TextView
-    private lateinit var cardAmoled: View
-    private lateinit var radioAmoled: TextView
-    private lateinit var cardCyan: View
-    private lateinit var radioCyan: TextView
-    private lateinit var cardSolar: View
-    private lateinit var radioSolar: TextView
+    private lateinit var cardDark: View
+    private lateinit var radioDark: TextView
+    private lateinit var cardLight: View
+    private lateinit var radioLight: TextView
 
     private lateinit var switchAutoSunset: SwitchCompat
-    private lateinit var switchHighContrastNeon: SwitchCompat
-    private lateinit var switchReduceMotion: SwitchCompat
-    private lateinit var btnSave: TextView
+    private lateinit var switchBatterySaver: SwitchCompat
 
-    private var currentTheme = HudThemeMode.AEROSPACE_DARK
+    private var currentTheme = HudThemeMode.DARK
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,32 +43,20 @@ class ThemeFragment : Fragment() {
     }
 
     private fun initViews(view: View) {
-        cardAerospace = view.findViewById(R.id.card_theme_aerospace)
-        radioAerospace = view.findViewById(R.id.radio_aerospace_indicator)
-        cardAmoled = view.findViewById(R.id.card_theme_amoled)
-        radioAmoled = view.findViewById(R.id.radio_amoled_indicator)
-        cardCyan = view.findViewById(R.id.card_theme_cyan)
-        radioCyan = view.findViewById(R.id.radio_cyan_indicator)
-        cardSolar = view.findViewById(R.id.card_theme_solar)
-        radioSolar = view.findViewById(R.id.radio_solar_indicator)
+        cardDark = view.findViewById(R.id.card_theme_dark)
+        radioDark = view.findViewById(R.id.radio_dark_indicator)
+        cardLight = view.findViewById(R.id.card_theme_light)
+        radioLight = view.findViewById(R.id.radio_light_indicator)
 
         switchAutoSunset = view.findViewById(R.id.switch_auto_sunset)
-        switchHighContrastNeon = view.findViewById(R.id.switch_high_contrast_neon)
-        switchReduceMotion = view.findViewById(R.id.switch_reduce_motion)
-        btnSave = view.findViewById(R.id.btnSaveThemeSettings)
+        switchBatterySaver = view.findViewById(R.id.switch_battery_saver)
     }
 
     private fun loadPreferences() {
-        val prefs = requireContext().getSharedPreferences("runtrack_theme_settings", Context.MODE_PRIVATE)
-        val savedThemeName = prefs.getString("theme_mode", HudThemeMode.AEROSPACE_DARK.name)
-        currentTheme = try {
-            HudThemeMode.valueOf(savedThemeName ?: HudThemeMode.AEROSPACE_DARK.name)
-        } catch (_: Exception) {
-            HudThemeMode.AEROSPACE_DARK
-        }
-        switchAutoSunset.isChecked = prefs.getBoolean("auto_sunset", true)
-        switchHighContrastNeon.isChecked = prefs.getBoolean("high_contrast_neon", true)
-        switchReduceMotion.isChecked = prefs.getBoolean("reduce_motion", false)
+        val context = requireContext()
+        currentTheme = ThemeUtils.getSavedThemeMode(context)
+        switchAutoSunset.isChecked = ThemeUtils.isAutoSunsetEnabled(context)
+        switchBatterySaver.isChecked = ThemeUtils.isBatterySaverEnabled(context)
     }
 
     private fun setupListeners(view: View) {
@@ -83,55 +64,52 @@ class ThemeFragment : Fragment() {
             parentFragmentManager.popBackStack()
         }
 
-        cardAerospace.setOnClickListener {
-            currentTheme = HudThemeMode.AEROSPACE_DARK
-            updateRadioUI()
-        }
-        cardAmoled.setOnClickListener {
-            currentTheme = HudThemeMode.AMOLED_BLACK
-            updateRadioUI()
-        }
-        cardCyan.setOnClickListener {
-            currentTheme = HudThemeMode.CYAN_STEALTH
-            updateRadioUI()
-        }
-        cardSolar.setOnClickListener {
-            currentTheme = HudThemeMode.SOLAR_LIGHT
-            updateRadioUI()
+        cardDark.setOnClickListener {
+            if (currentTheme != HudThemeMode.DARK) {
+                currentTheme = HudThemeMode.DARK
+                saveSettings()
+            }
         }
 
-        btnSave.setOnClickListener {
-            savePreferences()
+        cardLight.setOnClickListener {
+            if (currentTheme != HudThemeMode.LIGHT) {
+                currentTheme = HudThemeMode.LIGHT
+                saveSettings()
+            }
         }
+
+        switchAutoSunset.setOnCheckedChangeListener { _, _ ->
+            saveSettings()
+        }
+
+        switchBatterySaver.setOnCheckedChangeListener { _, _ ->
+            saveSettings()
+        }
+    }
+
+    private fun saveSettings() {
+        val context = context ?: return
+        ThemeUtils.saveThemeSettings(
+            context,
+            currentTheme,
+            switchAutoSunset.isChecked,
+            switchBatterySaver.isChecked
+        )
+        updateRadioUI()
     }
 
     private fun updateRadioUI() {
-        val activeColor = ContextCompat.getColor(requireContext(), R.color.kinetic_orange)
-        val dimColor = ContextCompat.getColor(requireContext(), R.color.hud_text_dim)
+        val context = context ?: return
+        val activeColor = ContextCompat.getColor(context, R.color.kinetic_orange)
+        val dimColor = ContextCompat.getColor(context, R.color.hud_text_dim)
 
-        radioAerospace.text = if (currentTheme == HudThemeMode.AEROSPACE_DARK) "●" else "○"
-        radioAerospace.setTextColor(if (currentTheme == HudThemeMode.AEROSPACE_DARK) activeColor else dimColor)
+        val isBatterySaver = switchBatterySaver.isChecked
+        val effectiveTheme = if (isBatterySaver) HudThemeMode.DARK else currentTheme
 
-        radioAmoled.text = if (currentTheme == HudThemeMode.AMOLED_BLACK) "●" else "○"
-        radioAmoled.setTextColor(if (currentTheme == HudThemeMode.AMOLED_BLACK) activeColor else dimColor)
+        radioDark.text = if (effectiveTheme == HudThemeMode.DARK) "●" else "○"
+        radioDark.setTextColor(if (effectiveTheme == HudThemeMode.DARK) activeColor else dimColor)
 
-        radioCyan.text = if (currentTheme == HudThemeMode.CYAN_STEALTH) "●" else "○"
-        radioCyan.setTextColor(if (currentTheme == HudThemeMode.CYAN_STEALTH) activeColor else dimColor)
-
-        radioSolar.text = if (currentTheme == HudThemeMode.SOLAR_LIGHT) "●" else "○"
-        radioSolar.setTextColor(if (currentTheme == HudThemeMode.SOLAR_LIGHT) activeColor else dimColor)
-    }
-
-    private fun savePreferences() {
-        val prefs = requireContext().getSharedPreferences("runtrack_theme_settings", Context.MODE_PRIVATE)
-        prefs.edit()
-            .putString("theme_mode", currentTheme.name)
-            .putBoolean("auto_sunset", switchAutoSunset.isChecked)
-            .putBoolean("high_contrast_neon", switchHighContrastNeon.isChecked)
-            .putBoolean("reduce_motion", switchReduceMotion.isChecked)
-            .apply()
-
-        Toast.makeText(requireContext(), "Đã lưu cài đặt chủ đề giao diện HUD", Toast.LENGTH_SHORT).show()
-        parentFragmentManager.popBackStack()
+        radioLight.text = if (effectiveTheme == HudThemeMode.LIGHT) "●" else "○"
+        radioLight.setTextColor(if (effectiveTheme == HudThemeMode.LIGHT) activeColor else dimColor)
     }
 }

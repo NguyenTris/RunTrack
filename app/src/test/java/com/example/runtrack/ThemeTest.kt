@@ -12,54 +12,48 @@ class ThemeTest {
     @Test
     fun testDefaultThemeConfiguration() {
         val config = ThemeConfig()
-        assertEquals(HudThemeMode.AEROSPACE_DARK, config.themeMode)
-        assertTrue(config.autoSwitchSunset)
-        assertTrue(config.highContrastNeon)
-        assertFalse(config.reduceMotion)
+        assertEquals(HudThemeMode.DARK, config.themeMode)
+        assertFalse(config.autoSwitchSunset)
+        assertFalse(config.batterySaver)
     }
 
     @Test
     fun testThemeModeTransitions() {
         val config = ThemeConfig()
 
-        config.themeMode = HudThemeMode.AMOLED_BLACK
-        assertEquals(HudThemeMode.AMOLED_BLACK, config.themeMode)
+        config.themeMode = HudThemeMode.LIGHT
+        assertEquals(HudThemeMode.LIGHT, config.themeMode)
 
-        config.themeMode = HudThemeMode.CYAN_STEALTH
-        assertEquals(HudThemeMode.CYAN_STEALTH, config.themeMode)
-
-        config.themeMode = HudThemeMode.SOLAR_LIGHT
-        assertEquals(HudThemeMode.SOLAR_LIGHT, config.themeMode)
+        config.themeMode = HudThemeMode.DARK
+        assertEquals(HudThemeMode.DARK, config.themeMode)
     }
 
     @Test
     fun testAdaptiveDisplayToggles() {
         val config = ThemeConfig(
-            themeMode = HudThemeMode.AMOLED_BLACK,
-            autoSwitchSunset = false,
-            highContrastNeon = false,
-            reduceMotion = true
+            themeMode = HudThemeMode.LIGHT,
+            autoSwitchSunset = true,
+            batterySaver = true
         )
 
-        assertFalse(config.autoSwitchSunset)
-        assertFalse(config.highContrastNeon)
-        assertTrue(config.reduceMotion)
+        assertTrue(config.autoSwitchSunset)
+        assertTrue(config.batterySaver)
     }
 
     @Test
     fun testThemeParsingFallback() {
         val validTheme = try {
-            HudThemeMode.valueOf("AMOLED_BLACK")
+            HudThemeMode.valueOf("LIGHT")
         } catch (_: Exception) {
-            HudThemeMode.AEROSPACE_DARK
+            HudThemeMode.DARK
         }
-        assertEquals(HudThemeMode.AMOLED_BLACK, validTheme)
+        assertEquals(HudThemeMode.LIGHT, validTheme)
 
         val invalidTheme = try {
             HudThemeMode.valueOf("INVALID_THEME")
         } catch (_: Exception) {
-            HudThemeMode.AEROSPACE_DARK
+            HudThemeMode.DARK
         }
-        assertEquals(HudThemeMode.AEROSPACE_DARK, invalidTheme)
+        assertEquals(HudThemeMode.DARK, invalidTheme)
     }
 }

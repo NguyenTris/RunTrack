@@ -4,49 +4,50 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Athletic Dark Natural Palette -->
-    <color name="bg_dark">#0F1115</color>
-    <color name="bg_dark_profile">#121418</color>
-    <color name="surface_card">#181B20</color>
-    <color name="surface_card_dark">#1A1D24</color>
-    <color name="surface_card_sub">#14171C</color>
-    <color name="surface_border">#242933</color>
-    <color name="surface_input">#13161B</color>
-    <color name="card_stroke">#242933</color>
-    <color name="card_stroke_dark">#2A2F3A</color>
+    <!-- Light Mode Surfaces -->
+    <color name="bg_dark">#F8FAFC</color>
+    <color name="bg_dark_profile">#F1F5F9</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_card_dark">#F1F5F9</color>
+    <color name="surface_card_sub">#E2E8F0</color>
+    <color name="surface_border">#CBD5E1</color>
+    <color name="surface_input">#F8FAFC</color>
+    <color name="card_stroke">#E2E8F0</color>
+    <color name="card_stroke_dark">#CBD5E1</color>
+
+    <!-- Typography & Indicators for Light Mode -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_tertiary">#64748B</color>
 
     <!-- Athletic Natural Accents -->
     <color name="kinetic_orange">#FC4C02</color>
     <color name="burnt_orange">#FF5722</color>
-    <color name="electric_cyan">#38BDF8</color>
+    <color name="electric_cyan">#0284C7</color>
     <color name="cyan_accent">#00B0FF</color>
     <color name="neon_green">#22C55E</color>
     <color name="signal_green">#22C55E</color>
     <color name="logo_orange">#FC4C02</color>
-    <color name="accent_yellow">#F59E0B</color>
+    <color name="accent_yellow">#D97706</color>
 
     <!-- Heart Rate Zones -->
     <color name="hr_zone_1">#64748B</color>
-    <color name="hr_zone_2">#38BDF8</color>
-    <color name="hr_zone_3">#22C55E</color>
-    <color name="hr_zone_4">#F59E0B</color>
-    <color name="hr_zone_5">#EF4444</color>
+    <color name="hr_zone_2">#0284C7</color>
+    <color name="hr_zone_3">#16A34A</color>
+    <color name="hr_zone_4">#D97706</color>
+    <color name="hr_zone_5">#DC2626</color>
 
     <!-- UI State Colors -->
-    <color name="tab_active_bg">#38BDF8</color>
-    <color name="tab_active_text">#0F1115</color>
-    <color name="tab_inactive_bg">#1E222A</color>
-    <color name="tab_inactive_text">#F4F4F6</color>
+    <color name="tab_active_bg">#0284C7</color>
+    <color name="tab_active_text">#FFFFFF</color>
+    <color name="tab_inactive_bg">#E2E8F0</color>
+    <color name="tab_inactive_text">#334155</color>
 
     <!-- Ripple Button Concentric Colors -->
     <color name="start_ripple_outer">#33FC4C02</color>
     <color name="start_ripple_mid">#80FC4C02</color>
     <color name="start_ripple_center">#FFFC4C02</color>
 
-    <!-- Typography & Indicators -->
-    <color name="text_primary">#F4F4F6</color>
-    <color name="text_secondary">#9CA3AF</color>
-    <color name="text_tertiary">#6B7280</color>
-    <color name="indicator_inactive">#242933</color>
-    <color name="bottom_nav_bg">#12151A</color>
+    <color name="indicator_inactive">#CBD5E1</color>
+    <color name="bottom_nav_bg">#FFFFFF</color>
 </resources>

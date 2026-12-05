@@ -394,8 +394,8 @@
                             android:id="@+id/tvThemeTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="CHỦ ĐỀ &amp; GIAO DIỆN HUD"
-                            android:textColor="#F4F4F6"
+                            android:text="@string/theme_bar_title"
+                            android:textColor="@color/hud_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -405,8 +405,8 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="Chủ đề giao diện Athletic Dark UI"
-                            android:textColor="#9CA3AF"
+                            android:text="@string/theme_bar_subtitle"
+                            android:textColor="@color/hud_text_dim"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
