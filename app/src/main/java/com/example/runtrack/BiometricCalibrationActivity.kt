@@ -158,8 +158,8 @@ class BiometricCalibrationActivity : AppCompatActivity() {
         val customHrmax = BiometricProfileHelper.getSavedCustomHrmax(this)
 
         etAge?.setText(age.toString())
-        etHeight?.setText(if (height % 1.0 == 0.0) height.toInt().toString() else String.format("%.1f", height))
-        etWeight?.setText(if (weight % 1.0 == 0.0) weight.toInt().toString() else String.format("%.1f", weight))
+        etHeight?.setText(if (height % 1.0 == 0.0) height.toInt().toString() else String.format(java.util.Locale.US, "%.1f", height))
+        etWeight?.setText(if (weight % 1.0 == 0.0) weight.toInt().toString() else String.format(java.util.Locale.US, "%.1f", weight))
 
         switchCustomHrmax?.isChecked = useCustomHrmax
         etCustomHrmax?.visibility = if (useCustomHrmax) View.VISIBLE else View.GONE
@@ -175,10 +175,10 @@ class BiometricCalibrationActivity : AppCompatActivity() {
                 if (isFinishing) return
                 isSelfUpdating = true
                 profile.weight?.let {
-                    etWeight?.setText(if (it % 1.0 == 0.0) it.toInt().toString() else String.format("%.1f", it))
+                    etWeight?.setText(if (it % 1.0 == 0.0) it.toInt().toString() else String.format(java.util.Locale.US, "%.1f", it))
                 }
                 profile.height?.let {
-                    etHeight?.setText(if (it % 1.0 == 0.0) it.toInt().toString() else String.format("%.1f", it))
+                    etHeight?.setText(if (it % 1.0 == 0.0) it.toInt().toString() else String.format(java.util.Locale.US, "%.1f", it))
                 }
                 isSelfUpdating = false
                 recalculateMetrics()
