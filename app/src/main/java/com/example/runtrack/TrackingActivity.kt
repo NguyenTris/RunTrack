@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
-class TrackingActivity : AppCompatActivity(), OnMapReadyCallback {
+class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
     companion object {
         const val EXTRA_ROUTE_NAME = "EXTRA_ROUTE_NAME"

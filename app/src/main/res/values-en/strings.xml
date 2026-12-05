@@ -1,0 +1,115 @@
+<resources>
+    <string name="app_name">RunTrack</string>
+
+    <!-- Splash Screen Strings -->
+    <string name="header_system">RunTrack</string>
+    <string name="header_code">RunTrack</string>
+    <string name="cd_logo">RunTrack Logo</string>
+    <string name="title_runtrack">RunTrack</string>
+    <string name="subtitle_runtrack">Track every step, connect with your community</string>
+    <string name="step_label_khoi_dong">Get Started</string>
+    <string name="divider_slashes">•</string>
+    <string name="btn_start_run">Start Now</string>
+
+    <!-- RunTrack Common Strings -->
+    <string name="header_pacepulse">RunTrack</string>
+    <string name="header_status_bar">RunTrack</string>
+    <string name="tag_xac_thuc">RunTrack</string>
+    <string name="tag_xac_thuc_01">RunTrack</string>
+    <string name="tag_xac_thuc_04">RunTrack</string>
+    <string name="footer_version">RunTrack</string>
+
+    <!-- Login Screen Strings -->
+    <string name="title_khoi_tao_phien">Welcome Back</string>
+    <string name="subtitle_xac_thuc">Sign in to continue your running journey</string>
+    <string name="card_label_bao_mat">Secure Connection</string>
+    <string name="card_val_128bit">Security</string>
+    <string name="card_sub_tls">TLS Encrypted Connection</string>
+    <string name="card_status_on_dinh">Stable</string>
+
+    <string name="label_email">Email</string>
+    <string name="hint_email">yourname@email.com</string>
+    <string name="label_password">Password</string>
+    <string name="hint_password">Enter password</string>
+    <string name="toggle_show_pass">Show</string>
+    <string name="toggle_hide_pass">Hide</string>
+    <string name="link_forgot_password">Forgot password?</string>
+
+    <string name="btn_login">Sign In</string>
+    <string name="btn_login_third_party">Continue with Google</string>
+    <string name="text_register_prompt">Don\'t have an account? Register now</string>
+    <string name="text_register_sub">One account for all your running journeys.</string>
+    <string name="footer_cho_xac_thuc">RunTrack</string>
+
+    <!-- Register Screen Strings -->
+    <string name="title_register">Create Account</string>
+    <string name="subtitle_register">Join RunTrack to record achievements and connect</string>
+    <string name="label_full_name">Full Name</string>
+    <string name="hint_full_name">John Doe</string>
+    <string name="btn_register">Register</string>
+    <string name="text_login_prompt">Already have an account? Sign in</string>
+
+    <!-- Auth Success Screen Strings -->
+    <string name="title_login_success">Welcome back!</string>
+    <string name="subtitle_login_success">Your profile is ready for today\'s run</string>
+    <string name="card_label_runner">Runner Profile</string>
+    <string name="card_status_verified">Verified</string>
+    <string name="runner_id_label">RunTrack Member</string>
+    <string name="runner_name">John Doe</string>
+    <string name="runner_pp_id">RunTrack Member</string>
+    <string name="runner_session">RunTrack</string>
+    <string name="runner_date">Today</string>
+
+    <string name="row_xac_thuc_tk">Account</string>
+    <string name="status_da_xac_minh">Verified</string>
+    <string name="row_mat_khau">Security</string>
+    <string name="status_da_ma_hoa">Secure</string>
+    <string name="row_kenh_du_lieu">Sync</string>
+    <string name="status_da_ket_noi">Ready</string>
+
+    <string name="text_next_journey">Ready for today\'s run.</string>
+    <string name="btn_enter_dashboard">Go to Dashboard</string>
+    <string name="btn_switch_account">Switch Account</string>
+    <string name="sub_connection_established">Signed in to RunTrack</string>
+    <string name="footer_session_active">RunTrack</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_waveform">Heart rate chart</string>
+    <string name="cd_shield_check">Login successful</string>
+    <string name="cd_barcode">Identifier code</string>
+    <string name="cd_back">Back</string>
+
+    <!-- Chat Feature Strings -->
+    <string name="chat_title">Messages</string>
+    <string name="chat_subtitle">Chat with friends and running groups.</string>
+    <string name="chat_tab_all">All</string>
+    <string name="chat_tab_friends">Friends</string>
+    <string name="chat_tab_groups">Groups</string>
+    <string name="chat_search_hint">Search conversations...</string>
+    <string name="chat_empty_list">No conversations found</string>
+    <string name="btn_open_chat">Open Messages</string>
+
+    <!-- Language & Font Scale Settings Strings -->
+    <string name="btn_back_settings">&lt; SETTINGS</string>
+    <string name="lang_screen_title">Language &amp; Font Size</string>
+    <string name="lang_screen_subtitle">Choose system language and running metric text magnification.</string>
+    <string name="lang_section_language">■ SYSTEM LANGUAGE</string>
+    <string name="lang_vi_title">VIETNAMESE (VIETNAM)</string>
+    <string name="lang_vi_sub">User interface, voice prompts, and telemetry metrics in Vietnamese.</string>
+    <string name="lang_en_title">ENGLISH (US / INTERNATIONAL)</string>
+    <string name="lang_en_sub">Full English UI localization, voice cue prompts and telemetry reports.</string>
+    <string name="badge_default">DEFAULT</string>
+    <string name="lang_section_font_scale">■ TELEMETRY FONT SCALE</string>
+    <string name="scale_small_title">SMALL (85% SCALE)</string>
+    <string name="scale_small_sub">Compact font size, optimized to display more data.</string>
+    <string name="scale_std_title">STANDARD (100% SCALE)</string>
+    <string name="scale_std_sub">Balanced font size, displays 6 telemetry metrics concurrently.</string>
+    <string name="scale_large_title">LARGE (115% SCALE) — RECOMMENDED</string>
+    <string name="scale_large_sub">Enlarges Pace and Distance, easy to glance while sprinting.</string>
+    <string name="scale_xlarge_title">EXTRA LARGE (130% SCALE)</string>
+    <string name="scale_xlarge_sub">Maximized number size, supports runners with lower vision or armbands.</string>
+
+    <!-- Settings Hub Strings -->
+    <string name="settings_hub_title">Settings &amp; Peripherals</string>
+    <string name="settings_hub_subtitle">Configure sensors, customize HUD theme, and account settings.</string>
+</resources>

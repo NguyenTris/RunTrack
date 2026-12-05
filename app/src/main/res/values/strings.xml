@@ -88,4 +88,28 @@
     <string name="chat_search_hint">Tìm cuộc trò chuyện...</string>
     <string name="chat_empty_list">Không tìm thấy cuộc trò chuyện nào</string>
     <string name="btn_open_chat">Mở Tin Nhắn</string>
+
+    <!-- Language & Font Scale Settings Strings -->
+    <string name="btn_back_settings">&lt; CÀI ĐẶT</string>
+    <string name="lang_screen_title">Ngôn ngữ &amp; Cỡ chữ</string>
+    <string name="lang_screen_subtitle">Tùy chọn ngôn ngữ hệ thống và độ phóng đại số liệu chạy bộ.</string>
+    <string name="lang_section_language">■ NGÔN NGỮ HỆ THỐNG (SYSTEM LANGUAGE)</string>
+    <string name="lang_vi_title">TIẾNG VIỆT (VIỆT NAM)</string>
+    <string name="lang_vi_sub">Giao diện, chỉ dẫn âm thanh giọng nói và các chỉ báo telemetry đều bằng Tiếng Việt.</string>
+    <string name="lang_en_title">ENGLISH (US / INTERNATIONAL)</string>
+    <string name="lang_en_sub">Full English UI localization, voice cue prompts and telemetry reports.</string>
+    <string name="badge_default">MẶC ĐỊNH</string>
+    <string name="lang_section_font_scale">■ CỠ CHỮ SỐ LIỆU CHẠY (TELEMETRY FONT SCALE)</string>
+    <string name="scale_small_title">NHỎ (85% SCALE)</string>
+    <string name="scale_small_sub">Kích thước chữ nhỏ gọn, tối ưu hiển thị nhiều dữ liệu hơn.</string>
+    <string name="scale_std_title">TIÊU CHUẨN (100% SCALE)</string>
+    <string name="scale_std_sub">Cỡ chữ cân đối, hiển thị đầy đủ 6 thông số đồng thời trên màn hình chạy.</string>
+    <string name="scale_large_title">LỚN (115% SCALE) — KHUYÊN DÙNG</string>
+    <string name="scale_large_sub">Tăng kích thước Pace và Khoảng cách, dễ liếc nhìn nhanh trong khi đang chạy nước rút.</string>
+    <string name="scale_xlarge_title">RẤT LỚN (130% SCALE)</string>
+    <string name="scale_xlarge_sub">Tối đa kích thước chữ số, hỗ trợ người chạy có thị lực kém hoặc đeo túi đeo tay armband.</string>
+
+    <!-- Settings Hub Strings -->
+    <string name="settings_hub_title">Bảng Cài Đặt &amp; Ngoại Vi</string>
+    <string name="settings_hub_subtitle">Cấu hình thiết bị đo, tùy chỉnh giao diện HUD và tài khoản.</string>
 </resources>
