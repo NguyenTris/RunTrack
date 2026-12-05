@@ -63,13 +63,13 @@
             android:paddingEnd="16dp"
             android:paddingBottom="24dp">
 
-            <!-- SECTION 1: HARDWARE & PERIPHERALS -->
+            <!-- SECTION 1: HARDWARE & DISPLAY -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="10dp"
-                android:text="Thiết bị ngoại vi"
+                android:text="Thiết bị &amp; Hiển thị trực tiếp"
                 android:textColor="#9CA3AF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -140,43 +140,101 @@
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_status_badge_green"
-                                android:paddingStart="6dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="6dp"
-                                android:paddingBottom="2dp"
-                                android:text="ONLINE"
-                                android:textColor="#00E676"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:ellipsize="end"
-                                android:singleLine="true"
-                                android:text="POLAR H10 CHEST | PIN: 88% | 62 BPM"
-                                android:textColor="#9CA3AF"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="Cảm biến nhịp tim, nhịp chân (Cadence)"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- CARD 2: HEART RATE ZONES & ALERTS (Orange Accent) -->
+            <!-- CARD 2: HUD CONFIGURATION (Cyan Accent) -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/barHeartRate"
+                android:id="@+id/barHudConfig"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#1A1D24"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#2A2F3A"
+                app:strokeWidth="1dp">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="14dp">
+
+                    <FrameLayout
+                        android:id="@+id/iconHudContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_cyan">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="HUD Config"
+                            android:src="@drawable/ic_wand"
+                            app:tint="#00B0FF" />
+                    </FrameLayout>
+
+                    <ImageView
+                        android:id="@+id/chevronHud"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#6B7280" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconHudContainer"
+                        android:layout_toStartOf="@id/chevronHud"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvHudTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CẤU HÌNH HIỂN THỊ HUD"
+                            android:textColor="#F4F4F6"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="Màn hình chạy HUD &amp; các thông số hiển thị"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 3: BIOMETRICS (Orange Accent) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/barBiometrics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
@@ -195,7 +253,7 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:id="@+id/iconHrContainer"
+                        android:id="@+id/iconBioContainer"
                         android:layout_width="42dp"
                         android:layout_height="42dp"
                         android:layout_alignParentStart="true"
@@ -206,13 +264,13 @@
                             android:layout_width="22dp"
                             android:layout_height="22dp"
                             android:layout_gravity="center"
-                            android:contentDescription="Heart Rate"
-                            android:src="@drawable/ic_heart"
+                            android:contentDescription="Biometrics"
+                            android:src="@drawable/ic_bio"
                             app:tint="#FF5722" />
                     </FrameLayout>
 
                     <ImageView
-                        android:id="@+id/chevronHr"
+                        android:id="@+id/chevronBio"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:layout_alignParentEnd="true"
@@ -227,60 +285,39 @@
                         android:layout_centerVertical="true"
                         android:layout_marginStart="12dp"
                         android:layout_marginEnd="8dp"
-                        android:layout_toEndOf="@id/iconHrContainer"
-                        android:layout_toStartOf="@id/chevronHr"
+                        android:layout_toEndOf="@id/iconBioContainer"
+                        android:layout_toStartOf="@id/chevronBio"
                         android:orientation="vertical">
 
                         <TextView
-                            android:id="@+id/tvHrTitle"
+                            android:id="@+id/tvBioTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="VÙNG NHỊP TIM &amp; CẢNH BÁO"
+                            android:text="HIỆU CHUẨN SINH TRẮC"
                             android:textColor="#F4F4F6"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_status_badge_orange"
-                                android:paddingStart="6dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="6dp"
-                                android:paddingBottom="2dp"
-                                android:text="ALERT 185"
-                                android:textColor="#FF5722"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:ellipsize="end"
-                                android:singleLine="true"
-                                android:text="MAX: 192 BPM | ZONE 5 TRIGGER"
-                                android:textColor="#9CA3AF"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="Cân nặng, chiều cao, BMI &amp; 5 vùng nhịp tim"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- SECTION 2: WORKOUT CONFIGURATION -->
+            <!-- SECTION 2: WORKOUT & PERMISSIONS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="10dp"
-                android:text="Cấu hình tập luyện"
+                android:text="Tùy chọn tập luyện &amp; Quyền hệ thống"
                 android:textColor="#9CA3AF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -357,93 +394,14 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="AUDIO CUES: 1KM | AUTO-PAUSE: BẬT | METRIC"
+                            android:text="Hướng dẫn giọng nói, auto-pause &amp; đơn vị đo"
                             android:textColor="#9CA3AF"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- CARD 5: BIOMETRICS (Orange Accent) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/barBiometrics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
-                app:strokeWidth="1dp">
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:padding="14dp">
-
-                    <FrameLayout
-                        android:id="@+id/iconBioContainer"
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
-                        android:layout_alignParentStart="true"
-                        android:layout_centerVertical="true"
-                        android:background="@drawable/bg_icon_container_orange">
-
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Biometrics"
-                            android:src="@drawable/ic_bio"
-                            app:tint="#FF5722" />
-                    </FrameLayout>
-
-                    <ImageView
-                        android:id="@+id/chevronBio"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:contentDescription="Chevron"
-                        android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_toEndOf="@id/iconBioContainer"
-                        android:layout_toStartOf="@id/chevronBio"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvBioTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="HỒ SƠ THỂ CHẤT &amp; SINH TRẮC"
-                            android:textColor="#F4F4F6"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:ellipsize="end"
-                            android:singleLine="true"
-                            android:text="72.5 KG | 178 CM | BMI 22.9 | BMR 1,740 KCAL"
-                            android:textColor="#9CA3AF"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </RelativeLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- CARD 6: PERMISSIONS (Green Accent) -->
+            <!-- CARD 5: PERMISSIONS (Green Accent) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barPermissions"
                 android:layout_width="match_parent"
@@ -509,36 +467,15 @@
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
-                        <LinearLayout
+                        <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_status_badge_green"
-                                android:paddingStart="6dp"
-                                android:paddingTop="2dp"
-                                android:paddingEnd="6dp"
-                                android:paddingBottom="2dp"
-                                android:text="GPS BG: OK"
-                                android:textColor="#00E676"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:ellipsize="end"
-                                android:singleLine="true"
-                                android:text="JWT ENCRYPTED"
-                                android:textColor="#9CA3AF"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                            android:ellipsize="end"
+                            android:singleLine="true"
+                            android:text="GPS ngầm, đổi mật khẩu, thiết bị &amp; quyền riêng tư"
+                            android:textColor="#9CA3AF"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -554,7 +491,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <!-- CARD 7: THEME & HUD PALETTES -->
+            <!-- CARD 6: THEME & HUD PALETTES -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barTheme"
                 android:layout_width="match_parent"
@@ -626,14 +563,14 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="AEROSPACE DARK | HIGH CONTRAST NEON"
+                            android:text="Chủ đề giao diện Athletic Dark UI"
                             android:textColor="#9CA3AF"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- CARD 8: LANGUAGE & FONT SCALE -->
+            <!-- CARD 7: LANGUAGE & FONT SCALE -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barLanguage"
                 android:layout_width="match_parent"
@@ -705,14 +642,14 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="TIẾNG VIỆT | CỠ CHỮ 100%"
+                            android:text="Tiếng Việt / English &amp; cỡ chữ"
                             android:textColor="#9CA3AF"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- CARD 10: HELP CENTER & SUPPORT FAQ -->
+            <!-- CARD 8: HELP CENTER & SUPPORT FAQ -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/barHelpCenter"
                 android:layout_width="match_parent"
@@ -773,7 +710,7 @@
                             android:id="@+id/tvHelpTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TRUNG TÂM TRỢ GIÚP &amp; HỎI ĐÁP FAQ"
+                            android:text="TRUNG TÂM TRỢ GIÚP &amp; FAQ"
                             android:textColor="#F4F4F6"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -784,7 +721,7 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="HỎI ĐÁP KỸ THUẬT | EMAIL 24/7 | HOTLINE 1900 6868"
+                            android:text="Hướng dẫn sử dụng &amp; câu hỏi thường gặp"
                             android:textColor="#9CA3AF"
                             android:textSize="12sp" />
                     </LinearLayout>

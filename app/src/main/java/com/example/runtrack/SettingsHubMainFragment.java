@@ -15,7 +15,7 @@ import com.example.runtrack.settings.HelpCenterFragment;
 
 /**
  * Main dashboard fragment inside HudSettingsActivity.
- * Displays 6 navigation bars and logout action.
+ * Displays navigation bars for app settings and devices.
  */
 public class SettingsHubMainFragment extends Fragment {
 
@@ -41,10 +41,16 @@ public class SettingsHubMainFragment extends Fragment {
             barBleDevices.setOnClickListener(v -> navigateTo(new BleDevicesFragment(), "BLE_DEVICES"));
         }
 
-        // Bar 2: Heart Rate Zones & Alert
-        View barHeartRate = view.findViewById(R.id.barHeartRate);
-        if (barHeartRate != null) {
-            barHeartRate.setOnClickListener(v -> navigateTo(new HeartRateZonesFragment(), "HEART_RATE_ZONES"));
+        // Bar 2: HUD Display Configuration (launches HudConfigActivity)
+        View barHudConfig = view.findViewById(R.id.barHudConfig);
+        if (barHudConfig != null) {
+            barHudConfig.setOnClickListener(v -> startActivity(new Intent(requireContext(), HudConfigActivity.class)));
+        }
+
+        // Bar 3: Biometric Profile & Calibration (launches BiometricCalibrationActivity)
+        View barBiometrics = view.findViewById(R.id.barBiometrics);
+        if (barBiometrics != null) {
+            barBiometrics.setOnClickListener(v -> startActivity(new Intent(requireContext(), BiometricCalibrationActivity.class)));
         }
 
         // Bar 4: Run Preferences & Audio Cues
@@ -53,31 +59,25 @@ public class SettingsHubMainFragment extends Fragment {
             barRunPreferences.setOnClickListener(v -> navigateTo(new RunPreferencesFragment(), "RUN_PREFERENCES"));
         }
 
-        // Bar 5: Biometric Profile & BMI/BMR
-        View barBiometrics = view.findViewById(R.id.barBiometrics);
-        if (barBiometrics != null) {
-            barBiometrics.setOnClickListener(v -> navigateTo(new BiometricProfileFragment(), "BIOMETRICS"));
-        }
-
-        // Bar 6: Account Permissions & Security
+        // Bar 5: Account Permissions & Security
         View barPermissions = view.findViewById(R.id.barPermissions);
         if (barPermissions != null) {
             barPermissions.setOnClickListener(v -> navigateTo(new AccountPermissionsFragment(), "PERMISSIONS"));
         }
 
-        // Bar 7: Theme & HUD Palettes
+        // Bar 6: Theme & HUD Palettes
         View barTheme = view.findViewById(R.id.barTheme);
         if (barTheme != null) {
             barTheme.setOnClickListener(v -> navigateTo(new ThemeFragment(), "THEME_SETTINGS"));
         }
 
-        // Bar 8: Language & Font Scale
+        // Bar 7: Language & Font Scale
         View barLanguage = view.findViewById(R.id.barLanguage);
         if (barLanguage != null) {
             barLanguage.setOnClickListener(v -> navigateTo(new LanguageFragment(), "LANGUAGE_SETTINGS"));
         }
 
-        // Bar 10: Help Center & Support FAQ
+        // Bar 8: Help Center & Support FAQ
         View barHelpCenter = view.findViewById(R.id.barHelpCenter);
         if (barHelpCenter != null) {
             barHelpCenter.setOnClickListener(v -> navigateTo(new HelpCenterFragment(), "HELP_CENTER"));
