@@ -74,6 +74,11 @@ class RunSummaryActivity : BaseActivity() {
         showSyncStatusFromIntent()
     }
 
+    override fun onResume() {
+        super.onResume()
+        currentActivityItem?.let { bindActivityData(it) }
+    }
+
     private fun showSyncStatusFromIntent() {
         if (!intent.hasExtra(EXTRA_ACTIVITY_SAVED)) return
 
@@ -228,9 +233,13 @@ class RunSummaryActivity : BaseActivity() {
     private fun bindActivityData(item: ActivityItem) {
         currentActivityItem = item
 
+        val unitUpperStr = com.example.runtrack.util.UnitUtils.getDistanceUnit(this, uppercase = true)
+        val speedUnitUpperStr = com.example.runtrack.util.UnitUtils.getSpeedUnit(this, uppercase = true)
+        val distValStr = com.example.runtrack.util.UnitUtils.formatDistanceValue(this, item.distance_km.toDouble())
+
         // Header and Date
         findViewById<TextView>(R.id.tv_summary_achievement_header)?.text = item.title.ifBlank { "HOÀN THÀNH XUẤT SẮC!" }
-        findViewById<TextView>(R.id.tv_summary_achievement_sub)?.text = "${item.activity_type} • Pace ${formatPace(item.avg_pace_seconds)}/km"
+        findViewById<TextView>(R.id.tv_summary_achievement_sub)?.text = "${item.activity_type} • Pace ${com.example.runtrack.util.UnitUtils.formatPace(this, item.avg_pace_seconds, includeUnit = true)}"
 
         val dateStr = if (!item.start_time.isNullOrBlank()) item.start_time else (item.run_date ?: item.created_at ?: "")
         findViewById<TextView>(R.id.tv_summary_achievement_date)?.text = formatDateTime(dateStr)
@@ -242,8 +251,7 @@ class RunSummaryActivity : BaseActivity() {
         val tvRouteDist = findViewById<TextView>(R.id.tv_badge_route_distance)
         val tvFinishStatus = findViewById<TextView>(R.id.tv_badge_finish_status)
 
-        val distStr = String.format(Locale.US, "%.2f", item.distance_km)
-        tvRouteDist?.text = "LỘ TRÌNH $distStr KM"
+        tvRouteDist?.text = "LỘ TRÌNH $distValStr $unitUpperStr"
         tvFinishStatus?.text = "HOÀN THÀNH"
 
         if (!item.activity_type.lowercase().contains("máy") && !item.route_points.isNullOrEmpty() && item.route_points.size >= 2) {
@@ -262,7 +270,7 @@ class RunSummaryActivity : BaseActivity() {
         }
 
         // Distance & Grid Stats
-        findViewById<TextView>(R.id.tv_summary_distance_val)?.text = distStr
+        findViewById<TextView>(R.id.tv_summary_distance_val)?.text = distValStr
         findViewById<TextView>(R.id.tv_summary_distance_sub)?.text = "📈 Hoàn thành buổi chạy ${item.activity_type}"
 
         val durationSec = if (item.duration_seconds > 0) item.duration_seconds else item.duration_minutes * 60
@@ -271,8 +279,8 @@ class RunSummaryActivity : BaseActivity() {
 
         val paceSec = if (item.avg_pace_seconds > 0) item.avg_pace_seconds else if (item.distance_km > 0) (durationSec / item.distance_km).roundToInt() else 0
         val speedKmh = if (durationSec > 0) (item.distance_km / (durationSec / 3600.0)) else 0.0
-        findViewById<TextView>(R.id.tv_summary_pace_val)?.text = formatPace(paceSec)
-        findViewById<TextView>(R.id.tv_summary_pace_sub)?.text = "/KM (TỐC ĐỘ ${String.format(Locale.US, "%.1f", speedKmh)} KM/H)"
+        findViewById<TextView>(R.id.tv_summary_pace_val)?.text = com.example.runtrack.util.UnitUtils.formatPaceValue(this, paceSec)
+        findViewById<TextView>(R.id.tv_summary_pace_sub)?.text = "/$unitUpperStr (TỐC ĐỘ ${com.example.runtrack.util.UnitUtils.formatSpeedValue(this, speedKmh)} $speedUnitUpperStr)"
 
         val calories = if (item.calories_burned > 0) item.calories_burned else (item.distance_km * 65).roundToInt()
         findViewById<TextView>(R.id.tv_summary_calories_val)?.text = "$calories"
@@ -338,17 +346,20 @@ class RunSummaryActivity : BaseActivity() {
     private data class Quintuple<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
 
     private fun generateLapSplits(distanceKm: Double, totalDurationSec: Int, avgHr: Int): List<LapSplit> {
-        if (distanceKm <= 0.0 || totalDurationSec <= 0) {
+        val unitLabelUpper = com.example.runtrack.util.UnitUtils.getDistanceUnit(this, uppercase = true)
+        val displayDistance = com.example.runtrack.util.UnitUtils.convertDistance(this, distanceKm)
+
+        if (displayDistance <= 0.0 || totalDurationSec <= 0) {
             return listOf(
-                LapSplit("KM 1", "5'30\"", "145 bpm", "+5m", isHighlighted = false)
+                LapSplit("$unitLabelUpper 1", "5'30\"", "145 bpm", "+5m", isHighlighted = false)
             )
         }
 
         val laps = mutableListOf<LapSplit>()
-        val fullLapsCount = distanceKm.toInt()
-        val remainingDist = distanceKm - fullLapsCount
+        val fullLapsCount = displayDistance.toInt()
+        val remainingDist = displayDistance - fullLapsCount
 
-        val basePaceSec = totalDurationSec / distanceKm
+        val basePaceSec = totalDurationSec / displayDistance
         val baseHr = if (avgHr > 0) avgHr else 145
 
         var accumulatedTime = 0
@@ -356,7 +367,6 @@ class RunSummaryActivity : BaseActivity() {
         var fastestPace = Double.MAX_VALUE
 
         for (i in 1..fullLapsCount) {
-            // Negative split: pace gets slightly faster each km
             val factor = 1.05 - (i.toDouble() / (fullLapsCount + 1) * 0.10)
             val lapPaceSec = (basePaceSec * factor).roundToInt()
             accumulatedTime += lapPaceSec
@@ -372,8 +382,8 @@ class RunSummaryActivity : BaseActivity() {
 
             laps.add(
                 LapSplit(
-                    kmText = "KM $i${if (isFastest) " ⚡" else ""}",
-                    paceText = formatPace(lapPaceSec),
+                    kmText = "$unitLabelUpper $i${if (isFastest) " ⚡" else ""}",
+                    paceText = com.example.runtrack.util.UnitUtils.formatPaceValue(this, (lapPaceSec * 0.621371).roundToInt()),
                     hrText = "$hrForLap bpm",
                     elevationText = "+${elevationGain}m",
                     isHighlighted = isFastest
@@ -385,12 +395,12 @@ class RunSummaryActivity : BaseActivity() {
             val remainingSec = (totalDurationSec - accumulatedTime).coerceAtLeast(1)
             val remainingPace = (remainingSec / remainingDist).roundToInt()
             val hrForLast = (baseHr + 10).coerceIn(120, 200)
-            val remDistStr = String.format(Locale.US, "%.2f KM", remainingDist)
+            val remDistStr = String.format(Locale.US, "%.2f $unitLabelUpper", remainingDist)
 
             laps.add(
                 LapSplit(
                     kmText = remDistStr,
-                    paceText = formatPace(remainingPace),
+                    paceText = com.example.runtrack.util.UnitUtils.formatPaceValue(this, (remainingPace * 0.621371).roundToInt()),
                     hrText = "$hrForLast bpm",
                     elevationText = "+1m",
                     isHighlighted = false

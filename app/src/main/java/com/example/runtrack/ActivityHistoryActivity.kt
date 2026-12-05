@@ -62,6 +62,11 @@ class ActivityHistoryActivity : BaseActivity() {
         loadActivities()
     }
 
+    override fun onResume() {
+        super.onResume()
+        adapter.notifyDataSetChanged()
+    }
+
     private fun initViews() {
         btnBack = findViewById(R.id.btn_back_history)
         etSearch = findViewById(R.id.et_search_history)

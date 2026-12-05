@@ -105,6 +105,7 @@
                     tools:text="5.42" />
 
                 <TextView
+                    android:id="@+id/tv_history_unit_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
