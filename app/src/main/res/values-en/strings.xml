@@ -134,4 +134,32 @@
     <!-- Settings Hub Strings -->
     <string name="settings_hub_title">Settings &amp; Peripherals</string>
     <string name="settings_hub_subtitle">Configure sensors, customize HUD theme, and account settings.</string>
+
+    <!-- Notifications & Measurement Settings Strings -->
+    <string name="run_pref_bar_title">NOTIFICATIONS &amp; MEASUREMENTS</string>
+    <string name="run_pref_bar_subtitle">Voice cues, GPS accuracy, auto-pause &amp; unit system</string>
+    <string name="run_pref_screen_title">Notifications &amp; Measurements</string>
+    <string name="run_pref_screen_subtitle">Customize periodic voice cues, GPS accuracy, and measurement units.</string>
+    <string name="run_pref_audio_cues_title">PERIODIC VOICE CUES</string>
+    <string name="run_pref_audio_cues_sub">Voice announcements for pace &amp; heart rate via speaker/headphones</string>
+    <string name="run_pref_audio_interval_label">Announcement distance interval:</string>
+    <string name="run_pref_interval_05km">0.5 km</string>
+    <string name="run_pref_interval_1km">1.0 km</string>
+    <string name="run_pref_interval_2km">2.0 km</string>
+    <string name="run_pref_interval_custom">Custom</string>
+    <string name="run_pref_custom_interval_hint">Enter distance (e.g. 1.5)</string>
+    <string name="run_pref_gps_title">GPS ACCURACY</string>
+    <string name="run_pref_gps_sub">Adjust location update frequency &amp; battery usage</string>
+    <string name="run_pref_gps_saver">Battery Saver</string>
+    <string name="run_pref_gps_saver_sub">Updates every 5s. Optimizes battery for long runs.</string>
+    <string name="run_pref_gps_standard">Standard</string>
+    <string name="run_pref_gps_standard_sub">Updates every 2s. Balanced for urban streets.</string>
+    <string name="run_pref_gps_high">High Precision</string>
+    <string name="run_pref_gps_high_sub">Updates every 1s. Maximum precision for GpsArt &amp; telemetry.</string>
+    <string name="run_pref_auto_pause_title">AUTO-PAUSE</string>
+    <string name="run_pref_auto_pause_sub">Auto pause when stationary or speed &lt; 1.0 km/h</string>
+    <string name="run_pref_units_title">MEASUREMENT SYSTEM</string>
+    <string name="run_pref_units_sub">Select unit system for distance, pace &amp; elevation</string>
+    <string name="run_pref_unit_metric">Metric (km, min/km)</string>
+    <string name="run_pref_unit_imperial">Imperial (miles, min/mi)</string>
 </resources>
