@@ -424,28 +424,42 @@ class TrackingActivity : AppCompatActivity(), OnMapReadyCallback {
         )
 
         lifecycleScope.launch {
-            val saved = saveActivityToServer(request)
+            val createdItem = saveActivityToServer(request)
+            val saved = createdItem != null
             val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
             Toast.makeText(this@TrackingActivity, toastMsg, Toast.LENGTH_SHORT).show()
-            openRunSummary(distanceKm, durationSeconds, saved)
+
+            val finalItem = createdItem ?: com.example.runtrack.network.model.dashboard.ActivityItem(
+                id = "local_${System.currentTimeMillis()}",
+                title = runTitle,
+                activity_type = "Ngoài trời",
+                distance_km = distanceKm.toFloat(),
+                duration_seconds = durationSeconds,
+                avg_pace_seconds = avgPaceSeconds,
+                calories_burned = caloriesBurned,
+                avg_heart_rate = 145,
+                route_points = pointsPayload
+            )
+            openRunSummary(finalItem, saved)
         }
     }
 
-    private suspend fun saveActivityToServer(request: ActivityCreateRequest): Boolean {
+    private suspend fun saveActivityToServer(request: ActivityCreateRequest): com.example.runtrack.network.model.dashboard.ActivityItem? {
         return try {
             val response = withContext(Dispatchers.IO) {
                 ApiClient.getAuthenticatedService(this@TrackingActivity).createActivity(request)
             }
-            response.isSuccessful
+            if (response.isSuccessful) response.body() else null
         } catch (_: Exception) {
-            false
+            null
         }
     }
 
-    private fun openRunSummary(distanceKm: Double, durationSeconds: Int, saved: Boolean) {
+    private fun openRunSummary(item: com.example.runtrack.network.model.dashboard.ActivityItem, saved: Boolean) {
         val intent = Intent(this, RunSummaryActivity::class.java).apply {
-            putExtra(RunSummaryActivity.EXTRA_DISTANCE_KM, distanceKm)
-            putExtra(RunSummaryActivity.EXTRA_DURATION_SECONDS, durationSeconds)
+            putExtra(RunSummaryActivity.EXTRA_ACTIVITY_JSON, Gson().toJson(item))
+            putExtra(RunSummaryActivity.EXTRA_DISTANCE_KM, item.distance_km.toDouble())
+            putExtra(RunSummaryActivity.EXTRA_DURATION_SECONDS, item.duration_seconds)
             putExtra(RunSummaryActivity.EXTRA_ACTIVITY_SAVED, saved)
         }
         startActivity(intent)

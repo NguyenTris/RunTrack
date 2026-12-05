@@ -119,6 +119,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/tv_summary_achievement_header"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
@@ -128,6 +129,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_summary_achievement_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -138,6 +140,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_summary_achievement_date"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -183,6 +186,7 @@
                         app:layout_constraintTop_toTopOf="parent">
 
                         <TextView
+                            android:id="@+id/tv_badge_gps_status"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_dark"
@@ -197,6 +201,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_badge_route_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
@@ -231,6 +236,7 @@
 
                     <!-- Bottom Badges -->
                     <TextView
+                        android:id="@+id/tv_badge_route_distance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
@@ -249,6 +255,7 @@
                         app:layout_constraintStart_toStartOf="parent" />
 
                     <TextView
+                        android:id="@+id/tv_badge_finish_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="10dp"
@@ -319,6 +326,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tv_summary_distance_val"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
@@ -339,6 +347,7 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tv_summary_distance_sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -400,6 +409,7 @@
                                     </RelativeLayout>
 
                                     <TextView
+                                        android:id="@+id/tv_summary_duration_val"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="4dp"
@@ -410,6 +420,7 @@
                                         android:textStyle="bold" />
 
                                     <TextView
+                                        android:id="@+id/tv_summary_duration_sub"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:fontFamily="monospace"
@@ -458,6 +469,7 @@
                                     </RelativeLayout>
 
                                     <TextView
+                                        android:id="@+id/tv_summary_pace_val"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="4dp"
@@ -468,6 +480,7 @@
                                         android:textStyle="bold" />
 
                                     <TextView
+                                        android:id="@+id/tv_summary_pace_sub"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:fontFamily="monospace"
@@ -523,6 +536,7 @@
                                     </RelativeLayout>
 
                                     <TextView
+                                        android:id="@+id/tv_summary_calories_val"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="4dp"
@@ -533,6 +547,7 @@
                                         android:textStyle="bold" />
 
                                     <TextView
+                                        android:id="@+id/tv_summary_calories_sub"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:fontFamily="monospace"
@@ -588,6 +603,7 @@
                                         android:orientation="horizontal">
 
                                         <TextView
+                                            android:id="@+id/tv_summary_hr_val"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:fontFamily="monospace"
@@ -607,6 +623,7 @@
                                     </LinearLayout>
 
                                     <TextView
+                                        android:id="@+id/tv_summary_hr_sub"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:fontFamily="monospace"
@@ -674,12 +691,14 @@
                         android:weightSum="100">
 
                         <View
+                            android:id="@+id/v_hr_zone1"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="10"
                             android:background="#6C757D" />
 
                         <View
+                            android:id="@+id/v_hr_zone2"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_marginStart="2dp"
@@ -687,6 +706,7 @@
                             android:background="@color/electric_cyan" />
 
                         <View
+                            android:id="@+id/v_hr_zone3"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_marginStart="2dp"
@@ -694,6 +714,7 @@
                             android:background="@color/neon_green" />
 
                         <View
+                            android:id="@+id/v_hr_zone4"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_marginStart="2dp"
@@ -701,6 +722,7 @@
                             android:background="@color/kinetic_orange" />
 
                         <View
+                            android:id="@+id/v_hr_zone5"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_marginStart="2dp"
@@ -731,6 +753,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tv_hr_zone5_time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="16dp"
@@ -740,6 +763,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                                android:id="@+id/tv_hr_zone5_percent"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
@@ -772,6 +796,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tv_hr_zone4_time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="16dp"
@@ -781,6 +806,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                                android:id="@+id/tv_hr_zone4_percent"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
@@ -813,6 +839,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tv_hr_zone3_time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="16dp"
@@ -822,6 +849,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                                android:id="@+id/tv_hr_zone3_percent"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
@@ -854,6 +882,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tv_hr_zone2_time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="16dp"
@@ -863,6 +892,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                                android:id="@+id/tv_hr_zone2_percent"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
@@ -894,6 +924,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tv_hr_zone1_time"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="16dp"
@@ -903,6 +934,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                                android:id="@+id/tv_hr_zone1_percent"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="monospace"
@@ -1027,6 +1059,7 @@
                                     android:textSize="9sp" />
 
                                 <TextView
+                                    android:id="@+id/tv_summary_cadence_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_below="@+id/lbl_cadence"
@@ -1073,6 +1106,7 @@
                                     android:textSize="9sp" />
 
                                 <TextView
+                                    android:id="@+id/tv_summary_elevation_val"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_below="@+id/lbl_elevation"

@@ -54,6 +54,7 @@ class HomeFragment : Fragment() {
     private var tvRemainingKm: TextView? = null
 
     // Last Run Card Views
+    private var cachedLastRun: com.example.runtrack.network.model.dashboard.ActivityItem? = null
     private var tvLastRunTitle: TextView? = null
     private var tvLastRunTimeTag: TextView? = null
     private var tvLastRunDistance: TextView? = null
@@ -150,16 +151,26 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.tv_my_club_detail)?.setOnClickListener(openClubListener)
         view.findViewById<View>(R.id.btn_enter_my_club)?.setOnClickListener(openClubListener)
 
-        val openHistoryListener = View.OnClickListener {
-            Toast.makeText(requireContext(), "Mở lịch sử hoạt động...", Toast.LENGTH_SHORT).show()
+        val openLastRunListener = View.OnClickListener {
+            val lastRun = cachedLastRun
+            if (lastRun != null) {
+                val intent = Intent(requireContext(), RunSummaryActivity::class.java).apply {
+                    putExtra(RunSummaryActivity.EXTRA_ACTIVITY_JSON, com.google.gson.Gson().toJson(lastRun))
+                }
+                startActivity(intent)
+            } else {
+                startActivity(Intent(requireContext(), ActivityHistoryActivity::class.java))
+            }
+        }
+        view.findViewById<View>(R.id.card_last_run)?.setOnClickListener(openLastRunListener)
+        view.findViewById<View>(R.id.layout_last_run_content)?.setOnClickListener(openLastRunListener)
+        view.findViewById<View>(R.id.layout_run_metrics)?.setOnClickListener(openLastRunListener)
+        view.findViewById<View>(R.id.tv_last_run_title)?.setOnClickListener(openLastRunListener)
+        view.findViewById<View>(R.id.tv_run_detail)?.setOnClickListener(openLastRunListener)
+
+        view.findViewById<View>(R.id.btn_view_history_empty)?.setOnClickListener {
             startActivity(Intent(requireContext(), ActivityHistoryActivity::class.java))
         }
-        view.findViewById<View>(R.id.card_last_run)?.setOnClickListener(openHistoryListener)
-        view.findViewById<View>(R.id.layout_last_run_content)?.setOnClickListener(openHistoryListener)
-        view.findViewById<View>(R.id.layout_run_metrics)?.setOnClickListener(openHistoryListener)
-        view.findViewById<View>(R.id.tv_last_run_title)?.setOnClickListener(openHistoryListener)
-        view.findViewById<View>(R.id.tv_run_detail)?.setOnClickListener(openHistoryListener)
-        view.findViewById<View>(R.id.btn_view_history_empty)?.setOnClickListener(openHistoryListener)
 
         view.findViewById<View>(R.id.btn_start_first_run)?.setOnClickListener {
             startActivity(Intent(requireContext(), GpsArtActivity::class.java))
@@ -327,6 +338,7 @@ class HomeFragment : Fragment() {
                 activity?.runOnUiThread {
                     if (!activities.isNullOrEmpty()) {
                         val lastRun = activities[0]
+                        cachedLastRun = lastRun
                         layoutLastRunContent?.visibility = View.VISIBLE
                         layoutLastRunEmpty?.visibility = View.GONE
 
