@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121418"
+    android:background="@color/bg_screen"
     android:orientation="vertical">
 
     <!-- TOP APP BAR -->
@@ -12,7 +12,7 @@
         android:id="@+id/topAppBar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#121418"
+        android:background="@color/bg_screen"
         android:paddingStart="16dp"
         android:paddingEnd="16dp">
 
@@ -26,7 +26,7 @@
             android:contentDescription="Quay lại"
             android:padding="4dp"
             android:src="@drawable/ic_arrow_back"
-            app:tint="#FF5722" />
+            app:tint="@color/text_accent_orange" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -37,7 +37,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="Cài đặt &amp; Thiết bị"
-            android:textColor="#FF5722"
+            android:textColor="@color/text_accent_orange"
             android:textSize="18sp"
             android:textStyle="bold" />
     </RelativeLayout>
@@ -45,7 +45,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#22262B" />
+        android:background="@color/stroke_subtle" />
 
     <!-- SCROLLABLE BODY CONTENT -->
     <ScrollView
@@ -70,7 +70,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="10dp"
                 android:text="Thiết bị ngoại vi"
-                android:textColor="#9CA3AF"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -83,10 +83,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
+                app:cardBackgroundColor="@color/bg_card"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
+                app:strokeColor="@color/stroke_subtle"
                 app:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -119,7 +119,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="Chevron"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
+                        app:tint="@color/text_secondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -136,7 +136,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="THIẾT BỊ CẢM BIẾN BLE"
-                            android:textColor="#F4F4F6"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -147,7 +147,7 @@
                             android:ellipsize="end"
                             android:singleLine="true"
                             android:text="Cảm biến nhịp tim, nhịp chân (Cadence)"
-                            android:textColor="#9CA3AF"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
@@ -160,7 +160,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="10dp"
                 android:text="Tùy chọn tập luyện &amp; Quyền hệ thống"
-                android:textColor="#9CA3AF"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -173,10 +173,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
+                app:cardBackgroundColor="@color/bg_card"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
+                app:strokeColor="@color/stroke_subtle"
                 app:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -198,7 +198,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Run Pref"
                             android:src="@drawable/ic_shoes"
-                            app:tint="#00B0FF" />
+                            app:tint="@color/text_accent_cyan" />
                     </FrameLayout>
 
                     <ImageView
@@ -209,7 +209,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="Chevron"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
+                        app:tint="@color/text_secondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -226,7 +226,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="TÙY CHỌN CHẠY &amp; GIỌNG NÓI"
-                            android:textColor="#F4F4F6"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -237,7 +237,7 @@
                             android:ellipsize="end"
                             android:singleLine="true"
                             android:text="Hướng dẫn giọng nói, auto-pause &amp; đơn vị đo"
-                            android:textColor="#9CA3AF"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
@@ -252,10 +252,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
+                app:cardBackgroundColor="@color/bg_card"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
+                app:strokeColor="@color/stroke_subtle"
                 app:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -288,7 +288,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="Chevron"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
+                        app:tint="@color/text_secondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -305,7 +305,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="QUYỀN HỆ THỐNG &amp; BẢO MẬT"
-                            android:textColor="#F4F4F6"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -316,7 +316,7 @@
                             android:ellipsize="end"
                             android:singleLine="true"
                             android:text="GPS ngầm, đổi mật khẩu, thiết bị &amp; quyền riêng tư"
-                            android:textColor="#9CA3AF"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
@@ -329,7 +329,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="10dp"
                 android:text="Hệ thống &amp; Tùy biến"
-                android:textColor="#9CA3AF"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -342,10 +342,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
+                app:cardBackgroundColor="@color/bg_card"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
+                app:strokeColor="@color/stroke_subtle"
                 app:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -367,7 +367,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Theme"
                             android:src="@drawable/ic_wand"
-                            app:tint="#FF5722" />
+                            app:tint="@color/text_accent_orange" />
                     </FrameLayout>
 
                     <ImageView
@@ -378,7 +378,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="Chevron"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
+                        app:tint="@color/text_secondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -394,8 +394,8 @@
                             android:id="@+id/tvThemeTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="CHỦ ĐỀ &amp; GIAO DIỆN HUD"
-                            android:textColor="#F4F4F6"
+                            android:text="@string/theme_bar_title"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -405,8 +405,8 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="Chủ đề giao diện Athletic Dark UI"
-                            android:textColor="#9CA3AF"
+                            android:text="@string/theme_bar_subtitle"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
@@ -421,10 +421,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
+                app:cardBackgroundColor="@color/bg_card"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
+                app:strokeColor="@color/stroke_subtle"
                 app:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -446,7 +446,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Language"
                             android:src="@drawable/ic_compass"
-                            app:tint="#00B0FF" />
+                            app:tint="@color/text_accent_cyan" />
                     </FrameLayout>
 
                     <ImageView
@@ -457,7 +457,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="Chevron"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
+                        app:tint="@color/text_secondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -474,7 +474,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="NGÔN NGỮ &amp; CỠ CHỮ"
-                            android:textColor="#F4F4F6"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -485,7 +485,7 @@
                             android:ellipsize="end"
                             android:singleLine="true"
                             android:text="Tiếng Việt / English &amp; cỡ chữ"
-                            android:textColor="#9CA3AF"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
@@ -500,10 +500,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#1A1D24"
+                app:cardBackgroundColor="@color/bg_card"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#2A2F3A"
+                app:strokeColor="@color/stroke_subtle"
                 app:strokeWidth="1dp">
 
                 <RelativeLayout
@@ -525,7 +525,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Help"
                             android:src="@drawable/ic_shield_security"
-                            app:tint="#FF5722" />
+                            app:tint="@color/text_accent_orange" />
                     </FrameLayout>
 
                     <ImageView
@@ -536,7 +536,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="Chevron"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#6B7280" />
+                        app:tint="@color/text_secondary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -553,7 +553,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="TRUNG TÂM TRỢ GIÚP &amp; FAQ"
-                            android:textColor="#F4F4F6"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -564,7 +564,7 @@
                             android:ellipsize="end"
                             android:singleLine="true"
                             android:text="Hướng dẫn sử dụng &amp; câu hỏi thường gặp"
-                            android:textColor="#9CA3AF"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </RelativeLayout>
@@ -578,16 +578,16 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="16dp"
                 android:text="Đăng xuất"
-                android:textColor="#FF5722"
+                android:textColor="@color/text_accent_orange"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                app:backgroundTint="#1A1D24"
+                app:backgroundTint="@color/bg_card"
                 app:cornerRadius="16dp"
                 app:icon="@drawable/ic_logout"
                 app:iconGravity="textStart"
                 app:iconPadding="8dp"
-                app:iconTint="#FF5722"
-                app:strokeColor="#FF5722"
+                app:iconTint="@color/text_accent_orange"
+                app:strokeColor="@color/text_accent_orange"
                 app:strokeWidth="1dp" />
 
         </LinearLayout>
