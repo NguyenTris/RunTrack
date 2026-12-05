@@ -109,6 +109,22 @@
     <string name="scale_xlarge_title">RẤT LỚN (130% SCALE)</string>
     <string name="scale_xlarge_sub">Tối đa kích thước chữ số, hỗ trợ người chạy có thị lực kém hoặc đeo túi đeo tay armband.</string>
 
+    <!-- Theme & Interface Strings -->
+    <string name="theme_bar_title">GIAO DIỆN</string>
+    <string name="theme_bar_subtitle">Chế độ tối/sáng, tự động theo mặt trời &amp; tiết kiệm pin</string>
+    <string name="theme_screen_title">Giao diện</string>
+    <string name="theme_screen_subtitle">Tùy chọn Chế độ tối / Chế độ sáng, tự động chuyển theo mặt trời lặn và chế độ tiết kiệm pin.</string>
+    <string name="theme_section_mode">■ CHẾ ĐỘ GIAO DIỆN (DISPLAY MODE)</string>
+    <string name="theme_dark_title">CHẾ ĐỘ TỐI (DARK MODE)</string>
+    <string name="theme_dark_sub">Giao diện nền tối mặc định của RunTrack, giảm mỏi mắt khi sử dụng ứng dụng.</string>
+    <string name="theme_light_title">CHẾ ĐỘ SÁNG (LIGHT MODE)</string>
+    <string name="theme_light_sub">Giao diện nền sáng tương phản cao, tối ưu hiển thị dưới ánh sáng mặt trời ngoài trời.</string>
+    <string name="theme_section_features">■ TỰ ĐỘNG HÓA &amp; TIẾT KIỆM NĂNG LƯỢNG</string>
+    <string name="theme_auto_sunset_title">Tự động chuyển chế độ theo mặt trời lặn</string>
+    <string name="theme_auto_sunset_sub">Tự động bật Chế độ tối khi hoàng hôn buông xuống và chuyển sang Chế độ sáng khi bình minh.</string>
+    <string name="theme_battery_saver_title">Chế độ tiết kiệm pin (Battery Saver)</string>
+    <string name="theme_battery_saver_sub">Bật giao diện tối AMOLED và giảm tần suất cập nhật GPS (từ 1s thành 5s) khi chạy bộ.</string>
+
     <!-- Settings Hub Strings -->
     <string name="settings_hub_title">Bảng Cài Đặt &amp; Ngoại Vi</string>
     <string name="settings_hub_subtitle">Cấu hình thiết bị đo, tùy chỉnh giao diện HUD và tài khoản.</string>
