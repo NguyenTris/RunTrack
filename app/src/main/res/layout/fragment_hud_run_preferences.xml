@@ -1,501 +1,575 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [SCR-02] TÙY CHỌN CHẠY & GIỌNG NÓI (RUN PREFERENCES & AUDIO CUES) -->
-<!-- Architecture: RelativeLayout (Root) + ScrollView > LinearLayout (Body) + RelativeLayout (Toggles) -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hud_canvas">
-
-    <!-- PRE-HEADER STRIP -->
-    <LinearLayout
-        android:id="@+id/telemetryStrip"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_telemetry_strip_height"
-        android:layout_alignParentTop="true"
-        android:background="@color/hud_surface_dark"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/hud_space_md"
-        android:paddingEnd="@dimen/hud_space_md">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="monospace"
-            android:text="CONFIG // RUN PREFERENCES"
-            android:textColor="@color/hud_text_dim"
-            android:textSize="@dimen/hud_text_telemetry_strip" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:text="AUDIO CUES ACTIVE"
-            android:textColor="@color/hud_signal"
-            android:textSize="@dimen/hud_text_telemetry_strip" />
-    </LinearLayout>
+    android:background="@color/bg_screen"
+    android:orientation="vertical">
 
     <!-- TOP APP BAR -->
     <RelativeLayout
         android:id="@+id/topAppBar"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_top_bar_height"
-        android:layout_below="@id/telemetryStrip"
-        android:background="@color/hud_surface"
-        android:paddingStart="@dimen/hud_space_md"
-        android:paddingEnd="@dimen/hud_space_md">
+        android:layout_height="56dp"
+        android:background="@color/bg_screen"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:layout_alignParentStart="true"
-            android:fontFamily="monospace"
-            android:gravity="center_vertical"
-            android:text="&lt; HUB"
-            android:textColor="@color/hud_primary"
-            android:textSize="@dimen/hud_text_body"
-            android:textStyle="bold" />
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Quay lại"
+            android:padding="4dp"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/text_accent_orange" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_centerInParent="true"
-            android:fontFamily="monospace"
-            android:gravity="center_vertical"
-            android:letterSpacing="0.1"
-            android:text="TÙY CHỌN CHẠY &amp; GIỌNG NÓI"
-            android:textAllCaps="true"
-            android:textColor="@color/hud_text_primary"
-            android:textSize="@dimen/hud_text_title"
-            android:textStyle="bold" />
-
-        <TextView
+            android:id="@+id/tvScreenTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:background="@drawable/hud_badge_cyan"
-            android:fontFamily="monospace"
-            android:paddingStart="@dimen/hud_space_xs"
-            android:paddingTop="@dimen/hud_space_2xs"
-            android:paddingEnd="@dimen/hud_space_xs"
-            android:paddingBottom="@dimen/hud_space_2xs"
-            android:text="RUN PREF"
-            android:textColor="@color/hud_primary"
-            android:textSize="@dimen/hud_text_badge" />
+            android:layout_marginStart="12dp"
+            android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/run_pref_screen_title"
+            android:textColor="@color/text_accent_orange"
+            android:textSize="18sp"
+            android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- FIXED BOTTOM SAVE BUTTON -->
-    <Button
-        android:id="@+id/btnSavePreferences"
-        style="@style/HudButton.Primary"
+    <View
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_btn_primary_height"
-        android:layout_alignParentBottom="true"
-        android:layout_margin="@dimen/hud_space_md"
-        android:text="LƯU TÙY CHỌN CHẠY" />
+        android:layout_height="1dp"
+        android:background="@color/stroke_subtle" />
 
-    <!-- SCROLLABLE FORM -->
+    <!-- SCROLLABLE BODY CONTENT -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@id/btnSavePreferences"
-        android:layout_below="@id/topAppBar"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/hud_space_md">
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
 
-            <!-- GROUP 1: AUDIO CUES -->
             <TextView
-                style="@style/HudText.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ HƯỚNG DẪN BẰNG GIỌNG NÓI (AUDIO CUES)" />
+                android:layout_marginBottom="16dp"
+                android:text="@string/run_pref_screen_subtitle"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
 
-            <!-- Toggle Row 1: Audio Cues Master Switch -->
-            <RelativeLayout
+            <!-- CARD 1: PERIODIC VOICE CUES -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAudioCues"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/switchAudioCues"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/HudText.BarTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="PHÁT GIỌNG NÓI ĐỊNH KỲ" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Thông báo vận tốc (Pace) &amp; nhịp tim qua tai nghe"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switchAudioCues"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="true" />
-            </RelativeLayout>
-
-            <!-- Audio Frequency Selector -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_lg"
-                android:background="@drawable/hud_card_container"
-                android:orientation="vertical"
-                android:padding="@dimen/hud_space_md">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:text="TẦN SUẤT THÔNG BÁO PACE &amp; HR"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption" />
-
-                <!-- 3 Segmented Options -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="@dimen/hud_space_sm"
-                    android:background="@color/hud_surface_sub"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btnInterval500m"
-                        style="@style/HudButton.Outline"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="500 M"
-                        android:textSize="@dimen/hud_text_caption" />
-
-                    <Button
-                        android:id="@+id/btnInterval1km"
-                        style="@style/HudButton.Primary"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="1.0 KM"
-                        android:textSize="@dimen/hud_text_caption" />
-
-                    <Button
-                        android:id="@+id/btnInterval2km"
-                        style="@style/HudButton.Outline"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="2.0 KM"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- GROUP 2: GPS & TRACKING MECHANISM -->
-            <TextView
-                style="@style/HudText.SectionHeader"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ CƠ CHẾ THEO DÕI GPS" />
-
-            <!-- GPS Accuracy Submenu Navigation -->
-            <RelativeLayout
-                android:id="@+id/btnGpsAccuracy"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="@dimen/hud_space_md">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/icArrowGps"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/HudText.BarTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="ĐỘ CHÍNH XÁC GPS" />
-
-                    <TextView
-                        android:id="@+id/tvCurrentGpsMode"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Tiêu chuẩn đường phố (2-3s)"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/icArrowGps"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:fontFamily="monospace"
-                    android:text="&gt;"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
-
-            <!-- Auto-pause Toggle -->
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_lg"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/switchAutoPause"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/HudText.BarTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="TỰ ĐỘNG DỪNG (AUTO-PAUSE)" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Tự ngắt bộ đếm khi vận tốc &lt; 1.0 km/h (chờ đèn đỏ)"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switchAutoPause"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="true" />
-            </RelativeLayout>
-
-            <!-- GROUP 3: UNITS & MAP DISPLAY -->
-            <TextView
-                style="@style/HudText.SectionHeader"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ HỆ ĐO LƯỜNG &amp; HIỂN THỊ BẢN ĐỒ" />
-
-            <!-- Units Settings Submenu Navigation -->
-            <RelativeLayout
-                android:id="@+id/btnUnitsSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="@dimen/hud_space_md">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/icArrowUnits"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/HudText.BarTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="HỆ ĐƠN VỊ &amp; ĐO LƯỜNG" />
-
-                    <TextView
-                        android:id="@+id/tvCurrentUnits"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Metric (km, m, min/km, °C, kg)"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/icArrowUnits"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:fontFamily="monospace"
-                    android:text="&gt;"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
-
-            <!-- Unit Selector -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
-                android:orientation="vertical"
-                android:padding="@dimen/hud_space_md">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:text="ĐƠN VỊ ĐO ĐẠC TOÀN HỆ THỐNG"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption" />
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="@dimen/hud_space_sm"
-                    android:background="@color/hud_surface_sub"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                    <Button
-                        android:id="@+id/btnUnitMetric"
-                        style="@style/HudButton.Primary"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="METRIC (KM, M)"
-                        android:textSize="@dimen/hud_text_caption" />
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
 
-                    <Button
-                        android:id="@+id/btnUnitImperial"
-                        style="@style/HudButton.Outline"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="IMPERIAL (MILES, FT)"
-                        android:textSize="@dimen/hud_text_caption" />
+                        <FrameLayout
+                            android:id="@+id/iconVoiceContainer"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:background="@drawable/bg_icon_container_cyan">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Voice Cues"
+                                android:src="@drawable/ic_shoes"
+                                app:tint="@color/text_accent_cyan" />
+                        </FrameLayout>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchAudioCues"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:checked="true" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_toEndOf="@id/iconVoiceContainer"
+                            android:layout_toStartOf="@id/switchAudioCues"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/run_pref_audio_cues_title"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="@string/run_pref_audio_cues_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </RelativeLayout>
+
+                    <!-- Divider & Interval controls -->
+                    <View
+                        android:id="@+id/dividerAudioCues"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="@color/stroke_subtle" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutAudioIntervalOptions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="@string/run_pref_audio_interval_label"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <!-- 4 Segmented Presets -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnInterval05km"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:padding="0dp"
+                                android:text="@string/run_pref_interval_05km"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp"
+                                app:cornerRadius="8dp"
+                                app:strokeColor="@color/stroke_subtle"
+                                app:strokeWidth="1dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnInterval1km"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:padding="0dp"
+                                android:text="@string/run_pref_interval_1km"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp"
+                                app:cornerRadius="8dp"
+                                app:strokeColor="@color/stroke_subtle"
+                                app:strokeWidth="1dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnInterval2km"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:padding="0dp"
+                                android:text="@string/run_pref_interval_2km"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp"
+                                app:cornerRadius="8dp"
+                                app:strokeColor="@color/stroke_subtle"
+                                app:strokeWidth="1dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnIntervalCustom"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:padding="0dp"
+                                android:text="@string/run_pref_interval_custom"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp"
+                                app:cornerRadius="8dp"
+                                app:strokeColor="@color/stroke_subtle"
+                                app:strokeWidth="1dp" />
+                        </LinearLayout>
+
+                        <!-- Custom distance input box -->
+                        <LinearLayout
+                            android:id="@+id/layoutCustomIntervalInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <EditText
+                                android:id="@+id/etCustomIntervalValue"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_input_default"
+                                android:hint="@string/run_pref_custom_interval_hint"
+                                android:inputType="numberDecimal"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:textColor="@color/text_primary"
+                                android:textColorHint="@color/text_tertiary"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tvCustomUnitSuffix"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:text="km"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
-            </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-            <!-- Map Style Submenu Navigation -->
-            <RelativeLayout
-                android:id="@+id/btnMapStyle"
+            <!-- CARD 2: GPS ACCURACY -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardGpsAccuracy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_card_container"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/icArrowMap"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                    <TextView
-                        style="@style/HudText.BarTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="KIỂU BẢN ĐỒ &amp; LỚP PHỦ" />
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
 
-                    <TextView
-                        android:id="@+id/tvCurrentMapStyle"
-                        android:layout_width="wrap_content"
+                        <FrameLayout
+                            android:id="@+id/iconGpsContainer"
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:background="@drawable/bg_icon_container_green">
+
+                            <ImageView
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="GPS Accuracy"
+                                android:src="@drawable/ic_compass"
+                                app:tint="#00E676" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="12dp"
+                            android:layout_toEndOf="@id/iconGpsContainer"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/run_pref_gps_title"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="@string/run_pref_gps_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </RelativeLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="@color/stroke_subtle" />
+
+                    <!-- GPS Option 1: Saver -->
+                    <LinearLayout
+                        android:id="@+id/cardGpsSaver"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Dark HUD (Độ tương phản cao)"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="horizontal"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            android:id="@+id/radioGpsSaver"
+                            android:layout_width="24dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="○"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvGpsSaverTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/run_pref_gps_saver"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/run_pref_gps_saver_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- GPS Option 2: Standard -->
+                    <LinearLayout
+                        android:id="@+id/cardGpsStandard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="horizontal"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            android:id="@+id/radioGpsStandard"
+                            android:layout_width="24dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="●"
+                            android:textColor="@color/text_accent_orange"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvGpsStandardTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/run_pref_gps_standard"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/run_pref_gps_standard_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- GPS Option 3: High Precision -->
+                    <LinearLayout
+                        android:id="@+id/cardGpsHigh"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="horizontal"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            android:id="@+id/radioGpsHigh"
+                            android:layout_width="24dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="○"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvGpsHighTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/run_pref_gps_high"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/run_pref_gps_high_sub"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/icArrowMap"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:fontFamily="monospace"
-                    android:text="&gt;"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
-
-            <!-- High-Contrast Map Toggle -->
-            <RelativeLayout
+            <!-- CARD 3: AUTO-PAUSE -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAutoPause"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/switchHighContrastMap"
-                    android:orientation="vertical">
+                    android:padding="16dp">
 
-                    <TextView
-                        style="@style/HudText.BarTitle"
+                    <FrameLayout
+                        android:id="@+id/iconAutoPauseContainer"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_icon_container_orange">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Auto-Pause"
+                            android:src="@drawable/ic_pause"
+                            app:tint="@color/text_accent_orange" />
+                    </FrameLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switchAutoPause"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="BẢN ĐỒ HIGH-CONTRAST DARK HUD" />
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:checked="true" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Tối ưu đường Polyline dưới ánh nắng gắt"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
+                        android:layout_centerVertical="true"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_toEndOf="@id/iconAutoPauseContainer"
+                        android:layout_toStartOf="@id/switchAutoPause"
+                        android:orientation="vertical">
 
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switchHighContrastMap"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="true" />
-            </RelativeLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/run_pref_auto_pause_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/run_pref_auto_pause_sub"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
         </LinearLayout>
     </ScrollView>
-</RelativeLayout>
+</LinearLayout>

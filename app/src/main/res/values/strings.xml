@@ -134,4 +134,28 @@
     <!-- Settings Hub Strings -->
     <string name="settings_hub_title">Bảng Cài Đặt &amp; Ngoại Vi</string>
     <string name="settings_hub_subtitle">Cấu hình thiết bị đo, tùy chỉnh giao diện HUD và tài khoản.</string>
+
+    <!-- Notifications & Run Tracking Settings Strings -->
+    <string name="run_pref_bar_title">THÔNG BÁO &amp; THEO DÕI CHẠY</string>
+    <string name="run_pref_bar_subtitle">Hướng dẫn giọng nói, độ chính xác GPS &amp; tự động dừng</string>
+    <string name="run_pref_screen_title">Thông báo &amp; Theo dõi chạy</string>
+    <string name="run_pref_screen_subtitle">Tùy chỉnh giọng nói định kỳ, độ chính xác GPS và cơ chế tự động dừng.</string>
+    <string name="run_pref_audio_cues_title">PHÁT GIỌNG NÓI ĐỊNH KỲ</string>
+    <string name="run_pref_audio_cues_sub">Thông báo vận tốc (Pace) &amp; nhịp tim qua loa hoặc tai nghe</string>
+    <string name="run_pref_audio_interval_label">Khoảng cách phát thông báo:</string>
+    <string name="run_pref_interval_05km">0.5 km</string>
+    <string name="run_pref_interval_1km">1.0 km</string>
+    <string name="run_pref_interval_2km">2.0 km</string>
+    <string name="run_pref_interval_custom">Tùy chỉnh</string>
+    <string name="run_pref_custom_interval_hint">Nhập khoảng cách (VD: 1.5)</string>
+    <string name="run_pref_gps_title">ĐỘ CHÍNH XÁC GPS</string>
+    <string name="run_pref_gps_sub">Điều chỉnh tần suất cập nhật vị trí &amp; mức tiêu thụ pin</string>
+    <string name="run_pref_gps_saver">Tiết kiệm pin</string>
+    <string name="run_pref_gps_saver_sub">Cập nhật 5s/lần. Tối ưu pin cho các buổi chạy dài.</string>
+    <string name="run_pref_gps_standard">Tiêu chuẩn</string>
+    <string name="run_pref_gps_standard_sub">Cập nhật 2s/lần. Cân bằng cho đường phố đô thị.</string>
+    <string name="run_pref_gps_high">Chính xác cao</string>
+    <string name="run_pref_gps_high_sub">Cập nhật 1s/lần. Tối đa độ chính xác GpsArt &amp; nhịp tim.</string>
+    <string name="run_pref_auto_pause_title">TỰ ĐỘNG DỪNG (AUTO-PAUSE)</string>
+    <string name="run_pref_auto_pause_sub">Tự tạm dừng đếm khi đứng yên hoặc tốc độ &lt; 1.0 km/h</string>
 </resources>

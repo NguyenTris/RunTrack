@@ -17,6 +17,7 @@ class RecentActivitiesAdapter(
         val tvTitle: TextView = itemView.findViewById(R.id.tv_activity_title)
         val tvMetrics: TextView = itemView.findViewById(R.id.tv_activity_metrics)
         val tvDistanceVal: TextView = itemView.findViewById(R.id.tv_activity_distance_val)
+        val tvDistanceUnit: TextView? = itemView.findViewById(R.id.tv_activity_distance_unit)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -32,6 +33,7 @@ class RecentActivitiesAdapter(
         holder.tvTitle.text = item.title
         holder.tvMetrics.text = item.durationAndPace
         holder.tvDistanceVal.text = item.distanceKm
+        holder.tvDistanceUnit?.text = com.example.runtrack.util.UnitUtils.getDistanceUnit(holder.itemView.context, uppercase = true)
 
         holder.itemView.setOnClickListener { onItemClick(item) }
     }

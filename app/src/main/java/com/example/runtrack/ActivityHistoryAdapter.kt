@@ -26,6 +26,7 @@ class ActivityHistoryAdapter(
         val tvTypeBadge: TextView = itemView.findViewById(R.id.tv_history_type_badge)
         val tvDateTime: TextView = itemView.findViewById(R.id.tv_history_date_time)
         val tvDistance: TextView = itemView.findViewById(R.id.tv_history_distance)
+        val tvUnitLabel: TextView? = itemView.findViewById(R.id.tv_history_unit_label)
         val tvDuration: TextView = itemView.findViewById(R.id.tv_history_duration)
         val tvPace: TextView = itemView.findViewById(R.id.tv_history_pace)
         val tvExtraStats: TextView = itemView.findViewById(R.id.tv_history_extra_stats)
@@ -40,6 +41,7 @@ class ActivityHistoryAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
+        val context = holder.itemView.context
 
         holder.tvTitle.text = item.title.ifBlank { "Buổi chạy bộ" }
         holder.tvTypeBadge.text = item.activity_type.ifBlank { "Ngoài trời" }
@@ -47,10 +49,11 @@ class ActivityHistoryAdapter(
         val dateStr = if (!item.start_time.isNullOrBlank()) item.start_time else (item.run_date ?: "")
         holder.tvDateTime.text = formatDateTime(dateStr)
 
-        holder.tvDistance.text = String.format(Locale.US, "%.2f", item.distance_km)
+        holder.tvDistance.text = com.example.runtrack.util.UnitUtils.formatDistanceValue(context, item.distance_km.toDouble())
+        holder.tvUnitLabel?.text = com.example.runtrack.util.UnitUtils.getDistanceUnit(context, uppercase = true)
         val durationSec = if (item.duration_seconds > 0) item.duration_seconds else item.duration_minutes * 60
         holder.tvDuration.text = formatDuration(durationSec)
-        holder.tvPace.text = formatPace(item.avg_pace_seconds)
+        holder.tvPace.text = com.example.runtrack.util.UnitUtils.formatPaceValue(context, item.avg_pace_seconds)
         holder.tvExtraStats.text = "${item.avg_heart_rate} bpm • ${item.calories_burned} kcal"
 
         if (item.activity_type.lowercase().contains("máy")) {

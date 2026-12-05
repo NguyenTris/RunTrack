@@ -316,6 +316,7 @@ class HomeFragment : Fragment() {
         super.onResume()
         view?.findViewById<BottomNavigationView>(R.id.bottom_navigation)?.selectedItemId = R.id.nav_activity
         loadRecoveryAndProfile()
+        loadHomeStats()
         loadLastRun()
     }
 
@@ -353,10 +354,10 @@ class HomeFragment : Fragment() {
                         tvLastRunTitle?.text = titleText
                         tvLastRunTimeTag?.text = timeTagText
 
-                        tvLastRunDistance?.text = String.format(java.util.Locale.US, "%.2f", lastRun.distance_km)
+                        tvLastRunDistance?.text = com.example.runtrack.util.UnitUtils.formatDistanceValue(ctx, lastRun.distance_km.toDouble(), decimals = 2)
                         val durationSec = if (lastRun.duration_seconds > 0) lastRun.duration_seconds else lastRun.duration_minutes * 60
                         tvLastRunDuration?.text = formatDuration(durationSec)
-                        tvLastRunPace?.text = formatPace(lastRun.avg_pace_seconds)
+                        tvLastRunPace?.text = com.example.runtrack.util.UnitUtils.formatPace(ctx, lastRun.avg_pace_seconds)
                         tvLastRunExtraStats?.text = "${lastRun.avg_heart_rate} bpm • ${lastRun.calories_burned} kcal"
 
                         if (lastRun.activity_type.lowercase().contains("máy")) {
@@ -592,13 +593,19 @@ class HomeFragment : Fragment() {
                 if (response.isSuccessful && response.body() != null) {
                     val stats = response.body()!!
                     activity?.runOnUiThread {
-                        tvCurrentKm?.text = "%.1f".format(stats.total_distance_km)
-                        tvTargetKm?.text = "/ %.1f KM".format(stats.weekly_goal_km)
+                        val currentConverted = com.example.runtrack.util.UnitUtils.convertDistance(ctx, stats.total_distance_km.toDouble())
+                        val targetConverted = com.example.runtrack.util.UnitUtils.convertDistance(ctx, stats.weekly_goal_km.toDouble())
+                        val unitStr = com.example.runtrack.util.UnitUtils.getDistanceUnit(ctx)
+                        val unitUpperStr = com.example.runtrack.util.UnitUtils.getDistanceUnit(ctx, uppercase = true)
+
+                        tvCurrentKm?.text = "%.1f".format(currentConverted)
+                        tvTargetKm?.text = "/ %.1f %s".format(targetConverted, unitUpperStr)
                         progressWeeklyCircle?.progress = stats.completion_percentage
                         tvCirclePercent?.text = "${stats.completion_percentage}%"
                         progressLinearKm?.progress = stats.completion_percentage
-                        val remaining = Math.max(0f, stats.weekly_goal_km - stats.total_distance_km)
-                        tvRemainingKm?.text = "Còn lại: %.1f km".format(remaining)
+                        val remaining = Math.max(0.0, stats.weekly_goal_km.toDouble() - stats.total_distance_km.toDouble())
+                        val remainingConverted = com.example.runtrack.util.UnitUtils.convertDistance(ctx, remaining)
+                        tvRemainingKm?.text = "Còn lại: %.1f %s".format(remainingConverted, unitStr)
 
                         updateWeeklyDaysStatus(v, stats.active_days)
                     }
