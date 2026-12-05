@@ -134,7 +134,9 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
                     true
                 }
                 R.id.nav_tracking -> {
-                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext())
+                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext()) {
+                        bottomNav.selectedItemId = R.id.nav_activity
+                    }
                     true
                 }
                 R.id.nav_leaderboard -> {

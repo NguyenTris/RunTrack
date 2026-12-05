@@ -532,7 +532,9 @@ class HomeFragment : Fragment() {
                     true
                 }
                 R.id.nav_tracking -> {
-                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext())
+                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext()) {
+                        bottomNav.selectedItemId = R.id.nav_activity
+                    }
                     true
                 }
                 else -> false

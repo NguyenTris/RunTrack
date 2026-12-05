@@ -134,7 +134,9 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
                     true
                 }
                 R.id.nav_tracking -> {
-                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(this)
+                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(this) {
+                        bottomNav.selectedItemId = R.id.nav_activity
+                    }
                     true
                 }
                 R.id.nav_leaderboard -> {

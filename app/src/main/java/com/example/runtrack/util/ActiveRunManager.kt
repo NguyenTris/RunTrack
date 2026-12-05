@@ -49,8 +49,9 @@ object ActiveRunManager {
      * Handles clicking on the THEO DÕI (nav_tracking) bottom navigation tab.
      * If an active run exists (running or paused): opens TrackingActivity directly.
      * If no active run exists: displays a dialog informing "Chưa bắt đầu hoạt động chạy nào" with a BẮT ĐẦU button.
+     * When closed/dismissed, calls onDismissToActivityTab to return navigation selection to the Activity tab.
      */
-    fun handleTrackingTabClick(context: Context) {
+    fun handleTrackingTabClick(context: Context, onDismissToActivityTab: (() -> Unit)? = null) {
         if (hasActiveRun()) {
             val intent = Intent(context, TrackingActivity::class.java)
             context.startActivity(intent)
@@ -65,6 +66,10 @@ object ActiveRunManager {
                 }
                 .setNegativeButton("Đóng") { dialog, _ ->
                     dialog.dismiss()
+                    onDismissToActivityTab?.invoke()
+                }
+                .setOnCancelListener {
+                    onDismissToActivityTab?.invoke()
                 }
                 .show()
         }
