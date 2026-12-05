@@ -109,6 +109,22 @@
     <string name="scale_xlarge_title">EXTRA LARGE (130% SCALE)</string>
     <string name="scale_xlarge_sub">Maximized number size, supports runners with lower vision or armbands.</string>
 
+    <!-- Theme & Interface Strings -->
+    <string name="theme_bar_title">INTERFACE</string>
+    <string name="theme_bar_subtitle">Dark/Light mode, auto sunset &amp; battery saver</string>
+    <string name="theme_screen_title">Interface</string>
+    <string name="theme_screen_subtitle">Choose Dark / Light mode, automatic sunset switching and battery saver mode.</string>
+    <string name="theme_section_mode">■ DISPLAY MODE</string>
+    <string name="theme_dark_title">DARK MODE</string>
+    <string name="theme_dark_sub">Default dark background interface, reduces eye strain.</string>
+    <string name="theme_light_title">LIGHT MODE</string>
+    <string name="theme_light_sub">High contrast light background interface, optimized for outdoor daylight.</string>
+    <string name="theme_section_features">■ AUTOMATION &amp; ENERGY SAVER</string>
+    <string name="theme_auto_sunset_title">Auto switch mode at sunset</string>
+    <string name="theme_auto_sunset_sub">Automatically enable Dark mode at sunset and Light mode at sunrise.</string>
+    <string name="theme_battery_saver_title">Battery saver mode</string>
+    <string name="theme_battery_saver_sub">Enables dark UI and reduces GPS update frequency (from 1s to 5s) while running.</string>
+
     <!-- Settings Hub Strings -->
     <string name="settings_hub_title">Settings &amp; Peripherals</string>
     <string name="settings_hub_subtitle">Configure sensors, customize HUD theme, and account settings.</string>
