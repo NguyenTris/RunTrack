@@ -225,7 +225,7 @@
                             android:id="@+id/tvRunPrefTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="TÙY CHỌN CHẠY &amp; GIỌNG NÓI"
+                            android:text="@string/run_pref_bar_title"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -236,7 +236,7 @@
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
                             android:singleLine="true"
-                            android:text="Hướng dẫn giọng nói, auto-pause &amp; đơn vị đo"
+                            android:text="@string/run_pref_bar_subtitle"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
