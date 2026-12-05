@@ -19,7 +19,7 @@ enum class HudMetricType(
 
     companion object {
         fun fromKey(key: String): HudMetricType {
-            return values().find { it.key.equals(key, ignoreCase = true) } ?: DURATION
+            return entries.find { it.key.equals(key, ignoreCase = true) } ?: DURATION
         }
     }
 }

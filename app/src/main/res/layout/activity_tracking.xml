@@ -322,8 +322,9 @@
                 android:orientation="horizontal"
                 android:weightSum="3">
 
-                <!-- Box 1: Duration -->
+                <!-- Box 1 -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_hud_sub_1"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
@@ -341,6 +342,7 @@
                         android:padding="10dp">
 
                         <TextView
+                            android:id="@+id/tv_box1_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:drawableStart="@drawable/ic_clock"
@@ -356,12 +358,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:fontFamily="monospace"
-                            android:text="28:47"
+                            android:text="00:00"
                             android:textColor="@color/text_primary"
                             android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_box1_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
@@ -371,8 +374,9 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Box 2: Pace -->
+                <!-- Box 2 -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_hud_sub_2"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="2dp"
@@ -390,6 +394,7 @@
                         android:padding="10dp">
 
                         <TextView
+                            android:id="@+id/tv_box2_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:drawableStart="@drawable/ic_compass"
@@ -405,12 +410,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:fontFamily="monospace"
-                            android:text="5'18&quot;"
+                            android:text="--'--&quot;"
                             android:textColor="@color/kinetic_orange"
                             android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_box2_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
@@ -420,8 +426,9 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Box 3: Heart Rate -->
+                <!-- Box 3 -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_hud_sub_3"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
@@ -439,6 +446,7 @@
                         android:padding="10dp">
 
                         <TextView
+                            android:id="@+id/tv_box3_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:drawableStart="@drawable/ic_pink_heart"
@@ -454,12 +462,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:fontFamily="monospace"
-                            android:text="156"
+                            android:text="145"
                             android:textColor="@color/text_primary"
                             android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_box3_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
