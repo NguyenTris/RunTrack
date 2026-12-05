@@ -295,7 +295,8 @@ class ProfileActivity : AppCompatActivity() {
                     tvAvgPaceStat?.text = stats.paceDisplay
                     tvAvgCadenceStat?.text = stats.cadenceDisplay
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileActivity", "Lỗi tải thống kê tích lũy: ${e.message}", e)
                 val stats = CumulativeStatsHelper.calculateStats(emptyList())
                 tvTotalDistanceStat?.text = stats.distanceDisplay
                 tvTotalDurationStat?.text = stats.durationDisplay

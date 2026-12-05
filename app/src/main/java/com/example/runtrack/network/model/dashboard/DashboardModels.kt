@@ -26,7 +26,6 @@ data class ActivityItem(
     val avg_heart_rate: Int = 145,
     @SerializedName(value = "avg_cadence", alternate = ["cadence"])
     val avg_cadence: Int? = null,
-    val cadence: Int? = null,
     val start_time: String? = null,
     val created_at: String? = null,
     val run_date: String? = null,

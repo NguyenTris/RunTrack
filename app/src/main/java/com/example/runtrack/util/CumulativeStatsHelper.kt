@@ -39,7 +39,7 @@ object CumulativeStatsHelper {
             if (durSec > 0) {
                 totalDurationSeconds += durSec
             }
-            val cad = item.avg_cadence ?: item.cadence
+            val cad = item.avg_cadence
             if (cad != null && cad > 0) {
                 validCadences.add(cad)
             }
