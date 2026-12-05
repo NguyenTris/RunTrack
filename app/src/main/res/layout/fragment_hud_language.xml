@@ -26,7 +26,7 @@
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="monospace"
-            android:text="&lt; CÀI ĐẶT"
+            android:text="@string/btn_back_settings"
             android:textColor="@color/hud_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -62,7 +62,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-black"
-            android:text="Ngôn ngữ &amp; Cỡ chữ"
+            android:text="@string/lang_screen_title"
             android:textColor="@color/hud_text_primary"
             android:textSize="26sp"
             android:textStyle="bold" />
@@ -72,42 +72,17 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:fontFamily="sans-serif"
-            android:text="Tùy chọn ngôn ngữ hệ thống và độ phóng đại số liệu chạy bộ."
+            android:text="@string/lang_screen_subtitle"
             android:textColor="@color/hud_text_dim"
             android:textSize="13sp" />
-    </LinearLayout>
-
-    <!-- FIXED BOTTOM SAVE BUTTON -->
-    <LinearLayout
-        android:id="@+id/bottomActionBar"
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_alignParentBottom="true"
-        android:background="@color/hud_surface_dark"
-        android:gravity="center"
-        android:paddingHorizontal="@dimen/hud_space_md">
-
-        <TextView
-            android:id="@+id/btnSaveLanguageSettings"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="@drawable/hud_bg_bar_orange"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="monospace"
-            android:gravity="center"
-            android:text="LƯU THIẾT LẬP NGÔN NGỮ"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- SCROLLABLE BODY CONTENT -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bottomActionBar"
         android:layout_below="@id/headerBlock"
+        android:layout_alignParentBottom="true"
         android:fillViewport="true">
 
         <LinearLayout
@@ -124,7 +99,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:letterSpacing="0.08"
-                android:text="■ NGÔN NGỮ HỆ THỐNG (SYSTEM LANGUAGE)"
+                android:text="@string/lang_section_language"
                 android:textColor="@color/hud_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -170,7 +145,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
-                            android:text="TIẾNG VIỆT (VIỆT NAM)"
+                            android:text="@string/lang_vi_title"
                             android:textColor="@color/hud_text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -182,7 +157,7 @@
                             android:background="@drawable/bg_badge_orange"
                             android:fontFamily="monospace"
                             android:paddingHorizontal="6dp"
-                            android:text="MẶC ĐỊNH"
+                            android:text="@string/badge_default"
                             android:textColor="@color/white"
                             android:textSize="9sp"
                             android:textStyle="bold" />
@@ -193,7 +168,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Giao diện, chỉ dẫn âm thanh giọng nói và các chỉ báo telemetry đều bằng Tiếng Việt."
+                        android:text="@string/lang_vi_sub"
                         android:textColor="@color/hud_text_dim"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -204,7 +179,7 @@
                 android:id="@+id/card_lang_en"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="20dp"
                 android:background="@drawable/bg_notif_card"
                 android:clickable="true"
                 android:focusable="true"
@@ -233,7 +208,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="ENGLISH (US / INTERNATIONAL)"
+                        android:text="@string/lang_en_title"
                         android:textColor="@color/hud_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -243,107 +218,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Full English UI localization, voice cue prompts and telemetry reports."
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </RelativeLayout>
-
-            <!-- OPTION 3: JAPANESE -->
-            <RelativeLayout
-                android:id="@+id/card_lang_ja"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="14dp">
-
-                <TextView
-                    android:id="@+id/radio_ja_indicator"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:text="○"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="16sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_toEndOf="@+id/radio_ja_indicator"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="日本語 (JAPANESE)"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif"
-                        android:text="ランニングナビゲーションと音声ガイダンス。"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </RelativeLayout>
-
-            <!-- OPTION 4: FRENCH -->
-            <RelativeLayout
-                android:id="@+id/card_lang_fr"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:background="@drawable/bg_notif_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="14dp">
-
-                <TextView
-                    android:id="@+id/radio_fr_indicator"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:text="○"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="16sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_toEndOf="@+id/radio_fr_indicator"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="FRANÇAIS (FRENCH)"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif"
-                        android:text="Interface utilisateur et alertes vocales en français."
+                        android:text="@string/lang_en_sub"
                         android:textColor="@color/hud_text_dim"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -355,17 +230,67 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:letterSpacing="0.08"
-                android:text="■ CỠ CHỮ SỐ LIỆU CHẠY (TELEMETRY FONT SCALE)"
+                android:text="@string/lang_section_font_scale"
                 android:textColor="@color/hud_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <!-- SCALE OPTION 1: STANDARD (100%) -->
+            <!-- SCALE OPTION 1: SMALL (85%) -->
+            <RelativeLayout
+                android:id="@+id/card_scale_small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_notif_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="14dp">
+
+                <TextView
+                    android:id="@+id/radio_scale_small_indicator"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_alignParentTop="true"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:text="○"
+                    android:textColor="@color/hud_text_dim"
+                    android:textSize="16sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_toEndOf="@+id/radio_scale_small_indicator"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/scale_small_title"
+                        android:textColor="@color/hud_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFamily="monospace"
+                        android:text="@string/scale_small_sub"
+                        android:textColor="@color/hud_text_dim"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </RelativeLayout>
+
+            <!-- SCALE OPTION 2: STANDARD (100%) -->
             <RelativeLayout
                 android:id="@+id/card_scale_std"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
                 android:background="@drawable/bg_notif_card"
                 android:clickable="true"
@@ -395,7 +320,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="TIÊU CHUẨN (100% SCALE)"
+                        android:text="@string/scale_std_title"
                         android:textColor="@color/hud_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -405,13 +330,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="monospace"
-                        android:text="Cỡ chữ cân đối, hiển thị đầy đủ 6 thông số đồng thời trên màn hình chạy."
+                        android:text="@string/scale_std_sub"
                         android:textColor="@color/hud_text_dim"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
 
-            <!-- SCALE OPTION 2: LARGE (115%) -->
+            <!-- SCALE OPTION 3: LARGE (115%) -->
             <RelativeLayout
                 android:id="@+id/card_scale_large"
                 android:layout_width="match_parent"
@@ -445,7 +370,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="LỚN (115% SCALE) — KHUYÊN DÙNG"
+                        android:text="@string/scale_large_title"
                         android:textColor="@color/hud_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -455,13 +380,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="monospace"
-                        android:text="Tăng kích thước Pace và Khoảng cách, dễ liếc nhìn nhanh trong khi đang chạy nước rút."
+                        android:text="@string/scale_large_sub"
                         android:textColor="@color/hud_text_dim"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
 
-            <!-- SCALE OPTION 3: EXTRA LARGE (130%) -->
+            <!-- SCALE OPTION 4: EXTRA LARGE (130%) -->
             <RelativeLayout
                 android:id="@+id/card_scale_xlarge"
                 android:layout_width="match_parent"
@@ -495,7 +420,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="RẤT LỚN (130% SCALE)"
+                        android:text="@string/scale_xlarge_title"
                         android:textColor="@color/hud_text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -505,106 +430,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="monospace"
-                        android:text="Tối đa kích thước chữ số, hỗ trợ người chạy có thị lực kém hoặc đeo túi đeo tay armband."
+                        android:text="@string/scale_xlarge_sub"
                         android:textColor="@color/hud_text_dim"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
-
-            <!-- SECTION 3: FONT STYLING -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:text="■ KIỂU CHỮ CHỈ SỐ KỸ THUẬT"
-                android:textColor="@color/hud_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <!-- TOGGLE 1: TECH MONOSPACE -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Font số Monospace kỹ thuật số"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif"
-                        android:text="Độ rộng ký tự cố định giúp các con số không bị rung giật vị trí khi số đếm tăng liên tục."
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switch_tech_monospace"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:checked="true" />
-            </LinearLayout>
-
-            <!-- TOGGLE 2: BOLD NUMBERS -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_notif_card"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="In đậm cực đại số liệu chạy (Ultra Bold Numbers)"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif"
-                        android:text="Tăng trọng lượng nét chữ lên 900 Black cho số Pace và Distance."
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switch_bold_numbers"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:checked="true" />
-            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>
