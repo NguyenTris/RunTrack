@@ -41,43 +41,31 @@ public class SettingsHubMainFragment extends Fragment {
             barBleDevices.setOnClickListener(v -> navigateTo(new BleDevicesFragment(), "BLE_DEVICES"));
         }
 
-        // Bar 2: HUD Display Configuration (launches HudConfigActivity)
-        View barHudConfig = view.findViewById(R.id.barHudConfig);
-        if (barHudConfig != null) {
-            barHudConfig.setOnClickListener(v -> startActivity(new Intent(requireContext(), HudConfigActivity.class)));
-        }
-
-        // Bar 3: Biometric Profile & Calibration (launches BiometricCalibrationActivity)
-        View barBiometrics = view.findViewById(R.id.barBiometrics);
-        if (barBiometrics != null) {
-            barBiometrics.setOnClickListener(v -> startActivity(new Intent(requireContext(), BiometricCalibrationActivity.class)));
-        }
-
-        // Bar 4: Run Preferences & Audio Cues
+        // Bar 2: Run Preferences & Audio Cues
         View barRunPreferences = view.findViewById(R.id.barRunPreferences);
         if (barRunPreferences != null) {
             barRunPreferences.setOnClickListener(v -> navigateTo(new RunPreferencesFragment(), "RUN_PREFERENCES"));
         }
 
-        // Bar 5: Account Permissions & Security
+        // Bar 3: Account Permissions & Security
         View barPermissions = view.findViewById(R.id.barPermissions);
         if (barPermissions != null) {
             barPermissions.setOnClickListener(v -> navigateTo(new AccountPermissionsFragment(), "PERMISSIONS"));
         }
 
-        // Bar 6: Theme & HUD Palettes
+        // Bar 4: Theme & HUD Palettes
         View barTheme = view.findViewById(R.id.barTheme);
         if (barTheme != null) {
             barTheme.setOnClickListener(v -> navigateTo(new ThemeFragment(), "THEME_SETTINGS"));
         }
 
-        // Bar 7: Language & Font Scale
+        // Bar 5: Language & Font Scale
         View barLanguage = view.findViewById(R.id.barLanguage);
         if (barLanguage != null) {
             barLanguage.setOnClickListener(v -> navigateTo(new LanguageFragment(), "LANGUAGE_SETTINGS"));
         }
 
-        // Bar 8: Help Center & Support FAQ
+        // Bar 6: Help Center & Support FAQ
         View barHelpCenter = view.findViewById(R.id.barHelpCenter);
         if (barHelpCenter != null) {
             barHelpCenter.setOnClickListener(v -> navigateTo(new HelpCenterFragment(), "HELP_CENTER"));
