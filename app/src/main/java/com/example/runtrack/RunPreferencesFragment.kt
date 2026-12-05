@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
@@ -17,8 +16,8 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
 
 /**
- * [SCR-02] Notifications & Measurement Settings Fragment.
- * Replaces old RunPreferencesFragment. All changes auto-save immediately to SharedPreferences.
+ * [SCR-02] Notifications & Run Tracking Settings Fragment.
+ * All changes auto-save immediately to SharedPreferences.
  */
 class RunPreferencesFragment : Fragment() {
 
@@ -38,7 +37,6 @@ class RunPreferencesFragment : Fragment() {
         const val MODE_GPS_HIGH = "HIGH_PRECISION_ART"
 
         const val UNIT_METRIC = "METRIC"
-        const val UNIT_IMPERIAL = "IMPERIAL"
 
         const val INTERVAL_TYPE_05KM = "PRESET_05KM"
         const val INTERVAL_TYPE_1KM = "PRESET_1KM"
@@ -73,19 +71,9 @@ class RunPreferencesFragment : Fragment() {
 
     private lateinit var switchAutoPause: SwitchCompat
 
-    private lateinit var cardUnitMetric: View
-    private lateinit var radioUnitMetric: TextView
-    private lateinit var tvUnitMetricTitle: TextView
-
-    private lateinit var cardUnitImperial: View
-    private lateinit var radioUnitImperial: TextView
-    private lateinit var tvUnitImperialTitle: TextView
-
     private var currentIntervalType = INTERVAL_TYPE_1KM
     private var currentIntervalValue = "1.0"
-
     private var currentGpsMode = MODE_GPS_STANDARD
-    private var currentUnitSystem = UNIT_METRIC
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -130,19 +118,15 @@ class RunPreferencesFragment : Fragment() {
         tvGpsHighTitle = view.findViewById(R.id.tvGpsHighTitle)
 
         switchAutoPause = view.findViewById(R.id.switchAutoPause)
-
-        cardUnitMetric = view.findViewById(R.id.cardUnitMetric)
-        radioUnitMetric = view.findViewById(R.id.radioUnitMetric)
-        tvUnitMetricTitle = view.findViewById(R.id.tvUnitMetricTitle)
-
-        cardUnitImperial = view.findViewById(R.id.cardUnitImperial)
-        radioUnitImperial = view.findViewById(R.id.radioUnitImperial)
-        tvUnitImperialTitle = view.findViewById(R.id.tvUnitImperialTitle)
     }
 
     private fun loadPreferences() {
         val ctx = context ?: return
         val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        // Force unit system to METRIC
+        savePreference(KEY_UNIT_SYSTEM, UNIT_METRIC)
+        syncUnitSettings(UNIT_METRIC)
 
         val audioEnabled = prefs.getBoolean(KEY_AUDIO_CUES_ENABLED, true)
         switchAudioCues.isChecked = audioEnabled
@@ -160,9 +144,7 @@ class RunPreferencesFragment : Fragment() {
         updateGpsModeUI()
 
         switchAutoPause.isChecked = prefs.getBoolean(KEY_AUTO_PAUSE_ENABLED, true)
-
-        currentUnitSystem = prefs.getString(KEY_UNIT_SYSTEM, UNIT_METRIC) ?: UNIT_METRIC
-        updateUnitSystemUI()
+        tvCustomUnitSuffix.text = "km"
     }
 
     private fun setupListeners() {
@@ -231,20 +213,6 @@ class RunPreferencesFragment : Fragment() {
         switchAutoPause.setOnCheckedChangeListener { _, isChecked ->
             savePreference(KEY_AUTO_PAUSE_ENABLED, isChecked)
         }
-
-        cardUnitMetric.setOnClickListener {
-            currentUnitSystem = UNIT_METRIC
-            updateUnitSystemUI()
-            savePreference(KEY_UNIT_SYSTEM, currentUnitSystem)
-            syncUnitSettings(currentUnitSystem)
-        }
-
-        cardUnitImperial.setOnClickListener {
-            currentUnitSystem = UNIT_IMPERIAL
-            updateUnitSystemUI()
-            savePreference(KEY_UNIT_SYSTEM, currentUnitSystem)
-            syncUnitSettings(currentUnitSystem)
-        }
     }
 
     private fun updateAudioCuesVisibility(enabled: Boolean) {
@@ -307,24 +275,6 @@ class RunPreferencesFragment : Fragment() {
         setRowUI(radioGpsSaver, tvGpsSaverTitle, currentGpsMode == MODE_GPS_SAVER)
         setRowUI(radioGpsStandard, tvGpsStandardTitle, currentGpsMode == MODE_GPS_STANDARD)
         setRowUI(radioGpsHigh, tvGpsHighTitle, currentGpsMode == MODE_GPS_HIGH)
-    }
-
-    private fun updateUnitSystemUI() {
-        val activeOrange = ContextCompat.getColor(requireContext(), R.color.text_accent_orange)
-        val secondaryText = ContextCompat.getColor(requireContext(), R.color.text_secondary)
-        val primaryText = ContextCompat.getColor(requireContext(), R.color.text_primary)
-
-        val isMetric = currentUnitSystem == UNIT_METRIC
-
-        radioUnitMetric.text = if (isMetric) "●" else "○"
-        radioUnitMetric.setTextColor(if (isMetric) activeOrange else secondaryText)
-        tvUnitMetricTitle.setTextColor(if (isMetric) activeOrange else primaryText)
-
-        radioUnitImperial.text = if (!isMetric) "●" else "○"
-        radioUnitImperial.setTextColor(if (!isMetric) activeOrange else secondaryText)
-        tvUnitImperialTitle.setTextColor(if (!isMetric) activeOrange else primaryText)
-
-        tvCustomUnitSuffix.text = if (isMetric) "km" else "mi"
     }
 
     private fun savePreference(key: String, value: Any) {
