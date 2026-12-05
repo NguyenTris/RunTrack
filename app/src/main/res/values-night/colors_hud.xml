@@ -28,10 +28,10 @@
     <color name="hud_border_alert">#FC4C02</color>
 
     <!-- Typography Colors -->
-    <color name="hud_text_primary">#F4F4F6</color>
+    <color name="hud_text_primary">#F8FAFC</color>
     <color name="hud_text_secondary">#D1D5DB</color>
-    <color name="hud_text_dim">#9CA3AF</color>
-    <color name="hud_text_sub">#9CA3AF</color>
+    <color name="hud_text_dim">#94A3B8</color>
+    <color name="hud_text_sub">#94A3B8</color>
     <color name="hud_text_cyan">#7DD3FC</color>
     <color name="hud_text_orange">#FDBA74</color>
     <color name="hud_text_green">#4ADE80</color>

@@ -815,25 +815,25 @@ class DashboardActivity : BaseActivity() {
 
             when {
                 hasRun -> {
-                    container?.setBackgroundColor(Color.parseColor("#FF5722")) // Cam
+                    container?.setBackgroundResource(R.drawable.bg_day_completed)
                     tvStatus?.text = ""
                     tvStatus?.visibility = View.GONE
                     ivIcon?.visibility = View.VISIBLE
                     ivIcon?.setColorFilter(Color.WHITE)
                 }
                 isToday -> {
-                    container?.setBackgroundColor(Color.parseColor("#004D61")) // Xanh đậm
+                    container?.setBackgroundResource(R.drawable.bg_day_active)
                     tvStatus?.text = "HÔM NAY"
                     tvStatus?.textSize = 9f
-                    tvStatus?.setTextColor(Color.parseColor("#00E5FF"))
+                    tvStatus?.setTextColor(ContextCompat.getColor(this, R.color.text_accent_cyan))
                     tvStatus?.visibility = View.VISIBLE
                     ivIcon?.visibility = View.GONE
                 }
                 else -> {
-                    container?.setBackgroundColor(Color.parseColor("#1F242D")) // Xám chìm
+                    container?.setBackgroundResource(R.drawable.bg_day_inactive)
                     tvStatus?.text = "—"
                     tvStatus?.textSize = 11f
-                    tvStatus?.setTextColor(Color.parseColor("#5A6678"))
+                    tvStatus?.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
                     tvStatus?.visibility = View.VISIBLE
                     ivIcon?.visibility = View.GONE
                 }
