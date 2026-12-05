@@ -383,6 +383,22 @@ async def get_user_activities(
     return [to_activity_item(act) for act in activities]
 
 
+@app.get("/activities/{activity_id}", response_model=ActivityItem)
+async def get_activity_by_id(
+    activity_id: int,
+    current_user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    activity = (
+        db.query(ActivityDB)
+        .filter(ActivityDB.id == activity_id, ActivityDB.user_id == current_user.id)
+        .first()
+    )
+    if not activity:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy buổi chạy")
+    return to_activity_item(activity)
+
+
 @app.post("/activities", response_model=ActivityItem, status_code=status.HTTP_201_CREATED)
 async def create_activity(
     data: ActivityCreate,
