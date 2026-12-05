@@ -135,11 +135,11 @@
     <string name="settings_hub_title">Bảng Cài Đặt &amp; Ngoại Vi</string>
     <string name="settings_hub_subtitle">Cấu hình thiết bị đo, tùy chỉnh giao diện HUD và tài khoản.</string>
 
-    <!-- Notifications & Measurement Settings Strings -->
-    <string name="run_pref_bar_title">THÔNG BÁO &amp; HỆ ĐO LƯỜNG</string>
-    <string name="run_pref_bar_subtitle">Hướng dẫn giọng nói, GPS, auto-pause &amp; đơn vị đo</string>
-    <string name="run_pref_screen_title">Thông báo &amp; Hệ đo lường</string>
-    <string name="run_pref_screen_subtitle">Tùy chỉnh giọng nói định kỳ, độ chính xác GPS và hệ đơn vị đo đạc.</string>
+    <!-- Notifications & Run Tracking Settings Strings -->
+    <string name="run_pref_bar_title">THÔNG BÁO &amp; THEO DÕI CHẠY</string>
+    <string name="run_pref_bar_subtitle">Hướng dẫn giọng nói, độ chính xác GPS &amp; tự động dừng</string>
+    <string name="run_pref_screen_title">Thông báo &amp; Theo dõi chạy</string>
+    <string name="run_pref_screen_subtitle">Tùy chỉnh giọng nói định kỳ, độ chính xác GPS và cơ chế tự động dừng.</string>
     <string name="run_pref_audio_cues_title">PHÁT GIỌNG NÓI ĐỊNH KỲ</string>
     <string name="run_pref_audio_cues_sub">Thông báo vận tốc (Pace) &amp; nhịp tim qua loa hoặc tai nghe</string>
     <string name="run_pref_audio_interval_label">Khoảng cách phát thông báo:</string>
@@ -158,8 +158,4 @@
     <string name="run_pref_gps_high_sub">Cập nhật 1s/lần. Tối đa độ chính xác GpsArt &amp; nhịp tim.</string>
     <string name="run_pref_auto_pause_title">TỰ ĐỘNG DỪNG (AUTO-PAUSE)</string>
     <string name="run_pref_auto_pause_sub">Tự tạm dừng đếm khi đứng yên hoặc tốc độ &lt; 1.0 km/h</string>
-    <string name="run_pref_units_title">ĐƠN VỊ HỆ ĐO LƯỜNG</string>
-    <string name="run_pref_units_sub">Chọn hệ đơn vị hiển thị khoảng cách, vận tốc &amp; độ cao</string>
-    <string name="run_pref_unit_metric">Metric (km, min/km)</string>
-    <string name="run_pref_unit_imperial">Imperial (miles, min/mi)</string>
 </resources>
