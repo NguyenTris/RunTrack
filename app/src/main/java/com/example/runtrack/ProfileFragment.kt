@@ -235,12 +235,13 @@ class ProfileFragment : Fragment() {
                 if (!isAdded) return@launch
                 if (response.isSuccessful && response.body() != null) {
                     val data = response.body()!!
+                    val formattedMonthlyDist = com.example.runtrack.util.UnitUtils.formatDistance(context, data.total_distance_km)
                     tvMonthlyFrequencySubtitle?.text = String.format(
                         Locale.US,
-                        "Tháng %d/%d • %.1f km • %d buổi chạy",
+                        "Tháng %d/%d • %s • %d buổi chạy",
                         currentMonth,
                         currentYear,
-                        data.total_distance_km,
+                        formattedMonthlyDist,
                         data.total_activities
                     )
 
@@ -283,13 +284,13 @@ class ProfileFragment : Fragment() {
                 if (!isAdded) return@launch
                 if (response.isSuccessful && response.body() != null) {
                     val activities = response.body()!!
-                    val stats = CumulativeStatsHelper.calculateStats(activities)
+                    val stats = CumulativeStatsHelper.calculateStats(context, activities)
                     tvTotalDistanceStat?.text = stats.distanceDisplay
                     tvTotalDurationStat?.text = stats.durationDisplay
                     tvAvgPaceStat?.text = stats.paceDisplay
                     tvTotalCaloriesStat?.text = stats.caloriesDisplay
                 } else {
-                    val stats = CumulativeStatsHelper.calculateStats(emptyList())
+                    val stats = CumulativeStatsHelper.calculateStats(context, emptyList())
                     tvTotalDistanceStat?.text = stats.distanceDisplay
                     tvTotalDurationStat?.text = stats.durationDisplay
                     tvAvgPaceStat?.text = stats.paceDisplay
@@ -297,7 +298,7 @@ class ProfileFragment : Fragment() {
                 }
             } catch (e: Exception) {
                 android.util.Log.e("ProfileFragment", "Lỗi tải thống kê tích lũy: ${e.message}", e)
-                val stats = CumulativeStatsHelper.calculateStats(emptyList())
+                val stats = CumulativeStatsHelper.calculateStats(context, emptyList())
                 tvTotalDistanceStat?.text = stats.distanceDisplay
                 tvTotalDurationStat?.text = stats.durationDisplay
                 tvAvgPaceStat?.text = stats.paceDisplay
@@ -314,7 +315,8 @@ class ProfileFragment : Fragment() {
         runs: Int,
         maxKm: Double
     ) {
-        tvKm?.text = String.format(Locale.US, "%.1f km", km)
+        val ctx = context ?: return
+        tvKm?.text = com.example.runtrack.util.UnitUtils.formatDistance(ctx, km, decimals = 1)
         tvRuns?.text = String.format(Locale.US, "%d buổi", runs)
 
         if (viewBar != null && isAdded) {

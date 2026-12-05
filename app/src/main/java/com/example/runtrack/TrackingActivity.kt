@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.dashboard.ActivityCreateRequest
 import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.example.runtrack.util.UnitUtils
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
@@ -147,6 +148,13 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         startRunTimer()
     }
 
+    override fun onResume() {
+        super.onResume()
+        loadRunPreferences()
+        setupHudSubCards()
+        updateLiveMetricsUi()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         stopLocationUpdates()
@@ -166,7 +174,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         gpsAccuracyMode = prefs.getString("gps_accuracy_mode", "BALANCED_STREET") ?: "BALANCED_STREET"
         isAutoPauseEnabled = prefs.getBoolean("auto_pause_enabled", true)
         unitSystem = prefs.getString("unit_system", "METRIC") ?: "METRIC"
-        isImperial = "IMPERIAL" == unitSystem
+        isImperial = UnitUtils.isImperial(this)
     }
 
     private fun initTextToSpeech() {
@@ -256,8 +264,8 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         tvLabel?.setCompoundDrawablesWithIntrinsicBounds(type.iconResId, 0, 0, 0)
 
         val customUnit = when (type) {
-            com.example.runtrack.util.HudMetricType.PACE -> if (isImperial) "min/mi" else "min/km"
-            com.example.runtrack.util.HudMetricType.SPEED -> if (isImperial) "mph" else "km/h"
+            com.example.runtrack.util.HudMetricType.PACE -> UnitUtils.getPaceUnit(this)
+            com.example.runtrack.util.HudMetricType.SPEED -> UnitUtils.getSpeedUnit(this)
             else -> type.unitLabel
         }
         tvSub?.text = customUnit
@@ -363,7 +371,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val (gpsInterval, gpsMinDistance) = when (gpsAccuracyMode) {
                 "HIGH_PRECISION_ART" -> Pair(1000L, 0.5f)
                 "BATTERY_SAVER" -> Pair(5000L, 5.0f)
-                else -> Pair(2000L, 2.0f) // BALANCED_STREET
+                else -> Pair(2000L, 2.0f)
             }
 
             val isBatterySaverTheme = com.example.runtrack.util.ThemeUtils.isBatterySaverEnabled(this)
@@ -513,10 +521,10 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
     private fun updateLiveMetricsUi() {
         val distanceKm = totalRealDistanceMeters / 1000.0
-        val displayDistance = if (isImperial) distanceKm * 0.621371 else distanceKm
-        val unitLabelStr = if (isImperial) "MI" else "KM"
+        val displayDistance = UnitUtils.convertDistance(this, distanceKm)
+        val unitLabelStr = UnitUtils.getDistanceUnit(this, uppercase = true)
 
-        tvDistanceValue?.text = String.format(Locale.US, "%.2f", displayDistance)
+        tvDistanceValue?.text = UnitUtils.formatDistanceValue(this, distanceKm)
         tvDistanceUnitLabel?.text = "KHOẢNG CÁCH ($unitLabelStr)"
 
         val unitInt = displayDistance.toInt()
@@ -528,9 +536,9 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         checkAndTriggerVoiceCue(displayDistance)
 
         if (configuredMetrics.size >= 3) {
-            updateHudBoxValue(tvBox1Value, configuredMetrics[0], displayDistance, elapsedSeconds)
-            updateHudBoxValue(tvBox2Value, configuredMetrics[1], displayDistance, elapsedSeconds)
-            updateHudBoxValue(tvBox3Value, configuredMetrics[2], displayDistance, elapsedSeconds)
+            updateHudBoxValue(tvBox1Value, configuredMetrics[0], distanceKm, elapsedSeconds)
+            updateHudBoxValue(tvBox2Value, configuredMetrics[1], distanceKm, elapsedSeconds)
+            updateHudBoxValue(tvBox3Value, configuredMetrics[2], distanceKm, elapsedSeconds)
         }
     }
 
@@ -545,7 +553,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val pMins = avgPaceSec / 60
             val pSecs = avgPaceSec % 60
 
-            val unitName = if (isImperial) "dặm" else "ki-lô-mét"
+            val unitName = UnitUtils.getDistanceUnit(this)
             val speechMsg = "Quãng đường ${String.format(Locale.US, "%.1f", announcedDist)} $unitName. Vận tốc trung bình $pMins phút $pSecs giây mỗi $unitName."
 
             try {
@@ -570,7 +578,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private fun updateHudBoxValue(
         tvVal: TextView?,
         type: com.example.runtrack.util.HudMetricType,
-        displayDistance: Double,
+        distanceKm: Double,
         elapsedSec: Int
     ) {
         if (tvVal == null) return
@@ -581,21 +589,18 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 tvVal.text = String.format(Locale.US, "%02d:%02d", mins, secs)
             }
             com.example.runtrack.util.HudMetricType.PACE -> {
-                if (displayDistance > 0.01 && elapsedSec > 0) {
-                    val paceSec = (elapsedSec / displayDistance).roundToInt()
-                    val pMin = paceSec / 60
-                    val pSec = paceSec % 60
-                    tvVal.text = String.format(Locale.US, "%d'%02d\"", pMin, pSec)
+                if (distanceKm > 0.01 && elapsedSec > 0) {
+                    val paceSecPerKm = (elapsedSec / distanceKm).roundToInt()
+                    tvVal.text = UnitUtils.formatPaceValue(this, paceSecPerKm)
                 } else {
                     tvVal.text = "--'--\""
                 }
             }
             com.example.runtrack.util.HudMetricType.SPEED -> {
-                val speed = if (elapsedSec > 0) displayDistance / (elapsedSec / 3600.0) else 0.0
-                tvVal.text = String.format(Locale.US, "%.1f", speed)
+                val speedKmh = if (elapsedSec > 0) distanceKm / (elapsedSec / 3600.0) else 0.0
+                tvVal.text = UnitUtils.formatSpeedValue(this, speedKmh)
             }
             com.example.runtrack.util.HudMetricType.CALORIES -> {
-                val distanceKm = totalRealDistanceMeters / 1000.0
                 val cal = (distanceKm * 65.0).roundToInt()
                 tvVal.text = cal.toString()
             }
