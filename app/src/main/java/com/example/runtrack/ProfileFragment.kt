@@ -18,6 +18,7 @@ import com.example.runtrack.club.MyClubsActivity
 import com.example.runtrack.friends.FriendsActivity
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.ApiConfig
+import com.example.runtrack.util.CumulativeStatsHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,6 +38,12 @@ class ProfileFragment : Fragment() {
     private var tvFriendsCount: TextView? = null
     private var tvClubsCount: TextView? = null
     private var tvMonthlyFrequencySubtitle: TextView? = null
+
+    // Cumulative stats views
+    private var tvTotalDistanceStat: TextView? = null
+    private var tvTotalDurationStat: TextView? = null
+    private var tvAvgPaceStat: TextView? = null
+    private var tvAvgCadenceStat: TextView? = null
 
     // Week bar views
     private var tvW1Km: TextView? = null
@@ -96,6 +103,11 @@ class ProfileFragment : Fragment() {
         tvW4Runs = view.findViewById(R.id.tv_w4_runs)
         viewW4Bar = view.findViewById(R.id.view_w4_bar)
 
+        tvTotalDistanceStat = view.findViewById(R.id.tv_total_distance_stat)
+        tvTotalDurationStat = view.findViewById(R.id.tv_total_duration_stat)
+        tvAvgPaceStat = view.findViewById(R.id.tv_avg_pace_stat)
+        tvAvgCadenceStat = view.findViewById(R.id.tv_avg_cadence_stat)
+
         view.findViewById<View>(R.id.frame_avatar_box)?.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
@@ -140,6 +152,7 @@ class ProfileFragment : Fragment() {
         loadProfileData()
         loadSocialData()
         loadMonthlyFrequencyData()
+        loadCumulativeStatsData()
     }
 
     private fun loadProfileData() {
@@ -256,6 +269,38 @@ class ProfileFragment : Fragment() {
                 }
             } catch (_: Exception) {
                 // Keep default empty chart state
+            }
+        }
+    }
+
+    private fun loadCumulativeStatsData() {
+        val context = context ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(context).getActivities(page = 1, limit = 100)
+                }
+                if (!isAdded) return@launch
+                if (response.isSuccessful && response.body() != null) {
+                    val activities = response.body()!!
+                    val stats = CumulativeStatsHelper.calculateStats(activities)
+                    tvTotalDistanceStat?.text = stats.distanceDisplay
+                    tvTotalDurationStat?.text = stats.durationDisplay
+                    tvAvgPaceStat?.text = stats.paceDisplay
+                    tvAvgCadenceStat?.text = stats.cadenceDisplay
+                } else {
+                    val stats = CumulativeStatsHelper.calculateStats(emptyList())
+                    tvTotalDistanceStat?.text = stats.distanceDisplay
+                    tvTotalDurationStat?.text = stats.durationDisplay
+                    tvAvgPaceStat?.text = stats.paceDisplay
+                    tvAvgCadenceStat?.text = stats.cadenceDisplay
+                }
+            } catch (_: Exception) {
+                val stats = CumulativeStatsHelper.calculateStats(emptyList())
+                tvTotalDistanceStat?.text = stats.distanceDisplay
+                tvTotalDurationStat?.text = stats.durationDisplay
+                tvAvgPaceStat?.text = stats.paceDisplay
+                tvAvgCadenceStat?.text = stats.cadenceDisplay
             }
         }
     }
