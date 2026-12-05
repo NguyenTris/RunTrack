@@ -121,7 +121,7 @@ class HomeFragment : Fragment() {
     private fun setupClickListeners(view: View) {
         val frameStartBtn = view.findViewById<View>(R.id.frame_start_btn)
         frameStartBtn?.setOnClickListener {
-            startActivity(Intent(requireContext(), GpsArtActivity::class.java))
+            com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext())
         }
 
         view.findViewById<View>(R.id.card_profile)?.setOnClickListener {
@@ -532,7 +532,7 @@ class HomeFragment : Fragment() {
                     true
                 }
                 R.id.nav_tracking -> {
-                    startActivity(Intent(requireContext(), GpsArtActivity::class.java))
+                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext())
                     true
                 }
                 else -> false

@@ -133,7 +133,10 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
                     startActivity(Intent(requireContext(), DashboardActivity::class.java))
                     true
                 }
-                R.id.nav_tracking -> true
+                R.id.nav_tracking -> {
+                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext())
+                    true
+                }
                 R.id.nav_leaderboard -> {
                     startActivity(Intent(requireContext(), LeaderboardActivity::class.java))
                     true

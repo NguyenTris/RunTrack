@@ -712,7 +712,7 @@ class DashboardActivity : BaseActivity() {
                     true
                 }
                 R.id.nav_tracking -> {
-                    startActivity(Intent(this, GpsArtActivity::class.java))
+                    com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(this)
                     true
                 }
                 else -> false
