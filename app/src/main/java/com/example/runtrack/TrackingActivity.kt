@@ -306,18 +306,23 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 override fun onProviderDisabled(provider: String) {}
             }
 
+            val isBatterySaver = com.example.runtrack.util.ThemeUtils.isBatterySaverEnabled(this)
+            val gpsInterval = if (isBatterySaver) 5000L else 1000L
+            val gpsMinDistance = if (isBatterySaver) 5f else 1f
+            val netInterval = if (isBatterySaver) 10000L else 2000L
+
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 lm.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
-                    1000L,
-                    1f,
+                    gpsInterval,
+                    gpsMinDistance,
                     locationListener!!
                 )
             }
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 lm.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,
-                    2000L,
+                    netInterval,
                     2f,
                     locationListener!!
                 )
