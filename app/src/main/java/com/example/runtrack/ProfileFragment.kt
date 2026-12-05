@@ -43,7 +43,7 @@ class ProfileFragment : Fragment() {
     private var tvTotalDistanceStat: TextView? = null
     private var tvTotalDurationStat: TextView? = null
     private var tvAvgPaceStat: TextView? = null
-    private var tvAvgCadenceStat: TextView? = null
+    private var tvTotalCaloriesStat: TextView? = null
 
     // Week bar views
     private var tvW1Km: TextView? = null
@@ -106,7 +106,7 @@ class ProfileFragment : Fragment() {
         tvTotalDistanceStat = view.findViewById(R.id.tv_total_distance_stat)
         tvTotalDurationStat = view.findViewById(R.id.tv_total_duration_stat)
         tvAvgPaceStat = view.findViewById(R.id.tv_avg_pace_stat)
-        tvAvgCadenceStat = view.findViewById(R.id.tv_avg_cadence_stat)
+        tvTotalCaloriesStat = view.findViewById(R.id.tv_total_calories_stat)
 
         view.findViewById<View>(R.id.frame_avatar_box)?.setOnClickListener {
             pickImageLauncher.launch("image/*")
@@ -287,13 +287,13 @@ class ProfileFragment : Fragment() {
                     tvTotalDistanceStat?.text = stats.distanceDisplay
                     tvTotalDurationStat?.text = stats.durationDisplay
                     tvAvgPaceStat?.text = stats.paceDisplay
-                    tvAvgCadenceStat?.text = stats.cadenceDisplay
+                    tvTotalCaloriesStat?.text = stats.caloriesDisplay
                 } else {
                     val stats = CumulativeStatsHelper.calculateStats(emptyList())
                     tvTotalDistanceStat?.text = stats.distanceDisplay
                     tvTotalDurationStat?.text = stats.durationDisplay
                     tvAvgPaceStat?.text = stats.paceDisplay
-                    tvAvgCadenceStat?.text = stats.cadenceDisplay
+                    tvTotalCaloriesStat?.text = stats.caloriesDisplay
                 }
             } catch (e: Exception) {
                 android.util.Log.e("ProfileFragment", "Lỗi tải thống kê tích lũy: ${e.message}", e)
@@ -301,7 +301,7 @@ class ProfileFragment : Fragment() {
                 tvTotalDistanceStat?.text = stats.distanceDisplay
                 tvTotalDurationStat?.text = stats.durationDisplay
                 tvAvgPaceStat?.text = stats.paceDisplay
-                tvAvgCadenceStat?.text = stats.cadenceDisplay
+                tvTotalCaloriesStat?.text = stats.caloriesDisplay
             }
         }
     }

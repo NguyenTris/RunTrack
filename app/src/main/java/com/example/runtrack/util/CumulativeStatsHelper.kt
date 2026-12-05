@@ -7,7 +7,7 @@ data class CumulativeStatsResult(
     val distanceDisplay: String,
     val durationDisplay: String,
     val paceDisplay: String,
-    val cadenceDisplay: String
+    val caloriesDisplay: String
 )
 
 object CumulativeStatsHelper {
@@ -18,13 +18,13 @@ object CumulativeStatsHelper {
                 distanceDisplay = "0.0",
                 durationDisplay = "00:00",
                 paceDisplay = "0'00\"",
-                cadenceDisplay = "--"
+                caloriesDisplay = "0"
             )
         }
 
         var totalDistanceKm = 0.0
         var totalDurationSeconds = 0L
-        val validCadences = mutableListOf<Int>()
+        var totalCaloriesBurned = 0L
 
         for (item in activities) {
             val dist = item.distance_km.toDouble()
@@ -39,9 +39,8 @@ object CumulativeStatsHelper {
             if (durSec > 0) {
                 totalDurationSeconds += durSec
             }
-            val cad = item.avg_cadence
-            if (cad != null && cad > 0) {
-                validCadences.add(cad)
+            if (item.calories_burned > 0) {
+                totalCaloriesBurned += item.calories_burned.toLong()
             }
         }
 
@@ -60,18 +59,13 @@ object CumulativeStatsHelper {
             "0'00\""
         }
 
-        val cadenceFormatted = if (validCadences.isNotEmpty()) {
-            val avgCadence = validCadences.average().toInt()
-            avgCadence.toString()
-        } else {
-            "--"
-        }
+        val caloriesFormatted = String.format(Locale.US, "%,d", totalCaloriesBurned)
 
         return CumulativeStatsResult(
             distanceDisplay = distanceFormatted,
             durationDisplay = durationFormatted,
             paceDisplay = paceFormatted,
-            cadenceDisplay = cadenceFormatted
+            caloriesDisplay = caloriesFormatted
         )
     }
 }

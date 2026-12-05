@@ -13,7 +13,7 @@ class CumulativeStatsTest {
         assertEquals("0.0", result.distanceDisplay)
         assertEquals("00:00", result.durationDisplay)
         assertEquals("0'00\"", result.paceDisplay)
-        assertEquals("--", result.cadenceDisplay)
+        assertEquals("0", result.caloriesDisplay)
     }
 
     @Test
@@ -23,13 +23,13 @@ class CumulativeStatsTest {
                 id = "1",
                 distance_km = 5.0f,
                 duration_seconds = 1500,
-                avg_cadence = 170
+                calories_burned = 350
             ),
             ActivityItem(
                 id = "2",
                 distance_km = 10.0f,
                 duration_seconds = 3300,
-                avg_cadence = 180
+                calories_burned = 720
             )
         )
 
@@ -37,6 +37,6 @@ class CumulativeStatsTest {
         assertEquals("15.0", result.distanceDisplay)
         assertEquals("01:20", result.durationDisplay)
         assertEquals("5'20\"", result.paceDisplay)
-        assertEquals("175", result.cadenceDisplay)
+        assertEquals("1,070", result.caloriesDisplay)
     }
 }
