@@ -142,8 +142,21 @@ class ProgressActivity : AppCompatActivity() {
             RecentActivity("4", "T2", "19/10", "Tempo - Cầu Giấy", "1:01:20 · 5'17\"/KM", "11.6")
         )
 
-        recentActivitiesAdapter = RecentActivitiesAdapter(sampleActivities) { _ ->
-            val intent = Intent(this, RunSummaryActivity::class.java)
+        recentActivitiesAdapter = RecentActivitiesAdapter(sampleActivities) { act ->
+            val dist = act.distanceKm.toFloatOrNull() ?: 5.42f
+            val sampleItem = com.example.runtrack.network.model.dashboard.ActivityItem(
+                id = act.id,
+                title = act.title,
+                activity_type = "Ngoài trời",
+                distance_km = dist,
+                duration_seconds = (dist * 318).toInt(),
+                avg_pace_seconds = 318,
+                calories_burned = (dist * 65).toInt(),
+                avg_heart_rate = 152
+            )
+            val intent = Intent(this, RunSummaryActivity::class.java).apply {
+                putExtra(RunSummaryActivity.EXTRA_ACTIVITY_JSON, com.google.gson.Gson().toJson(sampleItem))
+            }
             startActivity(intent)
         }
         rvRecentActivities.adapter = recentActivitiesAdapter
