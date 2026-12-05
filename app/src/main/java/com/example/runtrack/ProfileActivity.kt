@@ -131,13 +131,13 @@ class ProfileActivity : AppCompatActivity() {
 
         // Quick route actions
         findViewById<View>(R.id.btn_quick_analytics)?.setOnClickListener {
-            startActivity(Intent(this, ProgressActivity::class.java))
+            startActivity(Intent(this, TelemetryAnalyticsActivity::class.java))
         }
         findViewById<View>(R.id.btn_quick_bio)?.setOnClickListener {
-            startActivity(Intent(this, HudSettingsActivity::class.java))
+            startActivity(Intent(this, BiometricCalibrationActivity::class.java))
         }
         findViewById<View>(R.id.btn_quick_hud)?.setOnClickListener {
-            startActivity(Intent(this, HudSettingsActivity::class.java))
+            startActivity(Intent(this, HudConfigActivity::class.java))
         }
 
         findViewById<TextView>(R.id.tv_btn_home)?.setOnClickListener {
