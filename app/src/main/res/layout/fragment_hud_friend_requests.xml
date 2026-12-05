@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- [SCR-PRIV-02] NHẬN LỜI MỜI KẾT BẠN (FRIEND REQUESTS SETTINGS) -->
-<!-- Aerospace Kinetic HUD Architecture -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hud_canvas">
+    android:background="@color/bg_screen">
 
-    <!-- PRE-HEADER TELEMETRY STRIP (Fixed Top) -->
+    <!-- PRE-HEADER STRIP -->
     <LinearLayout
         android:id="@+id/telemetryStrip"
         android:layout_width="match_parent"
         android:layout_height="@dimen/hud_telemetry_strip_height"
         android:layout_alignParentTop="true"
-        android:background="@color/hud_surface_dark"
+        android:background="@color/bg_screen"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/hud_space_md"
@@ -26,8 +25,8 @@
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="monospace"
-            android:text="&lt; BẢO MẬT"
-            android:textColor="@color/hud_primary"
+            android:text="@string/btn_back_settings"
+            android:textColor="@color/text_accent_orange"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -42,7 +41,7 @@
             android:fontFamily="monospace"
             android:letterSpacing="0.1"
             android:text="RT / PRIV-02"
-            android:textColor="@color/hud_text_dim"
+            android:textColor="@color/text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -53,7 +52,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/telemetryStrip"
-        android:background="@color/hud_surface"
+        android:background="@color/bg_card"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/hud_space_md"
         android:paddingVertical="12dp">
@@ -63,8 +62,8 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-black"
             android:text="Nhận lời mời kết bạn"
-            android:textColor="@color/hud_text_primary"
-            android:textSize="26sp"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
@@ -72,10 +71,17 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:fontFamily="sans-serif"
-            android:text="Kiểm soát ai có thể tìm thấy bạn và gửi lời mời kết nối trên RunTrack."
-            android:textColor="@color/hud_text_dim"
+            android:text="Cấu hình chế độ xử lý lời mời kết bạn (Chờ duyệt hoặc Tự động chấp nhận)."
+            android:textColor="@color/text_secondary"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <View
+        android:id="@+id/headerDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_below="@id/headerBlock"
+        android:background="@color/stroke_subtle" />
 
     <!-- FIXED BOTTOM SAVE BUTTON -->
     <LinearLayout
@@ -83,7 +89,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/hud_surface_dark"
+        android:background="@color/bg_card"
         android:gravity="center"
         android:paddingHorizontal="@dimen/hud_space_md">
 
@@ -107,7 +113,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomActionBar"
-        android:layout_below="@id/headerBlock"
+        android:layout_below="@id/headerDivider"
         android:fillViewport="true">
 
         <LinearLayout
@@ -118,31 +124,31 @@
             android:paddingTop="16dp"
             android:paddingBottom="24dp">
 
-            <!-- SECTION 1: WHO CAN SEND REQUESTS -->
+            <!-- SECTION 1: APPROVAL MODE -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:letterSpacing="0.08"
-                android:text="■ AI CÓ THỂ GỬI LỜI MỜI KẾT BẠN"
-                android:textColor="@color/hud_primary"
+                android:text="■ CHẾ ĐỘ TIẾP NHẬN LỜI MỜI"
+                android:textColor="@color/text_accent_orange"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <!-- OPTION 1: EVERYONE -->
+            <!-- OPTION 1: MANUAL APPROVAL (CHỜ DUYỆT) -->
             <RelativeLayout
-                android:id="@+id/card_req_everyone"
+                android:id="@+id/card_req_manual"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="14dp">
 
                 <TextView
-                    android:id="@+id/radio_everyone_indicator"
+                    android:id="@+id/radio_manual_indicator"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_alignParentStart="true"
@@ -157,15 +163,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:layout_toEndOf="@+id/radio_everyone_indicator"
+                    android:layout_toEndOf="@+id/radio_manual_indicator"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="MỌI NGƯỜI (CÔNG KHAI)"
-                        android:textColor="@color/hud_text_primary"
+                        android:text="CHỜ DUYỆT (XÁC NHẬN THỦ CÔNG)"
+                        android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -174,75 +180,25 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Bất kỳ vận động viên nào trên RunTrack đều có thể gửi lời mời kết bạn cho bạn."
-                        android:textColor="@color/hud_text_dim"
+                        android:text="Mọi lời mời kết bạn gửi đến sẽ được đưa vào danh sách chờ bạn chủ động duyệt."
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
 
-            <!-- OPTION 2: FRIENDS OF FRIENDS -->
+            <!-- OPTION 2: AUTO ACCEPT (TỰ ĐỘNG CHẤP NHẬN) -->
             <RelativeLayout
-                android:id="@+id/card_req_fof"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="14dp">
-
-                <TextView
-                    android:id="@+id/radio_fof_indicator"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:text="○"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="16sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_toEndOf="@+id/radio_fof_indicator"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="BẠN CỦA BẠN BÈ"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif"
-                        android:text="Chỉ những người có ít nhất 1 bạn chung mới có thể gửi yêu cầu kết nối."
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </RelativeLayout>
-
-            <!-- OPTION 3: NO ONE -->
-            <RelativeLayout
-                android:id="@+id/card_req_no_one"
+                android:id="@+id/card_req_auto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="20dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="14dp">
 
                 <TextView
-                    android:id="@+id/radio_no_one_indicator"
+                    android:id="@+id/radio_auto_indicator"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_alignParentStart="true"
@@ -250,22 +206,22 @@
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="○"
-                    android:textColor="@color/hud_text_dim"
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
-                    android:layout_toEndOf="@+id/radio_no_one_indicator"
+                    android:layout_toEndOf="@+id/radio_auto_indicator"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="KHÔNG AI CẢ (ĐÓNG KẾT NỐI)"
-                        android:textColor="@color/hud_text_primary"
+                        android:text="TỰ ĐỘNG CHẤP NHẬN"
+                        android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -274,8 +230,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Tạm thời không nhận yêu cầu kết bạn mới từ bất kỳ ai."
-                        android:textColor="@color/hud_text_dim"
+                        android:text="Tự động đồng ý tất cả yêu cầu kết bạn mới mà không cần xác nhận thủ công."
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
@@ -287,7 +243,7 @@
                 android:fontFamily="monospace"
                 android:letterSpacing="0.08"
                 android:text="■ TÌM KIẾM &amp; ĐỀ XUẤT CÂU LẠC BỘ"
-                android:textColor="@color/hud_primary"
+                android:textColor="@color/text_accent_orange"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -297,7 +253,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:orientation="horizontal"
                 android:padding="14dp">
 
@@ -312,7 +268,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:text="Tìm kiếm bằng SĐT hoặc Email"
-                        android:textColor="@color/hud_text_primary"
+                        android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -322,7 +278,7 @@
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
                         android:text="Cho phép bạn bè trong danh bạ tìm thấy hồ sơ của bạn."
-                        android:textColor="@color/hud_text_dim"
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -338,8 +294,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:orientation="horizontal"
                 android:padding="14dp">
 
@@ -354,7 +309,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:text="Gợi ý kết bạn với thành viên cùng CLB"
-                        android:textColor="@color/hud_text_primary"
+                        android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -364,7 +319,7 @@
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
                         android:text="Hiển thị bạn trong danh sách gợi ý cho các runner cùng Câu lạc bộ."
-                        android:textColor="@color/hud_text_dim"
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -374,47 +329,6 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
                     android:checked="true" />
-            </LinearLayout>
-
-            <!-- TOGGLE 3: AUTO ACCEPT CLUB MEMBERS -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_notif_card"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="Tự động đồng ý lời mời từ thành viên CLB"
-                        android:textColor="@color/hud_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:fontFamily="sans-serif"
-                        android:text="Tự động kết bạn khi đồng đội trong CLB Sunrise Runners gửi yêu cầu."
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switch_auto_accept_club"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:checked="false" />
             </LinearLayout>
 
         </LinearLayout>
