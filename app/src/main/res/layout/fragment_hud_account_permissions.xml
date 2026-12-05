@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- [SCR-08] TÀI KHOẢN & QUYỀN HỆ THỐNG (SECURITY & PERMISSIONS) -->
-<!-- Architecture: RelativeLayout (Root) + ScrollView > LinearLayout (Body) + RelativeLayout (Rows) -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hud_canvas">
+    android:background="@color/bg_screen">
 
     <!-- PRE-HEADER STRIP -->
     <LinearLayout
@@ -19,458 +19,600 @@
         android:paddingEnd="@dimen/hud_space_md">
 
         <TextView
-            android:layout_width="0dp"
+            android:id="@+id/btnBack"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
             android:fontFamily="monospace"
-            android:text="SYSTEM // PERMISSIONS &amp; AUTH"
-            android:textColor="@color/hud_text_dim"
-            android:textSize="@dimen/hud_text_telemetry_strip" />
+            android:text="@string/btn_back_settings"
+            android:textColor="@color/text_accent_orange"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:text="SECURITY LEVEL A"
-            android:textColor="@color/hud_signal"
-            android:textSize="@dimen/hud_text_telemetry_strip" />
+            android:letterSpacing="0.1"
+            android:text="RT / PERM-01"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- TOP APP BAR -->
-    <RelativeLayout
-        android:id="@+id/topAppBar"
+    <LinearLayout
+        android:id="@+id/headerBlock"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_top_bar_height"
+        android:layout_height="wrap_content"
         android:layout_below="@id/telemetryStrip"
-        android:background="@color/hud_surface"
-        android:paddingStart="@dimen/hud_space_md"
-        android:paddingEnd="@dimen/hud_space_md">
-
-        <TextView
-            android:id="@+id/btnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_alignParentStart="true"
-            android:fontFamily="monospace"
-            android:gravity="center_vertical"
-            android:text="&lt; HUB"
-            android:textColor="@color/hud_primary"
-            android:textSize="@dimen/hud_text_body"
-            android:textStyle="bold" />
+        android:background="@color/bg_card"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/hud_space_md"
+        android:paddingVertical="12dp">
 
         <TextView
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_centerInParent="true"
-            android:fontFamily="monospace"
-            android:gravity="center_vertical"
-            android:letterSpacing="0.1"
-            android:text="TÀI KHOẢN &amp; QUYỀN HỆ THỐNG"
-            android:textAllCaps="true"
-            android:textColor="@color/hud_text_primary"
-            android:textSize="@dimen/hud_text_title"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-black"
+            android:text="Quyền hệ thống &amp; Bảo mật"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:background="@drawable/hud_badge_cyan"
-            android:fontFamily="monospace"
-            android:paddingStart="@dimen/hud_space_xs"
-            android:paddingTop="@dimen/hud_space_2xs"
-            android:paddingEnd="@dimen/hud_space_xs"
-            android:paddingBottom="@dimen/hud_space_2xs"
-            android:text="SECURITY"
-            android:textColor="@color/hud_primary"
-            android:textSize="@dimen/hud_text_badge" />
-    </RelativeLayout>
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif"
+            android:text="Quản lý quyền GPS ngầm, dịch vụ nền, đổi mật khẩu và bảo mật tài khoản."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
 
-    <!-- FIXED BOTTOM REVOKE JWT BUTTON -->
-    <Button
-        android:id="@+id/btnRevokeJwt"
-        style="@style/HudButton.Outline"
+    <View
+        android:id="@+id/headerDivider"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/hud_btn_primary_height"
-        android:layout_alignParentBottom="true"
-        android:layout_margin="@dimen/hud_space_md"
-        android:text="HỦY PHIÊN ĐĂNG NHẬP (REVOKE JWT)"
-        android:textColor="@color/hud_alert" />
+        android:layout_height="1dp"
+        android:layout_below="@id/headerBlock"
+        android:background="@color/stroke_subtle" />
 
     <!-- SCROLLABLE BODY -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/btnRevokeJwt"
-        android:layout_below="@id/topAppBar"
+        android:layout_below="@id/headerDivider"
         android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/hud_space_md">
+            android:paddingHorizontal="@dimen/hud_space_md"
+            android:paddingTop="16dp"
+            android:paddingBottom="24dp">
 
             <!-- SECTION 1: ANDROID PERMISSIONS -->
             <TextView
-                style="@style/HudText.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ QUYỀN HỆ THỐNG ANDROID" />
+                android:fontFamily="monospace"
+                android:letterSpacing="0.08"
+                android:text="■ QUYỀN HỆ THỐNG VÀ DỊCH VỤ NỀN"
+                android:textColor="@color/text_accent_orange"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-            <!-- Permission 1: Background Location -->
-            <RelativeLayout
+            <!-- CARD 1: GPS CHẠY NGẦM -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardGpsBg"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/tagBgLoc"
-                    android:orientation="vertical">
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tagBgLoc"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="GPS chạy ngầm"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Yêu cầu quyền vị trí nền 'Cho phép mọi lúc' để ghi lại hành trình"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
 
                     <TextView
-                        style="@style/HudText.BarTitle"
+                        android:id="@+id/tagBgLoc"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="GPS CHẠY NGẦM (BACKGROUND)" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_badge_orange"
                         android:fontFamily="monospace"
-                        android:text="Yêu cầu: 'Allow all the time' để vẽ Polyline"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:text="ĐÃ CẤP"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/tagBgLoc"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:background="@drawable/hud_badge_green"
-                    android:fontFamily="monospace"
-                    android:paddingStart="@dimen/hud_space_xs"
-                    android:paddingTop="@dimen/hud_space_2xs"
-                    android:paddingEnd="@dimen/hud_space_xs"
-                    android:paddingBottom="@dimen/hud_space_2xs"
-                    android:text="GRANTED"
-                    android:textColor="@color/hud_signal"
-                    android:textSize="@dimen/hud_text_badge" />
-            </RelativeLayout>
-
-            <!-- Permission 2: Foreground Service -->
-            <RelativeLayout
+            <!-- CARD 2: CHẠY DƯỚI NỀN -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBatteryOpt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
+                android:layout_marginBottom="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/tagFgService"
-                    android:orientation="vertical">
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tagBatteryOpt"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Chạy dưới nền"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Tùy chỉnh tối ưu pin để tránh ứng dụng bị ngắt khi tắt màn hình"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
 
                     <TextView
-                        style="@style/HudText.BarTitle"
+                        android:id="@+id/tagBatteryOpt"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="FOREGROUND SERVICE" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_badge_orange"
                         android:fontFamily="monospace"
-                        android:text="Chống hệ điều hành tự động tắt khi tắt màn hình"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:text="CHẠY LIÊN TỤC"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                <TextView
-                    android:id="@+id/tagFgService"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:background="@drawable/hud_badge_green"
-                    android:fontFamily="monospace"
-                    android:paddingStart="@dimen/hud_space_xs"
-                    android:paddingTop="@dimen/hud_space_2xs"
-                    android:paddingEnd="@dimen/hud_space_xs"
-                    android:paddingBottom="@dimen/hud_space_2xs"
-                    android:text="ACTIVE"
-                    android:textColor="@color/hud_signal"
-                    android:textSize="@dimen/hud_text_badge" />
-            </RelativeLayout>
-
-            <!-- Permission 3: Bluetooth BLE -->
-            <RelativeLayout
+            <!-- CARD 3: BLUETOOTH -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBluetooth"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_lg"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
+                android:layout_marginBottom="20dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/tagBlePerm"
-                    android:orientation="vertical">
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tagBluetooth"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Bluetooth"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Truy cập Bluetooth để quét và kết nối cảm biến nhịp tim BLE"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
 
                     <TextView
-                        style="@style/HudText.BarTitle"
+                        android:id="@+id/tagBluetooth"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="BLUETOOTH SCAN &amp; CONNECT" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:background="@drawable/bg_badge_orange"
                         android:fontFamily="monospace"
-                        android:text="Truy cập Bluetooth GATT để đọc nhịp tim"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tagBlePerm"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:background="@drawable/hud_badge_green"
-                    android:fontFamily="monospace"
-                    android:paddingStart="@dimen/hud_space_xs"
-                    android:paddingTop="@dimen/hud_space_2xs"
-                    android:paddingEnd="@dimen/hud_space_xs"
-                    android:paddingBottom="@dimen/hud_space_2xs"
-                    android:text="GRANTED"
-                    android:textColor="@color/hud_signal"
-                    android:textSize="@dimen/hud_text_badge" />
-            </RelativeLayout>
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:text="ĐÃ BẬT"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- SECTION 2: ACCOUNT SECURITY -->
             <TextView
-                style="@style/HudText.SectionHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:text="■ BẢO MẬT TÀI KHOẢN &amp; PHIÊN LÀM VIỆC" />
+                android:fontFamily="monospace"
+                android:letterSpacing="0.08"
+                android:text="■ BẢO MẬT TÀI KHOẢN VÀ QUYỀN RIÊNG TƯ"
+                android:textColor="@color/text_accent_orange"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-            <!-- Change Password Action -->
-            <RelativeLayout
+            <!-- CARD 4: ĐỔI MẬT KHẨU -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnChangePassword"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvPwdTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="ĐỔI MẬT KHẨU TÀI KHOẢN" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[ĐỔI &gt;]"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvActionPwd"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvPwdTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="Mật khẩu cập nhật lần cuối: 30 ngày trước"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Đổi mật khẩu"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-            <!-- Logged-in Devices Action -->
-            <RelativeLayout
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Cập nhật mật khẩu tài khoản bảo mật của bạn"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvActionPwd"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:fontFamily="monospace"
+                        android:text="[ĐỔI &gt;]"
+                        android:textColor="@color/text_accent_orange"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 5: THIẾT BỊ ĐÃ ĐĂNG NHẬP -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnActiveDevices"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
+                android:layout_marginBottom="8dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvDevicesTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="THIẾT BỊ ĐÃ ĐĂNG NHẬP" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[QUẢN LÝ &gt;]"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvActionDevices"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvDevicesTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="3 thiết bị đang hoạt động đồng thời"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Thiết bị đã đăng nhập"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-            <!-- Activity Privacy Action -->
-            <RelativeLayout
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Xem và quản lý các phiên đăng nhập tài khoản đang hoạt động"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvActionDevices"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:fontFamily="monospace"
+                        android:text="[QUẢN LÝ &gt;]"
+                        android:textColor="@color/text_accent_orange"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 6: CHO PHÉP XEM HỒ SƠ -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnActivityPrivacy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
+                android:layout_marginBottom="8dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvPrivacyTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="AI XEM ĐƯỢC HOẠT ĐỘNG" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[THIẾT LẬP &gt;]"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvActionPrivacy"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvPrivacyTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="Quyền riêng tư buổi chạy &amp; bản đồ GPS"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Cho phép xem hồ sơ"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-            <!-- Friend Requests Action -->
-            <RelativeLayout
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Bật/tắt và chọn đối tượng được phép xem hồ sơ cá nhân"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvActionPrivacy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:fontFamily="monospace"
+                        android:text="[THIẾT LẬP &gt;]"
+                        android:textColor="@color/text_accent_orange"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 7: NHẬN LỜI MỜI KẾT BẠN -->
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnFriendRequests"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_sm"
-                android:background="@drawable/hud_card_container"
+                android:layout_marginBottom="8dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="@dimen/hud_space_md">
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvFriendReqTitle"
-                    style="@style/HudText.BarTitle"
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="NHẬN LỜI MỜI KẾT BẠN" />
+                    android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:fontFamily="monospace"
-                    android:text="[CẤU HÌNH &gt;]"
-                    android:textColor="@color/hud_primary"
-                    android:textSize="@dimen/hud_text_caption"
-                    android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/tvActionFriendReq"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_below="@id/tvFriendReqTitle"
-                    android:layout_marginTop="@dimen/hud_space_xs"
-                    android:fontFamily="monospace"
-                    android:text="Đối tượng gửi yêu cầu &amp; đề xuất CLB"
-                    android:textColor="@color/hud_text_dim"
-                    android:textSize="@dimen/hud_text_caption" />
-            </RelativeLayout>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Nhận lời mời kết bạn"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-            <!-- 2FA Authenticator Switch -->
-            <RelativeLayout
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Tùy chọn chế độ Chờ duyệt hoặc Tự động chấp nhận lời mời"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvActionFriendReq"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:fontFamily="monospace"
+                        android:text="[CẤU HÌNH &gt;]"
+                        android:textColor="@color/text_accent_orange"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- CARD 8: XÁC THỰC 2 LỚP -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card2Fa"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/hud_space_md"
-                android:background="@drawable/hud_card_container"
-                android:padding="@dimen/hud_space_md">
+                android:layout_marginBottom="8dp"
+                app:cardBackgroundColor="@color/bg_card"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/stroke_subtle"
+                app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
+                <RelativeLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_toStartOf="@+id/switch2Fa"
-                    android:orientation="vertical">
+                    android:padding="14dp">
 
-                    <TextView
-                        style="@style/HudText.BarTitle"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@+id/switch2Fa"
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Xác thực 2 lớp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="sans-serif"
+                            android:text="Bật mã xác thực 2 lớp tăng cường bảo vệ cho tài khoản của bạn"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switch2Fa"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="XÁC THỰC 2 LỚP (2FA TOTP)" />
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:checked="true" />
+                </RelativeLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/hud_space_2xs"
-                        android:fontFamily="monospace"
-                        android:text="Bảo vệ tài khoản với Google Authenticator"
-                        android:textColor="@color/hud_text_dim"
-                        android:textSize="@dimen/hud_text_caption" />
-                </LinearLayout>
-
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/switch2Fa"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="true" />
-            </RelativeLayout>
         </LinearLayout>
     </ScrollView>
+
 </RelativeLayout>
