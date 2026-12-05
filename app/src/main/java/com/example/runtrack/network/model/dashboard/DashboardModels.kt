@@ -1,5 +1,7 @@
 package com.example.runtrack.network.model.dashboard
 
+import com.google.gson.annotations.SerializedName
+
 data class HomeStatsResponse(
     val total_distance_km: Float,
     val weekly_goal_km: Float,
@@ -22,6 +24,8 @@ data class ActivityItem(
     val avg_pace_seconds: Int = 0,
     val calories_burned: Int = 0,
     val avg_heart_rate: Int = 145,
+    @SerializedName(value = "avg_cadence", alternate = ["cadence"])
+    val avg_cadence: Int? = null,
     val start_time: String? = null,
     val created_at: String? = null,
     val run_date: String? = null,

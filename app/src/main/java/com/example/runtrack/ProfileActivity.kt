@@ -19,6 +19,7 @@ import com.example.runtrack.club.MyClubsActivity
 import com.example.runtrack.friends.FriendsActivity
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.ApiConfig
+import com.example.runtrack.util.CumulativeStatsHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,6 +39,12 @@ class ProfileActivity : AppCompatActivity() {
     private var tvFriendsCount: TextView? = null
     private var tvClubsCount: TextView? = null
     private var tvMonthlyFrequencySubtitle: TextView? = null
+
+    // Cumulative stats views
+    private var tvTotalDistanceStat: TextView? = null
+    private var tvTotalDurationStat: TextView? = null
+    private var tvAvgPaceStat: TextView? = null
+    private var tvTotalCaloriesStat: TextView? = null
 
     // Week bar views
     private var tvW1Km: TextView? = null
@@ -100,6 +107,11 @@ class ProfileActivity : AppCompatActivity() {
         tvW4Runs = findViewById(R.id.tv_w4_runs)
         viewW4Bar = findViewById(R.id.view_w4_bar)
 
+        tvTotalDistanceStat = findViewById(R.id.tv_total_distance_stat)
+        tvTotalDurationStat = findViewById(R.id.tv_total_duration_stat)
+        tvAvgPaceStat = findViewById(R.id.tv_avg_pace_stat)
+        tvTotalCaloriesStat = findViewById(R.id.tv_total_calories_stat)
+
         findViewById<View>(R.id.frame_avatar_box)?.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
@@ -144,6 +156,7 @@ class ProfileActivity : AppCompatActivity() {
         loadProfileData()
         loadSocialData()
         loadMonthlyFrequencyData()
+        loadCumulativeStatsData()
     }
 
     private fun loadProfileData() {
@@ -257,6 +270,38 @@ class ProfileActivity : AppCompatActivity() {
                 }
             } catch (_: Exception) {
                 // Keep default empty chart state
+            }
+        }
+    }
+
+    private fun loadCumulativeStatsData() {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    ApiClient.getAuthenticatedService(this@ProfileActivity).getActivities(page = 1, limit = 100)
+                }
+                if (isFinishing) return@launch
+                if (response.isSuccessful && response.body() != null) {
+                    val activities = response.body()!!
+                    val stats = CumulativeStatsHelper.calculateStats(activities)
+                    tvTotalDistanceStat?.text = stats.distanceDisplay
+                    tvTotalDurationStat?.text = stats.durationDisplay
+                    tvAvgPaceStat?.text = stats.paceDisplay
+                    tvTotalCaloriesStat?.text = stats.caloriesDisplay
+                } else {
+                    val stats = CumulativeStatsHelper.calculateStats(emptyList())
+                    tvTotalDistanceStat?.text = stats.distanceDisplay
+                    tvTotalDurationStat?.text = stats.durationDisplay
+                    tvAvgPaceStat?.text = stats.paceDisplay
+                    tvTotalCaloriesStat?.text = stats.caloriesDisplay
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileActivity", "Lỗi tải thống kê tích lũy: ${e.message}", e)
+                val stats = CumulativeStatsHelper.calculateStats(emptyList())
+                tvTotalDistanceStat?.text = stats.distanceDisplay
+                tvTotalDurationStat?.text = stats.durationDisplay
+                tvAvgPaceStat?.text = stats.paceDisplay
+                tvTotalCaloriesStat?.text = stats.caloriesDisplay
             }
         }
     }

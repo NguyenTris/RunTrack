@@ -752,7 +752,7 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Avg Cadence Card -->
+                    <!-- Calories Card -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -774,17 +774,17 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:fontFamily="sans-serif"
-                                android:text="Nhịp bước trung bình"
+                                android:text="Tổng calo tiêu thụ"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="11sp" />
 
                             <TextView
-                                android:id="@+id/tv_avg_cadence_stat"
+                                android:id="@+id/tv_total_calories_stat"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:fontFamily="sans-serif-bold"
-                                android:text="174"
+                                android:text="2,270"
                                 android:textColor="@color/text_primary"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -794,7 +794,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:fontFamily="sans-serif-medium"
-                                android:text="BƯỚC/PHÚT"
+                                android:text="KCAL"
                                 android:textColor="@color/burnt_orange"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
