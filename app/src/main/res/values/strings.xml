@@ -125,6 +125,12 @@
     <string name="theme_battery_saver_title">Chế độ tiết kiệm pin (Battery Saver)</string>
     <string name="theme_battery_saver_sub">Bật giao diện tối AMOLED và giảm tần suất cập nhật GPS (từ 1s thành 5s) khi chạy bộ.</string>
 
+    <!-- Permissions Strings -->
+    <string name="perm_location_title">Cho phép truy cập vị trí</string>
+    <string name="perm_location_sub">Cấp quyền truy cập vị trí GPS khi sử dụng ứng dụng để ghi lại hành trình chạy bộ</string>
+    <string name="perm_location_granted">CHO PHÉP KHI SỬ DỤNG</string>
+    <string name="perm_location_denied">CHƯA CẤP</string>
+
     <!-- Settings Hub Strings -->
     <string name="settings_hub_title">Bảng Cài Đặt &amp; Ngoại Vi</string>
     <string name="settings_hub_subtitle">Cấu hình thiết bị đo, tùy chỉnh giao diện HUD và tài khoản.</string>

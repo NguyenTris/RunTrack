@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- [SCR-PRIV-01] AI XEM ĐƯỢC HOẠT ĐỘNG (ACTIVITY PRIVACY SETTINGS) -->
-<!-- Aerospace Kinetic HUD Architecture -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/hud_canvas">
+    android:background="@color/bg_screen">
 
-    <!-- PRE-HEADER TELEMETRY STRIP (Fixed Top) -->
+    <!-- PRE-HEADER STRIP -->
     <LinearLayout
         android:id="@+id/telemetryStrip"
         android:layout_width="match_parent"
         android:layout_height="@dimen/hud_telemetry_strip_height"
         android:layout_alignParentTop="true"
-        android:background="@color/hud_surface_dark"
+        android:background="@color/bg_screen"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/hud_space_md"
@@ -26,8 +25,8 @@
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="monospace"
-            android:text="&lt; BẢO MẬT"
-            android:textColor="@color/hud_primary"
+            android:text="@string/btn_back_settings"
+            android:textColor="@color/text_accent_orange"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -42,7 +41,7 @@
             android:fontFamily="monospace"
             android:letterSpacing="0.1"
             android:text="RT / PRIV-01"
-            android:textColor="@color/hud_text_dim"
+            android:textColor="@color/text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -53,7 +52,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/telemetryStrip"
-        android:background="@color/hud_surface"
+        android:background="@color/bg_card"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/hud_space_md"
         android:paddingVertical="12dp">
@@ -62,9 +61,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-black"
-            android:text="Ai xem được hoạt động"
-            android:textColor="@color/hud_text_primary"
-            android:textSize="26sp"
+            android:text="Cho phép xem hồ sơ"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
@@ -72,10 +71,17 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:fontFamily="sans-serif"
-            android:text="Kiểm soát đối tượng có thể nhìn thấy các buổi chạy và lộ trình GPS của bạn."
-            android:textColor="@color/hud_text_dim"
+            android:text="Kiểm soát đối tượng có thể nhìn thấy hồ sơ cá nhân và lộ trình GPS của bạn."
+            android:textColor="@color/text_secondary"
             android:textSize="13sp" />
     </LinearLayout>
+
+    <View
+        android:id="@+id/headerDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_below="@id/headerBlock"
+        android:background="@color/stroke_subtle" />
 
     <!-- FIXED BOTTOM SAVE BUTTON -->
     <LinearLayout
@@ -83,7 +89,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/hud_surface_dark"
+        android:background="@color/bg_card"
         android:gravity="center"
         android:paddingHorizontal="@dimen/hud_space_md">
 
@@ -107,7 +113,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomActionBar"
-        android:layout_below="@id/headerBlock"
+        android:layout_below="@id/headerDivider"
         android:fillViewport="true">
 
         <LinearLayout
@@ -123,8 +129,8 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:letterSpacing="0.08"
-                android:text="■ PHẠM VI HIỂN THỊ MẶC ĐỊNH"
-                android:textColor="@color/hud_primary"
+                android:text="■ PHẠM VI HIỂN THỊ HỒ SƠ"
+                android:textColor="@color/text_accent_orange"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -135,7 +141,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="14dp">
@@ -149,7 +155,7 @@
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="○"
-                    android:textColor="@color/hud_text_dim"
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
 
                 <LinearLayout
@@ -170,7 +176,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="MỌI NGƯỜI (CÔNG KHAI)"
-                            android:textColor="@color/hud_text_primary"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -182,7 +188,7 @@
                             android:fontFamily="monospace"
                             android:paddingHorizontal="6dp"
                             android:text="GLOBAL"
-                            android:textColor="@color/hud_text_dim"
+                            android:textColor="@color/text_secondary"
                             android:textSize="9sp" />
                     </LinearLayout>
 
@@ -191,8 +197,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Bất kỳ ai trên RunTrack đều có thể xem buổi chạy, bản đồ GPS và thành tích của bạn trên Bảng xếp hạng."
-                        android:textColor="@color/hud_text_dim"
+                        android:text="Bất kỳ ai trên RunTrack đều có thể xem hồ sơ cá nhân và thành tích chạy bộ của bạn."
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
@@ -203,7 +209,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="14dp">
@@ -238,7 +244,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="CHỈ BẠN BÈ (FOLLOWERS)"
-                            android:textColor="@color/hud_text_primary"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -260,8 +266,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Chỉ những người đã kết bạn mới có thể xem chi tiết buổi chạy và bình luận."
-                        android:textColor="@color/hud_text_dim"
+                        android:text="Chỉ những người đã kết bạn mới có thể xem chi tiết hồ sơ và bình luận."
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
@@ -272,7 +278,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="20dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="14dp">
@@ -286,7 +292,7 @@
                     android:fontFamily="monospace"
                     android:gravity="center"
                     android:text="○"
-                    android:textColor="@color/hud_text_dim"
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
 
                 <LinearLayout
@@ -307,7 +313,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="CHỈ MÌNH TÔI (RIÊNG TƯ)"
-                            android:textColor="@color/hud_text_primary"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -319,7 +325,7 @@
                             android:fontFamily="monospace"
                             android:paddingHorizontal="6dp"
                             android:text="SECRET"
-                            android:textColor="@color/hud_text_dim"
+                            android:textColor="@color/text_secondary"
                             android:textSize="9sp" />
                     </LinearLayout>
 
@@ -328,8 +334,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
-                        android:text="Hoạt động lưu trữ bí mật. Bạn sẽ tự động ẩn khỏi bảng xếp hạng công khai."
-                        android:textColor="@color/hud_text_dim"
+                        android:text="Hồ sơ lưu trữ riêng tư. Bạn sẽ tự động ẩn khỏi bảng tìm kiếm và xếp hạng công khai."
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
@@ -341,7 +347,7 @@
                 android:fontFamily="monospace"
                 android:letterSpacing="0.08"
                 android:text="■ VÙNG BẢO MẬT &amp; DỮ LIỆU ĐO ĐẠC"
-                android:textColor="@color/hud_primary"
+                android:textColor="@color/text_accent_orange"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -351,7 +357,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:orientation="horizontal"
                 android:padding="14dp">
 
@@ -366,7 +372,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:text="Ẩn điểm xuất phát &amp; kết thúc (500m)"
-                        android:textColor="@color/hud_text_primary"
+                        android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -376,7 +382,7 @@
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
                         android:text="Tự động che giấu bán kính 500m quanh nhà hoặc nơi làm việc trên bản đồ GPS."
-                        android:textColor="@color/hud_text_dim"
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -392,7 +398,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_notif_card"
+                android:background="@drawable/bg_profile_card"
                 android:orientation="horizontal"
                 android:padding="14dp">
 
@@ -407,7 +413,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:text="Ẩn dữ liệu nhịp tim và sinh trắc học"
-                        android:textColor="@color/hud_text_primary"
+                        android:textColor="@color/text_primary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -417,7 +423,7 @@
                         android:layout_marginTop="3dp"
                         android:fontFamily="sans-serif"
                         android:text="Chỉ hiển thị khoảng cách và thời gian, ẩn vùng nhịp tim đối với người khác."
-                        android:textColor="@color/hud_text_dim"
+                        android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
 

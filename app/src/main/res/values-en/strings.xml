@@ -125,6 +125,12 @@
     <string name="theme_battery_saver_title">Battery saver mode</string>
     <string name="theme_battery_saver_sub">Enables dark UI and reduces GPS update frequency (from 1s to 5s) while running.</string>
 
+    <!-- Permissions Strings -->
+    <string name="perm_location_title">Allow location access</string>
+    <string name="perm_location_sub">Grant GPS location access while using app to record runs</string>
+    <string name="perm_location_granted">ALLOWED WHILE USING</string>
+    <string name="perm_location_denied">NOT GRANTED</string>
+
     <!-- Settings Hub Strings -->
     <string name="settings_hub_title">Settings &amp; Peripherals</string>
     <string name="settings_hub_subtitle">Configure sensors, customize HUD theme, and account settings.</string>
