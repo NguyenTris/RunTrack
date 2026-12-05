@@ -31,7 +31,7 @@ import java.io.FileOutputStream
 import java.util.Calendar
 import java.util.Locale
 
-class ProfileActivity : AppCompatActivity() {
+class ProfileActivity : BaseActivity() {
 
     private var ivUserAvatar: ImageView? = null
     private var tvRunnerName: TextView? = null

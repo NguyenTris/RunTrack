@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-class LeaderboardActivity : AppCompatActivity() {
+class LeaderboardActivity : BaseActivity() {
 
     private lateinit var rvRanks: RecyclerView
     private lateinit var toggleGroupScope: MaterialButtonToggleGroup

@@ -26,7 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class ActivityHistoryActivity : AppCompatActivity() {
+class ActivityHistoryActivity : BaseActivity() {
 
     private lateinit var btnBack: ImageView
     private lateinit var etSearch: EditText

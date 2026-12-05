@@ -20,7 +20,7 @@ import com.example.runtrack.util.BiometricProfileHelper
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 
-class BiometricCalibrationActivity : AppCompatActivity() {
+class BiometricCalibrationActivity : BaseActivity() {
 
     private var selectedGender: String = "NAM"
 

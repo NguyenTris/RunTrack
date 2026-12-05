@@ -15,7 +15,7 @@ import com.example.runtrack.notification.NotificationCategory
 import com.example.runtrack.notification.NotificationItem
 import com.example.runtrack.notification.NotificationType
 
-class NotificationCenterActivity : AppCompatActivity() {
+class NotificationCenterActivity : BaseActivity() {
 
     private lateinit var rvNotifications: RecyclerView
     private lateinit var notificationAdapter: NotificationAdapter

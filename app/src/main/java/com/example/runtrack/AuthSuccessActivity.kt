@@ -18,7 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class AuthSuccessActivity : AppCompatActivity() {
+class AuthSuccessActivity : BaseActivity() {
 
     private var tvRunnerName: TextView? = null
     private var tvRunnerId: TextView? = null

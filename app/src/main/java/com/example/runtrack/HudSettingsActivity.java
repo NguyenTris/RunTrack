@@ -13,7 +13,7 @@ import androidx.fragment.app.Fragment;
  * Host Activity for HUD Settings and Peripherals fragments.
  * Manages the Fragment backstack and container.
  */
-public class HudSettingsActivity extends AppCompatActivity {
+public class HudSettingsActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

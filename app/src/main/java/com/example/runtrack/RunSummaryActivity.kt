@@ -31,7 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
-class RunSummaryActivity : AppCompatActivity() {
+class RunSummaryActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_ACTIVITY_JSON = "EXTRA_ACTIVITY_JSON"
