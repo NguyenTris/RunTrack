@@ -9,6 +9,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.util.Log
 import android.view.View
 import android.widget.ImageView
@@ -16,7 +17,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -49,14 +49,30 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     companion object {
         const val EXTRA_ROUTE_NAME = "EXTRA_ROUTE_NAME"
         const val EXTRA_ROUTE_POINTS_JSON = "EXTRA_ROUTE_POINTS_JSON"
+        private const val PREFS_NAME = "runtrack_run_preferences"
     }
 
     private var isPaused = false
+    private var isAutoPaused = false
     private var isStopping = false
     private var elapsedSeconds = 0
     private var timerJob: Job? = null
 
     private var tvDistanceValue: TextView? = null
+    private var tvDistanceUnitLabel: TextView? = null
+
+    // Preferences Settings
+    private var isAudioCuesEnabled = true
+    private var audioCueInterval = 1.0
+    private var gpsAccuracyMode = "BALANCED_STREET"
+    private var isAutoPauseEnabled = true
+    private var unitSystem = "METRIC"
+    private var isImperial = false
+
+    // TextToSpeech for Voice Cues
+    private var textToSpeech: TextToSpeech? = null
+    private var isTtsReady = false
+    private var lastSpeechLapIndex = 0
 
     // HUD Config & Dynamic metric cards
     private var vibrator: android.os.Vibrator? = null
@@ -111,6 +127,9 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         enableEdgeToEdge()
         setContentView(R.layout.activity_tracking)
 
+        loadRunPreferences()
+        initTextToSpeech()
+
         locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
 
         if (com.example.runtrack.util.HudConfigManager.getKeepScreenOn(this)) {
@@ -132,6 +151,35 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         super.onDestroy()
         stopLocationUpdates()
         timerJob?.cancel()
+
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+    }
+
+    private fun loadRunPreferences() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        isAudioCuesEnabled = prefs.getBoolean("audio_cues_enabled", true)
+        val intervalStr = prefs.getString("audio_cues_interval", "1.0") ?: "1.0"
+        audioCueInterval = intervalStr.toDoubleOrNull() ?: 1.0
+
+        gpsAccuracyMode = prefs.getString("gps_accuracy_mode", "BALANCED_STREET") ?: "BALANCED_STREET"
+        isAutoPauseEnabled = prefs.getBoolean("auto_pause_enabled", true)
+        unitSystem = prefs.getString("unit_system", "METRIC") ?: "METRIC"
+        isImperial = "IMPERIAL" == unitSystem
+    }
+
+    private fun initTextToSpeech() {
+        if (!isAudioCuesEnabled) return
+        textToSpeech = TextToSpeech(applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val result = textToSpeech?.setLanguage(Locale("vi", "VN"))
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    textToSpeech?.setLanguage(Locale.US)
+                }
+                isTtsReady = true
+            }
+        }
     }
 
     private fun applyWindowInsets() {
@@ -167,6 +215,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
     private fun initViews() {
         tvDistanceValue = findViewById(R.id.tv_distance_value)
+        tvDistanceUnitLabel = findViewById(R.id.tv_distance_label)
 
         tvBox1Label = findViewById(R.id.tv_box1_label)
         tvBox1Value = findViewById(R.id.tv_duration_value)
@@ -205,7 +254,13 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private fun bindHudCardHeader(tvLabel: TextView?, tvSub: TextView?, type: com.example.runtrack.util.HudMetricType) {
         tvLabel?.text = type.displayName.uppercase(Locale.US)
         tvLabel?.setCompoundDrawablesWithIntrinsicBounds(type.iconResId, 0, 0, 0)
-        tvSub?.text = type.unitLabel
+
+        val customUnit = when (type) {
+            com.example.runtrack.util.HudMetricType.PACE -> if (isImperial) "min/mi" else "min/km"
+            com.example.runtrack.util.HudMetricType.SPEED -> if (isImperial) "mph" else "km/h"
+            else -> type.unitLabel
+        }
+        tvSub?.text = customUnit
     }
 
     private fun setupMapControls() {
@@ -287,7 +342,6 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         val lm = locationManager ?: return
 
         try {
-            // Lấy vị trí gần nhất từ GPS provider hoặc Network provider
             val lastGps = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
             val lastNet = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             val initialLoc = lastGps ?: lastNet
@@ -306,24 +360,29 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 override fun onProviderDisabled(provider: String) {}
             }
 
-            val isBatterySaver = com.example.runtrack.util.ThemeUtils.isBatterySaverEnabled(this)
-            val gpsInterval = if (isBatterySaver) 5000L else 1000L
-            val gpsMinDistance = if (isBatterySaver) 5f else 1f
-            val netInterval = if (isBatterySaver) 10000L else 2000L
+            val (gpsInterval, gpsMinDistance) = when (gpsAccuracyMode) {
+                "HIGH_PRECISION_ART" -> Pair(1000L, 0.5f)
+                "BATTERY_SAVER" -> Pair(5000L, 5.0f)
+                else -> Pair(2000L, 2.0f) // BALANCED_STREET
+            }
+
+            val isBatterySaverTheme = com.example.runtrack.util.ThemeUtils.isBatterySaverEnabled(this)
+            val finalGpsInterval = if (isBatterySaverTheme) maxOf(gpsInterval, 5000L) else gpsInterval
+            val finalGpsMinDist = if (isBatterySaverTheme) maxOf(gpsMinDistance, 5.0f) else gpsMinDistance
 
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 lm.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
-                    gpsInterval,
-                    gpsMinDistance,
+                    finalGpsInterval,
+                    finalGpsMinDist,
                     locationListener!!
                 )
             }
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 lm.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,
-                    netInterval,
-                    2f,
+                    finalGpsInterval * 2,
+                    2.0f,
                     locationListener!!
                 )
             }
@@ -350,7 +409,30 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(newLatLng, 16.5f))
         }
 
-        if (!isPaused && !isStopping) {
+        if (isAutoPauseEnabled && !isPaused && !isStopping) {
+            val speedKmh = if (location.hasSpeed()) {
+                location.speed * 3.6f
+            } else {
+                val prev = lastRealLocation
+                if (prev != null && location.time > prev.time) {
+                    val dist = prev.distanceTo(location)
+                    val sec = (location.time - prev.time) / 1000.0
+                    (dist / sec * 3.6).toFloat()
+                } else {
+                    0f
+                }
+            }
+
+            if (speedKmh < 1.0f && !isAutoPaused) {
+                isAutoPaused = true
+                Toast.makeText(this, "Tự động dừng (Vận tốc < 1.0 km/h)", Toast.LENGTH_SHORT).show()
+            } else if (speedKmh >= 1.5f && isAutoPaused) {
+                isAutoPaused = false
+                Toast.makeText(this, "Tự động tiếp tục...", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        if (!isPaused && !isAutoPaused && !isStopping) {
             val previousLoc = lastRealLocation
             if (previousLoc != null) {
                 val distDeltaMeters = previousLoc.distanceTo(location)
@@ -407,6 +489,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             Toast.makeText(this, "Tạm dừng buổi chạy", Toast.LENGTH_SHORT).show()
         } else {
             btnPause.text = "TẠM DỪNG"
+            isAutoPaused = false
             Toast.makeText(this, "Tiếp tục chạy...", Toast.LENGTH_SHORT).show()
         }
     }
@@ -416,7 +499,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         timerJob = lifecycleScope.launch {
             while (isActive) {
                 delay(1000L)
-                if (!isPaused && !isStopping) {
+                if (!isPaused && !isAutoPaused && !isStopping) {
                     elapsedSeconds += 1
                     updateLiveMetricsUi()
                 }
@@ -430,18 +513,46 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
     private fun updateLiveMetricsUi() {
         val distanceKm = totalRealDistanceMeters / 1000.0
-        tvDistanceValue?.text = String.format(Locale.US, "%.2f", distanceKm)
+        val displayDistance = if (isImperial) distanceKm * 0.621371 else distanceKm
+        val unitLabelStr = if (isImperial) "MI" else "KM"
 
-        val kmInt = distanceKm.toInt()
-        if (shouldVibrate1Km && kmInt > lastVibratedKmInt && kmInt > 0) {
-            lastVibratedKmInt = kmInt
+        tvDistanceValue?.text = String.format(Locale.US, "%.2f", displayDistance)
+        tvDistanceUnitLabel?.text = "KHOẢNG CÁCH ($unitLabelStr)"
+
+        val unitInt = displayDistance.toInt()
+        if (shouldVibrate1Km && unitInt > lastVibratedKmInt && unitInt > 0) {
+            lastVibratedKmInt = unitInt
             trigger1KmVibration()
         }
 
+        checkAndTriggerVoiceCue(displayDistance)
+
         if (configuredMetrics.size >= 3) {
-            updateHudBoxValue(tvBox1Value, configuredMetrics[0], distanceKm, elapsedSeconds)
-            updateHudBoxValue(tvBox2Value, configuredMetrics[1], distanceKm, elapsedSeconds)
-            updateHudBoxValue(tvBox3Value, configuredMetrics[2], distanceKm, elapsedSeconds)
+            updateHudBoxValue(tvBox1Value, configuredMetrics[0], displayDistance, elapsedSeconds)
+            updateHudBoxValue(tvBox2Value, configuredMetrics[1], displayDistance, elapsedSeconds)
+            updateHudBoxValue(tvBox3Value, configuredMetrics[2], displayDistance, elapsedSeconds)
+        }
+    }
+
+    private fun checkAndTriggerVoiceCue(displayDistance: Double) {
+        if (!isAudioCuesEnabled || !isTtsReady || audioCueInterval <= 0) return
+        val currentLapIndex = (displayDistance / audioCueInterval).toInt()
+
+        if (currentLapIndex > lastSpeechLapIndex && currentLapIndex > 0) {
+            lastSpeechLapIndex = currentLapIndex
+            val announcedDist = currentLapIndex * audioCueInterval
+            val avgPaceSec = if (displayDistance > 0.01) (elapsedSeconds / displayDistance).roundToInt() else 0
+            val pMins = avgPaceSec / 60
+            val pSecs = avgPaceSec % 60
+
+            val unitName = if (isImperial) "dặm" else "ki-lô-mét"
+            val speechMsg = "Quãng đường ${String.format(Locale.US, "%.1f", announcedDist)} $unitName. Vận tốc trung bình $pMins phút $pSecs giây mỗi $unitName."
+
+            try {
+                textToSpeech?.speak(speechMsg, TextToSpeech.QUEUE_FLUSH, null, "audio_cue_$currentLapIndex")
+            } catch (e: Exception) {
+                Log.e("TrackingActivity", "Lỗi phát TextToSpeech: ${e.message}")
+            }
         }
     }
 
@@ -459,7 +570,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private fun updateHudBoxValue(
         tvVal: TextView?,
         type: com.example.runtrack.util.HudMetricType,
-        distanceKm: Double,
+        displayDistance: Double,
         elapsedSec: Int
     ) {
         if (tvVal == null) return
@@ -470,8 +581,8 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 tvVal.text = String.format(Locale.US, "%02d:%02d", mins, secs)
             }
             com.example.runtrack.util.HudMetricType.PACE -> {
-                if (distanceKm > 0.01 && elapsedSec > 0) {
-                    val paceSec = (elapsedSec / distanceKm).roundToInt()
+                if (displayDistance > 0.01 && elapsedSec > 0) {
+                    val paceSec = (elapsedSec / displayDistance).roundToInt()
                     val pMin = paceSec / 60
                     val pSec = paceSec % 60
                     tvVal.text = String.format(Locale.US, "%d'%02d\"", pMin, pSec)
@@ -480,10 +591,11 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 }
             }
             com.example.runtrack.util.HudMetricType.SPEED -> {
-                val speed = if (elapsedSec > 0) distanceKm / (elapsedSec / 3600.0) else 0.0
+                val speed = if (elapsedSec > 0) displayDistance / (elapsedSec / 3600.0) else 0.0
                 tvVal.text = String.format(Locale.US, "%.1f", speed)
             }
             com.example.runtrack.util.HudMetricType.CALORIES -> {
+                val distanceKm = totalRealDistanceMeters / 1000.0
                 val cal = (distanceKm * 65.0).roundToInt()
                 tvVal.text = cal.toString()
             }
