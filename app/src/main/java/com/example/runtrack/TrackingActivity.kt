@@ -370,12 +370,13 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val lastNet = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             val initialLoc = lastGps ?: lastNet
             if (initialLoc != null && lastRealLocation == null) {
-                onRealLocationReceived(initialLoc, isInitialFix = true)
+                val initLatLng = LatLng(initialLoc.latitude, initialLoc.longitude)
+                googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(initLatLng, 16.5f))
             }
 
             locationListener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
-                    onRealLocationReceived(location, isInitialFix = false)
+                    onRealLocationReceived(location)
                 }
 
                 @Deprecated("Deprecated in Java")
@@ -426,10 +427,16 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         }
     }
 
-    private fun onRealLocationReceived(location: Location, isInitialFix: Boolean = false) {
+    private fun onRealLocationReceived(location: Location) {
+        // Filter out low accuracy fixes (> 30 meters)
+        if (location.hasAccuracy() && location.accuracy > 30.0f) {
+            Log.d("TrackingActivity", "Bỏ qua vị trí do sai số GPS lớn: ${location.accuracy}m")
+            return
+        }
+
         val newLatLng = LatLng(location.latitude, location.longitude)
 
-        if (isInitialFix || (recordedPoints.isEmpty() && guidePoints.isEmpty())) {
+        if (recordedPoints.isEmpty() && guidePoints.isEmpty()) {
             googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(newLatLng, 16.5f))
         }
 
@@ -462,7 +469,16 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val previousLoc = lastRealLocation
             if (previousLoc != null) {
                 val distDeltaMeters = previousLoc.distanceTo(location)
-                if (distDeltaMeters >= 1.0) {
+                val timeDeltaSec = (location.time - previousLoc.time) / 1000.0
+                val speedMs = if (timeDeltaSec > 0) distDeltaMeters / timeDeltaSec else 0.0
+
+                // Filter out GPS spikes (teleportation > 80m with speed > 15 m/s or 54 km/h)
+                if (distDeltaMeters > 80.0 && speedMs > 15.0) {
+                    Log.w("TrackingActivity", "Phát hiện GPS spike/teleport ($distDeltaMeters m, $speedMs m/s), bỏ qua điểm này.")
+                    return
+                }
+
+                if (distDeltaMeters >= 2.0) {
                     totalRealDistanceMeters += distDeltaMeters.toDouble()
                     recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
                     lastRealLocation = location
@@ -682,7 +698,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
             Toast.makeText(this@TrackingActivity, toastMsg, Toast.LENGTH_SHORT).show()
 
-            val finalItem = createdItem ?: com.example.runtrack.network.model.dashboard.ActivityItem(
+            val baseItem = createdItem ?: com.example.runtrack.network.model.dashboard.ActivityItem(
                 id = "local_${System.currentTimeMillis()}",
                 title = runTitle,
                 activity_type = "Ngoài trời",
@@ -693,6 +709,11 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 avg_heart_rate = 145,
                 route_points = pointsPayload
             )
+            val finalItem = if (baseItem.route_points.isNullOrEmpty()) {
+                baseItem.copy(route_points = pointsPayload)
+            } else {
+                baseItem
+            }
             openRunSummary(finalItem, saved)
         }
     }
@@ -714,6 +735,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             putExtra(RunSummaryActivity.EXTRA_DISTANCE_KM, item.distance_km.toDouble())
             putExtra(RunSummaryActivity.EXTRA_DURATION_SECONDS, item.duration_seconds)
             putExtra(RunSummaryActivity.EXTRA_ACTIVITY_SAVED, saved)
+            putExtra(RunSummaryActivity.EXTRA_ROUTE_POINTS_JSON, Gson().toJson(item.route_points))
         }
         startActivity(intent)
         finish()
