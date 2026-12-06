@@ -167,13 +167,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
 
+                    <FrameLayout
+                        android:id="@+id/map_container_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
                     <ImageView
                         android:id="@+id/iv_map_route"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="Map route"
                         android:scaleType="centerCrop"
-                        android:src="@drawable/ic_map_placeholder" />
+                        android:src="@drawable/ic_map_placeholder"
+                        android:visibility="gone" />
 
                     <!-- Top Left Badges -->
                     <LinearLayout

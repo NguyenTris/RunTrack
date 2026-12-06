@@ -21,6 +21,15 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.dashboard.ActivityItem
 import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.example.runtrack.settings.MapLayerStyle
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.OnMapReadyCallback
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.gms.maps.model.PolylineOptions
 import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -31,7 +40,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
-class RunSummaryActivity : BaseActivity() {
+class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
 
     companion object {
         const val EXTRA_ACTIVITY_JSON = "EXTRA_ACTIVITY_JSON"
@@ -54,6 +63,7 @@ class RunSummaryActivity : BaseActivity() {
     private lateinit var equipmentAdapter: EquipmentAdapter
 
     private var currentActivityItem: ActivityItem? = null
+    private var googleMap: GoogleMap? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,8 +80,108 @@ class RunSummaryActivity : BaseActivity() {
         }
 
         initViews()
+        attachGoogleMap()
         loadActivityFromIntent()
         showSyncStatusFromIntent()
+    }
+
+    private fun attachGoogleMap() {
+        findViewById<View>(R.id.map_container_summary) ?: return
+        val existing = supportFragmentManager.findFragmentById(R.id.map_container_summary) as? SupportMapFragment
+        val mapFragment = existing ?: SupportMapFragment.newInstance().also {
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.map_container_summary, it)
+                .commit()
+        }
+        mapFragment.getMapAsync(this)
+    }
+
+    override fun onMapReady(map: GoogleMap) {
+        googleMap = map
+        map.uiSettings.apply {
+            isZoomControlsEnabled = false
+            isZoomGesturesEnabled = true
+            isScrollGesturesEnabled = false
+            isRotateGesturesEnabled = false
+            isTiltGesturesEnabled = false
+        }
+
+        applyMapPreferences(map)
+        currentActivityItem?.let { renderMapRoute(it) }
+    }
+
+    private fun applyMapPreferences(map: GoogleMap) {
+        val prefs = getSharedPreferences("runtrack_map_settings", MODE_PRIVATE)
+        val styleName = prefs.getString("layer_style", MapLayerStyle.DARK_HUD.name)
+        val layerStyle = try {
+            MapLayerStyle.valueOf(styleName ?: MapLayerStyle.DARK_HUD.name)
+        } catch (_: Exception) {
+            MapLayerStyle.DARK_HUD
+        }
+
+        map.mapType = when (layerStyle) {
+            MapLayerStyle.SATELLITE -> GoogleMap.MAP_TYPE_SATELLITE
+            MapLayerStyle.TERRAIN -> GoogleMap.MAP_TYPE_TERRAIN
+            else -> GoogleMap.MAP_TYPE_NORMAL
+        }
+    }
+
+    private fun renderMapRoute(item: ActivityItem) {
+        val map = googleMap ?: return
+        val mapContainer = findViewById<View>(R.id.map_container_summary)
+        val ivMap = findViewById<ImageView>(R.id.iv_map_route)
+
+        val pts = item.route_points
+        val isTreadmill = item.activity_type.lowercase().contains("máy")
+
+        if (!isTreadmill && !pts.isNullOrEmpty() && pts.size >= 2) {
+            mapContainer?.visibility = View.VISIBLE
+            ivMap?.visibility = View.GONE
+
+            map.clear()
+            val latLngs = pts.map { LatLng(it.lat, it.lng) }
+
+            // Glow background polyline
+            map.addPolyline(
+                PolylineOptions()
+                    .addAll(latLngs)
+                    .color(Color.parseColor("#40FF5722"))
+                    .width(16f)
+                    .geodesic(true)
+            )
+
+            // Primary route polyline
+            map.addPolyline(
+                PolylineOptions()
+                    .addAll(latLngs)
+                    .color(Color.parseColor("#FF5722"))
+                    .width(8f)
+                    .geodesic(true)
+            )
+
+            // Start marker
+            map.addMarker(
+                MarkerOptions()
+                    .position(latLngs.first())
+                    .title("Xuất phát")
+                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN))
+            )
+
+            // Finish marker
+            map.addMarker(
+                MarkerOptions()
+                    .position(latLngs.last())
+                    .title("Đích đến")
+                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
+            )
+
+            GpsArtMapHelper.zoomToPoints(map, latLngs, 80)
+        } else {
+            mapContainer?.visibility = View.GONE
+            ivMap?.visibility = View.VISIBLE
+            val msg = if (isTreadmill) "MÁY CHẠY BỘ TRONG NHÀ" else "BUỔI CHẠY KHÔNG CÓ GPS"
+            ivMap?.setImageBitmap(drawIndoorOrNoGpsBitmap(msg))
+        }
     }
 
     override fun onResume() {
@@ -164,11 +274,25 @@ class RunSummaryActivity : BaseActivity() {
 
     private fun loadActivityFromIntent() {
         val json = intent.getStringExtra(EXTRA_ACTIVITY_JSON)
+        val ptsJsonExtra = intent.getStringExtra(EXTRA_ROUTE_POINTS_JSON)
+        var fallbackRoutePoints: List<RoutePointDto>? = null
+        if (!ptsJsonExtra.isNullOrBlank()) {
+            try {
+                val type = object : TypeToken<List<RoutePointDto>>() {}.type
+                fallbackRoutePoints = Gson().fromJson(ptsJsonExtra, type)
+            } catch (_: Exception) {}
+        }
+
         if (!json.isNullOrBlank()) {
             try {
                 val item = Gson().fromJson(json, ActivityItem::class.java)
                 if (item != null) {
-                    bindActivityData(item)
+                    val finalItem = if (item.route_points.isNullOrEmpty() && !fallbackRoutePoints.isNullOrEmpty()) {
+                        item.copy(route_points = fallbackRoutePoints)
+                    } else {
+                        item
+                    }
+                    bindActivityData(finalItem)
                     return
                 }
             } catch (_: Exception) {}
@@ -189,15 +313,6 @@ class RunSummaryActivity : BaseActivity() {
         val calories = intent.getIntExtra(EXTRA_CALORIES, (distanceKm * 65).roundToInt())
         val avgHr = intent.getIntExtra(EXTRA_AVG_HEART_RATE, 145)
 
-        var routePoints: List<RoutePointDto>? = null
-        val ptsJson = intent.getStringExtra(EXTRA_ROUTE_POINTS_JSON)
-        if (!ptsJson.isNullOrBlank()) {
-            try {
-                val type = object : TypeToken<List<RoutePointDto>>() {}.type
-                routePoints = Gson().fromJson(ptsJson, type)
-            } catch (_: Exception) {}
-        }
-
         val fallbackItem = ActivityItem(
             id = "local",
             title = title,
@@ -208,7 +323,7 @@ class RunSummaryActivity : BaseActivity() {
             avg_pace_seconds = avgPace,
             calories_burned = calories,
             avg_heart_rate = avgHr,
-            route_points = routePoints
+            route_points = fallbackRoutePoints
         )
         bindActivityData(fallbackItem)
     }
@@ -245,7 +360,6 @@ class RunSummaryActivity : BaseActivity() {
         findViewById<TextView>(R.id.tv_summary_achievement_date)?.text = formatDateTime(dateStr)
 
         // Map Card
-        val ivMap = findViewById<ImageView>(R.id.iv_map_route)
         val tvGpsStatus = findViewById<TextView>(R.id.tv_badge_gps_status)
         val tvRouteName = findViewById<TextView>(R.id.tv_badge_route_name)
         val tvRouteDist = findViewById<TextView>(R.id.tv_badge_route_distance)
@@ -257,17 +371,11 @@ class RunSummaryActivity : BaseActivity() {
         if (!item.activity_type.lowercase().contains("máy") && !item.route_points.isNullOrEmpty() && item.route_points.size >= 2) {
             tvGpsStatus?.text = "GPS LOCKED"
             tvRouteName?.text = item.title.uppercase()
-            val routeBitmap = drawRouteBitmap(item.route_points)
-            if (routeBitmap != null) {
-                ivMap?.setImageBitmap(routeBitmap)
-            } else {
-                ivMap?.setImageBitmap(drawIndoorOrNoGpsBitmap("KHÔNG THỂ DỰNG BẢN ĐỒ GPS"))
-            }
         } else {
             tvGpsStatus?.text = "NO GPS ROUTE"
             tvRouteName?.text = if (item.activity_type.lowercase().contains("máy")) "MÁY CHẠY BỘ" else "KHÔNG CÓ LỘ TRÌNH GPS"
-            ivMap?.setImageBitmap(drawIndoorOrNoGpsBitmap(if (item.activity_type.lowercase().contains("máy")) "MÁY CHẠY BỘ TRONG NHÀ" else "BUỔI CHẠY KHÔNG CÓ GPS"))
         }
+        renderMapRoute(item)
 
         // Distance & Grid Stats
         findViewById<TextView>(R.id.tv_summary_distance_val)?.text = distValStr
