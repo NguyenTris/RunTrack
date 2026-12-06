@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.dashboard.ActivityCreateRequest
 import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.example.runtrack.util.ActiveRunManager
 import com.example.runtrack.util.UnitUtils
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
@@ -141,11 +142,27 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         configuredMetrics = com.example.runtrack.util.HudConfigManager.getSavedMetrics(this)
 
         applyWindowInsets()
-        parseRouteExtras()
+        initActiveSessionOrParseExtras()
         initViews()
         attachGoogleMap()
         updateLiveMetricsUi()
         startRunTimer()
+    }
+
+    private fun initActiveSessionOrParseExtras() {
+        if (ActiveRunManager.hasActiveRun()) {
+            isPaused = ActiveRunManager.isPaused
+            isAutoPaused = ActiveRunManager.isAutoPaused
+            elapsedSeconds = ActiveRunManager.elapsedSeconds
+            totalRealDistanceMeters = ActiveRunManager.totalRealDistanceMeters
+            recordedPoints.clear()
+            recordedPoints.addAll(ActiveRunManager.recordedPoints)
+            routeName = ActiveRunManager.routeName
+            guidePoints = ActiveRunManager.guidePoints
+        } else {
+            parseRouteExtras()
+            ActiveRunManager.startNewRun(routeName, guidePoints)
+        }
     }
 
     override fun onResume() {
@@ -240,14 +257,13 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         setupHudSubCards()
 
         findViewById<ImageView>(R.id.btn_back_tracking)?.setOnClickListener { finish() }
-        findViewById<MaterialButton>(R.id.btn_pause_run)?.let { btn ->
+        val btnPause = findViewById<MaterialButton>(R.id.btn_pause_run)
+        btnPause?.let { btn ->
+            btn.text = if (isPaused) "TIẾP TỤC" else "TẠM DỪNG"
             btn.setOnClickListener { togglePause(btn) }
         }
         findViewById<MaterialCardView>(R.id.btn_hold_stop)?.let { btn ->
             btn.setOnClickListener { stopAndSaveRun(btn) }
-        }
-        findViewById<View>(R.id.btn_gps_art)?.setOnClickListener {
-            startActivity(Intent(this, GpsArtActivity::class.java))
         }
         setupMapControls()
     }
@@ -433,9 +449,11 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
             if (speedKmh < 1.0f && !isAutoPaused) {
                 isAutoPaused = true
+                ActiveRunManager.isAutoPaused = true
                 Toast.makeText(this, "Tự động dừng (Vận tốc < 1.0 km/h)", Toast.LENGTH_SHORT).show()
             } else if (speedKmh >= 1.5f && isAutoPaused) {
                 isAutoPaused = false
+                ActiveRunManager.isAutoPaused = false
                 Toast.makeText(this, "Tự động tiếp tục...", Toast.LENGTH_SHORT).show()
             }
         }
@@ -448,12 +466,22 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                     totalRealDistanceMeters += distDeltaMeters.toDouble()
                     recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
                     lastRealLocation = location
+
+                    ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
+                    ActiveRunManager.recordedPoints.clear()
+                    ActiveRunManager.recordedPoints.addAll(recordedPoints)
+
                     syncLivePolyline()
                     googleMap?.animateCamera(CameraUpdateFactory.newLatLng(newLatLng))
                 }
             } else {
                 lastRealLocation = location
                 recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
+
+                ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
+                ActiveRunManager.recordedPoints.clear()
+                ActiveRunManager.recordedPoints.addAll(recordedPoints)
+
                 syncLivePolyline()
                 googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(newLatLng, 16.5f))
             }
@@ -492,6 +520,9 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
     private fun togglePause(btnPause: MaterialButton) {
         isPaused = !isPaused
+        ActiveRunManager.isPaused = isPaused
+        ActiveRunManager.isAutoPaused = false
+
         if (isPaused) {
             btnPause.text = "TIẾP TỤC"
             Toast.makeText(this, "Tạm dừng buổi chạy", Toast.LENGTH_SHORT).show()
@@ -509,6 +540,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 delay(1000L)
                 if (!isPaused && !isAutoPaused && !isStopping) {
                     elapsedSeconds += 1
+                    ActiveRunManager.elapsedSeconds = elapsedSeconds
                     updateLiveMetricsUi()
                 }
             }
@@ -618,6 +650,8 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         timerJob?.cancel()
         stopLocationUpdates()
         btnStop.isEnabled = false
+
+        ActiveRunManager.clearRun()
 
         val durationSeconds = maxOf(1, elapsedSeconds)
         val distanceKm = (totalRealDistanceMeters / 1000.0 * 100.0).roundToInt() / 100.0

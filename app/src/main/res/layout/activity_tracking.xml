@@ -117,24 +117,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/layout_top_bar_tracking" />
 
-    <TextView
-        android:id="@+id/badge_outdoor_run"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_badge_orange"
-        android:drawableStart="@drawable/ic_shoes"
-        android:drawablePadding="6dp"
-        android:fontFamily="monospace"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp"
-        android:text="OUTDOOR RUN"
-        android:textColor="@color/white"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layout_top_bar_tracking" />
+
 
     <!-- Left Side: Cadence SPM Vertical Slider -->
     <LinearLayout
@@ -180,15 +163,15 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Right Side: Zoom Controls & GPS Art Pill Button -->
+    <!-- Right Side: Zoom Controls -->
     <LinearLayout
         android:id="@+id/layout_map_zoom_controls"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="20dp"
         android:orientation="vertical"
-        app:layout_constraintBottom_toTopOf="@+id/btn_gps_art"
+        app:layout_constraintBottom_toTopOf="@+id/card_bottom_dashboard"
         app:layout_constraintEnd_toEndOf="parent">
 
         <ImageView
@@ -220,25 +203,6 @@
             android:padding="8dp"
             android:src="@drawable/ic_zoom_out" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/btn_gps_art"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="20dp"
-        android:background="@drawable/bg_badge_orange"
-        android:drawableStart="@drawable/ic_pencil"
-        android:drawablePadding="6dp"
-        android:fontFamily="monospace"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp"
-        android:text="GPS ART"
-        android:textColor="@color/tab_active_text"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@+id/card_bottom_dashboard"
-        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- LAYER 3: FOREGROUND BOTTOM DASHBOARD -->
     <com.google.android.material.card.MaterialCardView
@@ -481,53 +445,7 @@
 
             </LinearLayout>
 
-            <!-- Lap Prediction Row -->
-            <RelativeLayout
-                android:id="@+id/layout_lap_prediction"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_sub_card"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="10dp">
 
-                <TextView
-                    android:id="@+id/badge_lap_number"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:background="@drawable/bg_badge_dark"
-                    android:fontFamily="monospace"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="2dp"
-                    android:text="LAP 06"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_lap_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:layout_marginStart="8dp"
-                    android:layout_toEndOf="@+id/badge_lap_number"
-                    android:text="Km 5-6 Pace Dự Kiến:"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/tv_predicted_pace_diff"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:fontFamily="monospace"
-                    android:text="5'12&quot; (-0'06&quot;)"
-                    android:textColor="@color/neon_green"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
 
             <!-- Bottom Action Buttons -->
             <LinearLayout
