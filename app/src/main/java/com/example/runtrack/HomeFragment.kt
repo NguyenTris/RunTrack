@@ -350,6 +350,10 @@ class HomeFragment : Fragment() {
         loadRecoveryAndProfile()
         loadHomeStats()
         loadLastRun()
+        val ctx = context
+        if (!hasLoadedRealRoutes && ctx != null && com.example.runtrack.util.DeviceLocationHelper.hasLocationPermission(ctx)) {
+            loadRealSuggestedRoutes()
+        }
     }
 
     private fun loadLastRun() {
@@ -576,6 +580,8 @@ class HomeFragment : Fragment() {
 
     private var suggestedLat: Double? = null
     private var suggestedLon: Double? = null
+    private var hasLoadedRealRoutes = false
+    private var isLoadingRealRoutes = false
 
     private fun setupHotRoutesRecyclerView() {
         val ctx = context ?: return
@@ -594,6 +600,8 @@ class HomeFragment : Fragment() {
 
     private fun loadRealSuggestedRoutes() {
         val ctx = context ?: return
+        if (isLoadingRealRoutes) return
+        isLoadingRealRoutes = true
         val fallbackItem = listOf(
             HotRoute(
                 id = "",
@@ -608,23 +616,31 @@ class HomeFragment : Fragment() {
         hotRoutesAdapter.updateList(fallbackItem)
 
         com.example.runtrack.util.DeviceLocationHelper.requestCurrentLocation(ctx) { loc ->
-            if (!isAdded || loc == null) return@requestCurrentLocation
+            if (!isAdded || loc == null) {
+                isLoadingRealRoutes = false
+                return@requestCurrentLocation
+            }
             suggestedLat = loc.latitude
             suggestedLon = loc.longitude
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                val area = com.example.runtrack.util.DeviceLocationHelper.resolveAreaLabel(
-                    ctx,
-                    loc.latitude,
-                    loc.longitude
-                )
-                val routes = runCatching {
-                    ApiClient.instance.getGpsArtRoutes(loc.latitude, loc.longitude, area).body()
-                }.getOrNull().orEmpty()
-                if (routes.isNotEmpty()) {
-                    val items = routes.map { GpsArtMapHelper.toHotRoute(it) }
-                    activity?.runOnUiThread {
-                        if (isAdded) hotRoutesAdapter.updateList(items)
+                try {
+                    val area = com.example.runtrack.util.DeviceLocationHelper.resolveAreaLabel(
+                        ctx,
+                        loc.latitude,
+                        loc.longitude
+                    )
+                    val routes = runCatching {
+                        ApiClient.instance.getGpsArtRoutes(loc.latitude, loc.longitude, area).body()
+                    }.getOrNull().orEmpty()
+                    if (routes.isNotEmpty()) {
+                        hasLoadedRealRoutes = true
+                        val items = routes.map { GpsArtMapHelper.toHotRoute(it) }
+                        activity?.runOnUiThread {
+                            if (isAdded) hotRoutesAdapter.updateList(items)
+                        }
                     }
+                } finally {
+                    isLoadingRealRoutes = false
                 }
             }
         }

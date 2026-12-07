@@ -14,6 +14,8 @@ import com.example.runtrack.network.model.community.ClubInvitationDto
 import com.example.runtrack.network.model.community.CreateClubEventRequest
 import com.example.runtrack.network.model.community.CreateClubRequest
 import com.example.runtrack.network.model.community.GpsArtRouteDto
+import com.example.runtrack.network.model.community.MatchDrawingRequest
+import com.example.runtrack.network.model.community.MatchDrawingResponse
 import com.example.runtrack.network.model.community.MyClubsResponse
 import com.example.runtrack.network.model.dashboard.ActivityCreateRequest
 import com.example.runtrack.network.model.dashboard.ActivityItem
@@ -119,6 +121,11 @@ interface ApiService {
         @Query("lon") lon: Double? = null,
         @Query("city") city: String? = null
     ): Response<List<GpsArtRouteDto>>
+
+    @POST("gps-art/match-drawing")
+    suspend fun matchDrawnRoute(
+        @Body request: MatchDrawingRequest
+    ): Response<MatchDrawingResponse>
 
     @GET("user/profile")
     suspend fun getUserProfile(

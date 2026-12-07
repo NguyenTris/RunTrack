@@ -81,3 +81,30 @@ data class GpsArtRouteDto(
     val icon_key: String = "target",
     val points: List<RoutePointDto> = emptyList()
 )
+
+data class MatchDrawingRequest(
+    val points: List<RoutePointDto>,
+    val snap_to_road: Boolean,
+    val name: String? = null,
+    val city: String? = null
+)
+
+data class MatchDrawingResponse(
+    val id: Int = 0,
+    val name: String = "",
+    val distance_km: Double = 0.0,
+    val city: String = "",
+    val icon_key: String = "target",
+    val snapped: Boolean = false,
+    val match_score: Int = 0,
+    val points: List<RoutePointDto> = emptyList()
+) {
+    fun toRouteDto(): GpsArtRouteDto = GpsArtRouteDto(
+        id = id.toString(),
+        name = name,
+        distance_km = distance_km,
+        city = city,
+        icon_key = icon_key,
+        points = points
+    )
+}
