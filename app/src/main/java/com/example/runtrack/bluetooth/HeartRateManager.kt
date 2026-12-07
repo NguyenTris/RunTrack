@@ -32,7 +32,13 @@ object HeartRateManager {
 
     private val listeners = CopyOnWriteArrayList<Listener>()
     private var bleManager: BleHeartRateManager? = null
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler by lazy {
+        try {
+            Handler(Looper.getMainLooper())
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     var isMockModeEnabled: Boolean = false
         private set
@@ -165,15 +171,19 @@ object HeartRateManager {
                 currentHeartRateData = data
                 notifyHeartRateData(data)
 
-                mainHandler.postDelayed(this, 1500L) // Cập nhật mỗi 1.5 giây
+                mainHandler?.postDelayed(this, 1500L) // Cập nhật mỗi 1.5 giây
             }
         }
 
-        mainHandler.post(mockRunnable!!)
+        val runnable = mockRunnable
+        if (runnable != null) {
+            runnable.run()
+            mainHandler?.post(runnable)
+        }
     }
 
     private fun stopMockGenerator() {
-        mockRunnable?.let { mainHandler.removeCallbacks(it) }
+        mockRunnable?.let { runnable -> mainHandler?.removeCallbacks(runnable) }
         mockRunnable = null
     }
 
