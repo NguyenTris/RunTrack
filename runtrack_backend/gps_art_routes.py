@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from road_routing import match_drawn_route
+from drawing_snap import match_drawn_route
 from schemas import RoutePoint
 
 router = APIRouter(tags=["Community & GPS Art"])
@@ -24,6 +24,8 @@ class MatchDrawingResponse(BaseModel):
     icon_key: str
     snapped: bool
     match_score: int
+    closed_loop: bool = False
+    reason: Optional[str] = None
     points: list[RoutePoint]
 
 
