@@ -107,6 +107,11 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private var totalRealDistanceMeters = 0.0
     private val recordedPoints: MutableList<RoutePointDto> = mutableListOf()
 
+    // Real-time Heart Rate variables
+    private var currentHeartRateBpm: Int = 0
+    private val recordedHeartRates: MutableList<Int> = mutableListOf()
+    private var hrListener: com.example.runtrack.bluetooth.HeartRateManager.Listener? = null
+
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -145,8 +150,21 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         initActiveSessionOrParseExtras()
         initViews()
         attachGoogleMap()
+        setupHeartRateListener()
         updateLiveMetricsUi()
         startRunTimer()
+    }
+
+    private fun setupHeartRateListener() {
+        hrListener = object : com.example.runtrack.bluetooth.HeartRateManager.Listener {
+            override fun onHeartRateDataReceived(data: com.example.runtrack.bluetooth.HeartRateData) {
+                currentHeartRateBpm = data.heartRate
+                runOnUiThread {
+                    updateLiveMetricsUi()
+                }
+            }
+        }
+        com.example.runtrack.bluetooth.HeartRateManager.registerListener(hrListener!!)
     }
 
     private fun initActiveSessionOrParseExtras() {
@@ -176,6 +194,10 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         super.onDestroy()
         stopLocationUpdates()
         timerJob?.cancel()
+
+        hrListener?.let {
+            com.example.runtrack.bluetooth.HeartRateManager.unregisterListener(it)
+        }
 
         textToSpeech?.stop()
         textToSpeech?.shutdown()
@@ -266,6 +288,33 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             btn.setOnClickListener { stopAndSaveRun(btn) }
         }
         setupMapControls()
+
+        val btnMockHr = findViewById<TextView>(R.id.btn_mock_hr_toggle)
+        if (BuildConfig.DEBUG) {
+            btnMockHr?.visibility = View.VISIBLE
+            fun updateMockBtnUi() {
+                if (com.example.runtrack.bluetooth.HeartRateManager.isMockModeEnabled) {
+                    btnMockHr?.text = "MOCK HR: ON"
+                    btnMockHr?.setBackgroundResource(R.drawable.bg_badge_cyan)
+                } else {
+                    btnMockHr?.text = "MOCK HR: OFF"
+                    btnMockHr?.setBackgroundResource(R.drawable.bg_badge_orange)
+                }
+            }
+            updateMockBtnUi()
+            btnMockHr?.setOnClickListener {
+                com.example.runtrack.bluetooth.HeartRateManager.toggleMockMode()
+                updateMockBtnUi()
+                val stateMsg = if (com.example.runtrack.bluetooth.HeartRateManager.isMockModeEnabled) {
+                    "Đã bật giả lập nhịp tim (115–172 bpm)"
+                } else {
+                    "Đã tắt giả lập nhịp tim"
+                }
+                Toast.makeText(this@TrackingActivity, stateMsg, Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            btnMockHr?.visibility = View.GONE
+        }
     }
 
     private fun setupHudSubCards() {
@@ -557,6 +606,11 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 if (!isPaused && !isAutoPaused && !isStopping) {
                     elapsedSeconds += 1
                     ActiveRunManager.elapsedSeconds = elapsedSeconds
+
+                    if (currentHeartRateBpm > 0) {
+                        recordedHeartRates.add(currentHeartRateBpm)
+                    }
+
                     updateLiveMetricsUi()
                 }
             }
@@ -653,8 +707,8 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 tvVal.text = cal.toString()
             }
             com.example.runtrack.util.HudMetricType.HEART_RATE -> {
-                val hr = if (elapsedSec > 0) 145 + (elapsedSec % 10) - 5 else 145
-                tvVal.text = hr.toString()
+                val hr = if (currentHeartRateBpm > 0) currentHeartRateBpm else 0
+                tvVal.text = if (hr > 0) hr.toString() else "--"
             }
         }
     }
@@ -683,13 +737,23 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             lastRealLocation?.let { listOf(RoutePointDto(it.latitude, it.longitude)) } ?: emptyList()
         }
 
+        val avgHeartRate = if (recordedHeartRates.isNotEmpty()) {
+            recordedHeartRates.average().roundToInt()
+        } else if (currentHeartRateBpm > 0) {
+            currentHeartRateBpm
+        } else {
+            145
+        }
+
         val request = ActivityCreateRequest(
             title = runTitle,
             distance_km = distanceKm,
             duration_seconds = durationSeconds,
             avg_pace_seconds = avgPaceSeconds,
             calories_burned = caloriesBurned,
-            route_points = pointsPayload
+            avg_heart_rate = avgHeartRate,
+            route_points = pointsPayload,
+            heart_rate_samples = recordedHeartRates.toList()
         )
 
         lifecycleScope.launch {
@@ -706,13 +770,21 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 duration_seconds = durationSeconds,
                 avg_pace_seconds = avgPaceSeconds,
                 calories_burned = caloriesBurned,
-                avg_heart_rate = 145,
-                route_points = pointsPayload
+                avg_heart_rate = avgHeartRate,
+                route_points = pointsPayload,
+                heart_rate_samples = recordedHeartRates.toList()
             )
             val finalItem = if (baseItem.route_points.isNullOrEmpty()) {
-                baseItem.copy(route_points = pointsPayload)
+                baseItem.copy(
+                    route_points = pointsPayload,
+                    avg_heart_rate = avgHeartRate,
+                    heart_rate_samples = recordedHeartRates.toList()
+                )
             } else {
-                baseItem
+                baseItem.copy(
+                    avg_heart_rate = avgHeartRate,
+                    heart_rate_samples = recordedHeartRates.toList()
+                )
             }
             openRunSummary(finalItem, saved)
         }

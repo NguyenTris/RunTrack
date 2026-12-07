@@ -29,7 +29,8 @@ data class ActivityItem(
     val start_time: String? = null,
     val created_at: String? = null,
     val run_date: String? = null,
-    val route_points: List<RoutePointDto>? = null
+    val route_points: List<RoutePointDto>? = null,
+    val heart_rate_samples: List<Int>? = null
 )
 
 data class ActivityCreateRequest(
@@ -40,7 +41,8 @@ data class ActivityCreateRequest(
     val avg_pace_seconds: Int? = null,
     val calories_burned: Int? = null,
     val avg_heart_rate: Int? = 145,
-    val route_points: List<RoutePointDto>? = null
+    val route_points: List<RoutePointDto>? = null,
+    val heart_rate_samples: List<Int>? = null
 )
 
 data class WeeklyActivityDay(
