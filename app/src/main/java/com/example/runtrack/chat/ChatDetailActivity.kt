@@ -73,7 +73,6 @@ class ChatDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_chat_detail)
-        ChatDetailUiHelper.applySystemInsets(findViewById(R.id.root_chat_detail))
 
         currentUserId = SessionManager.getUserId(this)
         readIntentExtras()
@@ -81,6 +80,7 @@ class ChatDetailActivity : AppCompatActivity() {
         initHeader(partnerName, isGroup, intent.getBooleanExtra("EXTRA_IS_ONLINE", false))
         initMessagesRecyclerView()
         initInput()
+        ChatKeyboardInsetHelper.applyChatInsetsAndAutoScroll(findViewById(R.id.root_chat_detail), rvMessages, etInput)
         initWebSocket()
 
         resolveConversationAndLoad()
@@ -227,6 +227,7 @@ class ChatDetailActivity : AppCompatActivity() {
                     val label = if (isGroup && userName.isNotBlank()) "$userName đang nhập..." else "Đang nhập..."
                     tvTypingIndicator?.text = label
                     tvTypingIndicator?.visibility = View.VISIBLE
+                    ChatKeyboardInsetHelper.scrollToLatest(rvMessages, smooth = true)
                     mainHandler.postDelayed(hidePartnerTypingRunnable, 4000L)
                 } else {
                     tvTypingIndicator?.visibility = View.GONE

@@ -102,7 +102,9 @@ object ChatDetailUiHelper {
         root?.let {
             ViewCompat.setOnApplyWindowInsetsListener(it) { _, insets ->
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                it.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val bottom = ChatKeyboardInsetHelper.computeBottomPadding(bars.bottom, ime.bottom)
+                it.setPadding(bars.left, bars.top, bars.right, bottom)
                 insets
             }
         }
