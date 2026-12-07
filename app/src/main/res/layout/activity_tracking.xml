@@ -84,23 +84,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/btn_mock_hr_toggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_toStartOf="@id/iv_profile_avatar"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_badge_orange"
-            android:fontFamily="monospace"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="4dp"
-            android:text="MOCK HR: OFF"
-            android:textColor="@color/white"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/iv_profile_avatar"
             android:layout_width="36dp"

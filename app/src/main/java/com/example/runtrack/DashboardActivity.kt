@@ -254,13 +254,6 @@ class DashboardActivity : BaseActivity() {
         layoutHrvPill?.setOnClickListener {
             checkAndRequestBlePermissions()
         }
-
-        // Nhấn giữ ô HRV để kích hoạt dữ liệu mẫu (cho mục đích test/demo nhanh)
-        layoutHrvPill?.setOnLongClickListener {
-            tvHrvValue?.text = "64 ms • Tốt"
-            Toast.makeText(this, "Đã bật chế độ HRV demo: 64 ms (Tốt)", Toast.LENGTH_SHORT).show()
-            true
-        }
     }
 
     // ========================================================

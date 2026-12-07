@@ -185,22 +185,6 @@ class BleDevicesFragment : Fragment() {
                 }
             }
         }
-
-        val layoutMock = view.findViewById<View>(R.id.layout_mock_hr_debug)
-        val switchMock = view.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switch_mock_hr)
-
-        if (BuildConfig.DEBUG) {
-            layoutMock?.visibility = View.VISIBLE
-            switchMock?.isChecked = HeartRateManager.isMockModeEnabled
-
-            switchMock?.setOnCheckedChangeListener { _, isChecked ->
-                HeartRateManager.setMockMode(isChecked)
-                val msg = if (isChecked) "Đã bật giả lập nhịp tim (115–172 bpm)" else "Đã tắt giả lập nhịp tim"
-                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            layoutMock?.visibility = View.GONE
-        }
     }
 
     private fun checkHealthConnectState() {

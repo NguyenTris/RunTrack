@@ -257,57 +257,6 @@
                 </RelativeLayout>
             </LinearLayout>
 
-            <!-- DEBUG SECTION: MOCK HEART RATE FOR EMULATOR -->
-            <LinearLayout
-                android:id="@+id/layout_mock_hr_debug"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_profile_card"
-                android:orientation="vertical"
-                android:padding="14dp"
-                android:visibility="gone">
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
-                        android:layout_toStartOf="@id/switch_mock_hr"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:text="GIẢ LẬP NHỊP TIM (EMULATOR TEST)"
-                            android:textColor="@color/text_accent_orange"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tv_mock_hr_sub"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:fontFamily="sans-serif"
-                            android:text="Phát luồng nhịp tim tự nhiên (115–172 bpm) dùng để kiểm thử toàn bộ app trên máy ảo."
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/switch_mock_hr"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true" />
-                </RelativeLayout>
-            </LinearLayout>
-
         </LinearLayout>
     </ScrollView>
 

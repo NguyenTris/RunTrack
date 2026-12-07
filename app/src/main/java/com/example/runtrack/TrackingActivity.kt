@@ -290,33 +290,6 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             btn.setOnClickListener { stopAndSaveRun(btn) }
         }
         setupMapControls()
-
-        val btnMockHr = findViewById<TextView>(R.id.btn_mock_hr_toggle)
-        if (BuildConfig.DEBUG) {
-            btnMockHr?.visibility = View.VISIBLE
-            fun updateMockBtnUi() {
-                if (com.example.runtrack.bluetooth.HeartRateManager.isMockModeEnabled) {
-                    btnMockHr?.text = "MOCK HR: ON"
-                    btnMockHr?.setBackgroundResource(R.drawable.bg_badge_cyan)
-                } else {
-                    btnMockHr?.text = "MOCK HR: OFF"
-                    btnMockHr?.setBackgroundResource(R.drawable.bg_badge_orange)
-                }
-            }
-            updateMockBtnUi()
-            btnMockHr?.setOnClickListener {
-                com.example.runtrack.bluetooth.HeartRateManager.toggleMockMode()
-                updateMockBtnUi()
-                val stateMsg = if (com.example.runtrack.bluetooth.HeartRateManager.isMockModeEnabled) {
-                    "Đã bật giả lập nhịp tim (115–172 bpm)"
-                } else {
-                    "Đã tắt giả lập nhịp tim"
-                }
-                Toast.makeText(this@TrackingActivity, stateMsg, Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            btnMockHr?.visibility = View.GONE
-        }
     }
 
     private fun setupHudSubCards() {
