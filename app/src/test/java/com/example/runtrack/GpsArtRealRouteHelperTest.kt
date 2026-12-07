@@ -3,6 +3,7 @@ package com.example.runtrack
 import com.example.runtrack.network.model.community.GpsArtRouteDto
 import com.example.runtrack.network.model.dashboard.RoutePointDto
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,13 +24,14 @@ class GpsArtRealRouteHelperTest {
 
     @Test
     fun toHotRoute_andToSuggestion_mapRealRouteMetadata() {
+        val points = listOf(RoutePointDto(10.87, 106.803), RoutePointDto(10.872, 106.805))
         val dto = GpsArtRouteDto(
             id = "102",
             name = "Vòng Chạy Chuẩn 5K",
             distance_km = 5.15,
             city = "Thủ Đức",
             icon_key = "heart",
-            points = listOf(RoutePointDto(10.87, 106.803), RoutePointDto(10.872, 106.805))
+            points = points
         )
         val hot = GpsArtMapHelper.toHotRoute(dto)
         assertEquals("102", hot.id)
@@ -37,10 +39,18 @@ class GpsArtRealRouteHelperTest {
         assertEquals("Thủ Đức • Bám đường thật", hot.subtitle)
         assertEquals("5.2 KM", hot.distance)
         assertEquals("5K ROAD", hot.badgeTag)
+        assertEquals(points, hot.points)
 
         val suggestion = GpsArtMapHelper.toSuggestion(dto)
         assertEquals("5.15 KM", suggestion.distance)
         assertEquals(R.drawable.ic_heart, suggestion.iconResId)
         assertEquals(R.drawable.ic_dinosaur, GpsArtMapHelper.resolveIconRes("dino"))
+    }
+
+    @Test
+    fun drawMiniRouteBitmap_returnsNullForInsufficientPoints() {
+        assertNull(GpsArtMapHelper.drawMiniRouteBitmap(null))
+        assertNull(GpsArtMapHelper.drawMiniRouteBitmap(emptyList()))
+        assertNull(GpsArtMapHelper.drawMiniRouteBitmap(listOf(RoutePointDto(10.0, 106.0))))
     }
 }

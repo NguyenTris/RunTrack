@@ -4,6 +4,11 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.view.View
 import android.widget.TextView
 import com.example.runtrack.network.ApiClient
@@ -43,6 +48,60 @@ object GpsArtMapHelper {
         iconResId = resolveIconRes(route.icon_key)
     )
 
+    fun drawMiniRouteBitmap(points: List<RoutePointDto>?): Bitmap? {
+        if (points.isNullOrEmpty() || points.size < 2) return null
+        return try {
+            val width = 320
+            val height = 200
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.parseColor("#1E293B"))
+
+            var minLat = Double.MAX_VALUE
+            var maxLat = -Double.MAX_VALUE
+            var minLng = Double.MAX_VALUE
+            var maxLng = -Double.MAX_VALUE
+
+            for (pt in points) {
+                if (pt.lat < minLat) minLat = pt.lat
+                if (pt.lat > maxLat) maxLat = pt.lat
+                if (pt.lng < minLng) minLng = pt.lng
+                if (pt.lng > maxLng) maxLng = pt.lng
+            }
+
+            val latDiff = if (maxLat - minLat == 0.0) 0.0001 else maxLat - minLat
+            val lngDiff = if (maxLng - minLng == 0.0) 0.0001 else maxLng - minLng
+
+            val paint = Paint().apply {
+                color = Color.parseColor("#39FF14")
+                strokeWidth = 8f
+                style = Paint.Style.STROKE
+                isAntiAlias = true
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+
+            val padding = 35f
+            val drawW = width - 2 * padding
+            val drawH = height - 2 * padding
+
+            val path = Path()
+            for ((index, pt) in points.withIndex()) {
+                val x = (padding + ((pt.lng - minLng) / lngDiff) * drawW).toFloat()
+                val y = (height - padding - ((pt.lat - minLat) / latDiff) * drawH).toFloat()
+                if (index == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+            canvas.drawPath(path, paint)
+            bitmap
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun toHotRoute(route: GpsArtRouteDto): HotRoute {
         val area = route.city.ifBlank { "Gần vị trí của bạn" }
         val tag = when (route.icon_key.lowercase()) {
@@ -51,10 +110,17 @@ object GpsArtMapHelper {
             "dinosaur", "dino" -> "LONG RUN"
             else -> "GPS ROUTE"
         }
+        val bitmap = drawMiniRouteBitmap(route.points)
         return HotRoute(
-            route.id, route.name, "$area • Bám đường thật",
-            String.format(Locale.US, "%.1f KM", route.distance_km),
-            tag, formatEtaRange(route.distance_km), R.drawable.ic_map_placeholder
+            id = route.id,
+            title = route.name,
+            subtitle = "$area • Bám đường thật",
+            distance = String.format(Locale.US, "%.1f KM", route.distance_km),
+            badgeTag = tag,
+            runsCount = formatEtaRange(route.distance_km),
+            imageResId = R.drawable.ic_map_placeholder,
+            points = route.points,
+            routeBitmap = bitmap
         )
     }
 
@@ -134,7 +200,7 @@ object GpsArtMapHelper {
     suspend fun fetchAreaAndRoutes(context: Context, lat: Double, lon: Double): Pair<String, List<GpsArtRouteDto>> {
         val area = withContext(Dispatchers.IO) { DeviceLocationHelper.resolveAreaLabel(context, lat, lon) }
         val loaded = withContext(Dispatchers.IO) {
-            runCatching { ApiClient.instance.getGpsArtRoutes(lat = lat, lon = lon, city = area) }
+            runCatching { ApiClient.instance.getGpsArtRoutes(lat = null, lon = null, city = area) }
                 .getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
         }
         return area to GpsArtRouteEditorHelper.mergeSavedAndLoaded(SavedGpsRouteStore.getSavedRoutes(context), loaded)
