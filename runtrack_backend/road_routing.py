@@ -264,41 +264,12 @@ async def match_drawn_route(
     name: Optional[str] = None,
     city_label: Optional[str] = None,
 ) -> dict:
-    """Khớp nét vẽ tay lên mạng lưới đường phố OSRM hoặc trả về tuyến vẽ tự do."""
-    cleaned_coords = [(round(pt.lat, 6), round(pt.lng, 6)) for pt in points]
-    cleaned_points = [RoutePoint(lat=la, lng=lo) for la, lo in cleaned_coords]
-    raw_km = compute_path_distance_km(cleaned_coords)
-    route_name = (name or "").strip() or "Tuyến vẽ tay của bạn"
-    area_name = (city_label or "").strip() or "Gần vị trí của bạn"
+    """Khớp nét vẽ tay lên mạng lưới đường phố OSRM qua module drawing_snap."""
+    from drawing_snap import match_drawn_route as _match_drawn_route
 
-    out_points = cleaned_points
-    distance_km = round(raw_km, 2)
-    snapped = False
-    match_score = 100
-
-    if snap_to_road:
-        waypoints = simplify_drawn_waypoints(cleaned_coords)
-        routed = None
-        if len(waypoints) >= 2:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                routed = await fetch_osrm_foot_route(client, waypoints, min_distance_m=50.0)
-        if routed is not None:
-            dist_m, snapped_points = routed
-            actual_km = dist_m / 1000.0
-            out_points = snapped_points
-            distance_km = round(actual_km, 2)
-            snapped = True
-            match_score = compute_match_score(raw_km, actual_km, True)
-        else:
-            match_score = compute_match_score(raw_km, raw_km, False)
-
-    return {
-        "id": 9001,
-        "name": route_name,
-        "distance_km": distance_km,
-        "city": area_name,
-        "icon_key": "pencil",
-        "snapped": snapped,
-        "match_score": match_score,
-        "points": out_points,
-    }
+    return await _match_drawn_route(
+        points,
+        snap_to_road=snap_to_road,
+        name=name,
+        city_label=city_label,
+    )
