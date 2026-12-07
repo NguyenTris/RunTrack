@@ -41,7 +41,14 @@ class HotRoutesAdapter(
         holder.tvDistancePill.text = item.distance
         holder.tvBadgeTag.text = item.badgeTag
         holder.tvRunsCount.text = item.runsCount
-        holder.ivRouteImage.setImageResource(item.imageResId)
+
+        if (item.routeBitmap != null) {
+            holder.ivRouteImage.setImageBitmap(item.routeBitmap)
+            holder.ivRouteImage.setPadding(0, 0, 0, 0)
+            holder.ivRouteImage.scaleType = ImageView.ScaleType.CENTER_CROP
+        } else {
+            holder.ivRouteImage.setImageResource(item.imageResId)
+        }
 
         holder.btnLoadMap.setOnClickListener {
             onItemClick(item)

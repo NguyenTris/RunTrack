@@ -616,21 +616,25 @@ class HomeFragment : Fragment() {
         hotRoutesAdapter.updateList(fallbackItem)
 
         com.example.runtrack.util.DeviceLocationHelper.requestCurrentLocation(ctx) { loc ->
-            if (!isAdded || loc == null) {
+            if (!isAdded) {
                 isLoadingRealRoutes = false
                 return@requestCurrentLocation
             }
-            suggestedLat = loc.latitude
-            suggestedLon = loc.longitude
+            if (loc != null) {
+                suggestedLat = loc.latitude
+                suggestedLon = loc.longitude
+            }
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                 try {
-                    val area = com.example.runtrack.util.DeviceLocationHelper.resolveAreaLabel(
-                        ctx,
-                        loc.latitude,
-                        loc.longitude
-                    )
+                    val area = if (loc != null) {
+                        com.example.runtrack.util.DeviceLocationHelper.resolveAreaLabel(
+                            ctx,
+                            loc.latitude,
+                            loc.longitude
+                        )
+                    } else null
                     val routes = runCatching {
-                        ApiClient.instance.getGpsArtRoutes(loc.latitude, loc.longitude, area).body()
+                        ApiClient.instance.getGpsArtRoutes(lat = null, lon = null, city = area).body()
                     }.getOrNull().orEmpty()
                     if (routes.isNotEmpty()) {
                         hasLoadedRealRoutes = true
