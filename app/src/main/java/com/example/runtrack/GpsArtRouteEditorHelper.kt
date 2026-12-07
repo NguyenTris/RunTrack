@@ -19,10 +19,13 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 data class DrawnRouteResolution(
-    val route: GpsArtRouteDto,
+    val route: GpsArtRouteDto?,
     val isSnapped: Boolean,
+    val accepted: Boolean,
+    val closedLoop: Boolean,
     val statusDesc: String,
-    val progressPercent: Int
+    val progressPercent: Int,
+    val errorReason: String? = null
 )
 
 object SavedGpsRouteStore {
@@ -32,8 +35,8 @@ object SavedGpsRouteStore {
     private val gson = Gson()
 
     fun getSavedRoutes(context: Context): List<GpsArtRouteDto> {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_SAVED_ROUTES, null) ?: return emptyList()
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_SAVED_ROUTES, null)
+            ?: return emptyList()
         return runCatching {
             val type = object : TypeToken<List<GpsArtRouteDto>>() {}.type
             gson.fromJson<List<GpsArtRouteDto>>(raw, type).orEmpty()
@@ -41,12 +44,8 @@ object SavedGpsRouteStore {
     }
 
     fun saveRoute(context: Context, route: GpsArtRouteDto): List<GpsArtRouteDto> {
-        val existing = getSavedRoutes(context).filterNot { it.id == route.id }
-        val updated = (listOf(route) + existing).take(MAX_SAVED_ROUTES)
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_SAVED_ROUTES, gson.toJson(updated))
-            .apply()
+        val updated = (listOf(route) + getSavedRoutes(context).filterNot { it.id == route.id }).take(MAX_SAVED_ROUTES)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_SAVED_ROUTES, gson.toJson(updated)).apply()
         return updated
     }
 }
@@ -56,10 +55,7 @@ object GpsArtRouteEditorHelper {
     fun projectPointsToGeo(map: GoogleMap, screenPoints: List<Point>): List<RoutePointDto> {
         val projection = map.projection
         return screenPoints.mapNotNull { pt ->
-            runCatching {
-                val latLng = projection.fromScreenLocation(pt)
-                RoutePointDto(latLng.latitude, latLng.longitude)
-            }.getOrNull()
+            runCatching { projection.fromScreenLocation(pt).let { RoutePointDto(it.latitude, it.longitude) } }.getOrNull()
         }
     }
 
@@ -69,10 +65,8 @@ object GpsArtRouteEditorHelper {
         val tabSuggest = root.findViewById<TextView>(R.id.tab_load_ai_sample)
         val activeColor = ContextCompat.getColor(ctx, R.color.tab_active_text)
         val inactiveColor = ContextCompat.getColor(ctx, R.color.text_primary)
-
         tabDraw?.setBackgroundResource(if (isDrawMode) R.drawable.bg_segment_active else R.drawable.bg_segment_inactive)
         tabDraw?.setTextColor(if (isDrawMode) activeColor else inactiveColor)
-
         tabSuggest?.setBackgroundResource(if (!isDrawMode) R.drawable.bg_segment_active else R.drawable.bg_segment_inactive)
         tabSuggest?.setTextColor(if (!isDrawMode) activeColor else inactiveColor)
     }
@@ -80,22 +74,23 @@ object GpsArtRouteEditorHelper {
     fun updateDrawingToolbar(
         root: View,
         isDrawMode: Boolean,
+        isCanvasDrawing: Boolean,
         canUndo: Boolean,
         canRedo: Boolean,
         hasPoints: Boolean
     ) {
         val pencil = root.findViewById<View>(R.id.btn_draw_pencil)
-        val eraser = root.findViewById<View>(R.id.btn_draw_eraser)
-        val undo = root.findViewById<View>(R.id.btn_draw_undo)
-        val redo = root.findViewById<View>(R.id.btn_draw_redo)
+        val pencilActive = isDrawMode && isCanvasDrawing
+        pencil?.setBackgroundResource(if (pencilActive) R.drawable.hud_badge_cyan else R.drawable.bg_sub_card)
+        pencil?.alpha = if (pencilActive) 1.0f else if (isDrawMode) 0.65f else 0.5f
+        setToolState(root.findViewById(R.id.btn_draw_eraser), hasPoints)
+        setToolState(root.findViewById(R.id.btn_draw_undo), canUndo)
+        setToolState(root.findViewById(R.id.btn_draw_redo), canRedo)
+    }
 
-        pencil?.alpha = if (isDrawMode) 1.0f else 0.72f
-        eraser?.isEnabled = hasPoints
-        eraser?.alpha = if (hasPoints) 1.0f else 0.4f
-        undo?.isEnabled = canUndo
-        undo?.alpha = if (canUndo) 1.0f else 0.4f
-        redo?.isEnabled = canRedo
-        redo?.alpha = if (canRedo) 1.0f else 0.4f
+    private fun setToolState(view: View?, enabled: Boolean) {
+        view?.isEnabled = enabled
+        view?.alpha = if (enabled) 1.0f else 0.4f
     }
 
     fun bindEngineStatus(root: View, desc: String, percent: Int) {
@@ -113,13 +108,8 @@ object GpsArtRouteEditorHelper {
             subView?.text = "Chọn gợi ý hoặc vẽ tay"
             return
         }
-        if (isSnapped) {
-            titleView?.text = "Đường Phố Thật"
-            subView?.text = "${route.points.size} điểm bám OSRM"
-        } else {
-            titleView?.text = "Phác Thảo Tự Do"
-            subView?.text = "${route.points.size} điểm vẽ tay"
-        }
+        titleView?.text = if (isSnapped) "Đường Phố Thật" else "Phác Thảo Tự Do"
+        subView?.text = if (isSnapped) "${route.points.size} điểm bám OSRM" else "${route.points.size} điểm vẽ tay"
     }
 
     fun bindSuggestionsCount(root: View, count: Int) {
@@ -130,75 +120,115 @@ object GpsArtRouteEditorHelper {
         root.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "CHẠM BẢN ĐỒ ĐỂ VẼ"
         root.findViewById<TextView>(R.id.tv_map_location_badge)?.text = areaLabel
         root.findViewById<TextView>(R.id.tv_route_distance_value)?.text = "-- KM"
-        root.findViewById<TextView>(R.id.tv_route_turns_sub)?.text = "Quẹt ngón tay trên bản đồ"
-        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text =
-            if (isSnapEnabled) "OSRM ROAD" else "VẼ TỰ DO"
+        root.findViewById<TextView>(R.id.tv_route_turns_sub)?.text = "Chạm hoặc quẹt trên bản đồ"
+        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text = if (isSnapEnabled) "OSRM ROAD" else "VẼ TỰ DO"
         root.findViewById<TextView>(R.id.tv_route_eta_value)?.text = "-- PHÚT"
         bindTerrainSummary(root, null, isSnapEnabled)
         bindEngineStatus(
             root,
-            if (isSnapEnabled) "Sẵn sàng vẽ tay và tự động bám đường phố OSRM."
-            else "Sẵn sàng phác thảo tự do trên bản đồ.",
+            if (isSnapEnabled) "Sẵn sàng vẽ tay và tự động bám đường phố OSRM." else "Sẵn sàng phác thảo tự do trên bản đồ.",
             0
         )
     }
 
-    fun mergeSavedAndLoaded(
-        saved: List<GpsArtRouteDto>,
-        loaded: List<GpsArtRouteDto>
-    ): List<GpsArtRouteDto> {
-        val seenIds = HashSet<String>()
-        val result = ArrayList<GpsArtRouteDto>(saved.size + loaded.size)
-        for (item in saved + loaded) {
-            if (seenIds.add(item.id)) result.add(item)
+    fun bindSinglePointUi(root: View?, map: GoogleMap?, pts: List<RoutePointDto>, areaLabel: String, isSnapEnabled: Boolean) {
+        map?.let { GpsArtMapHelper.drawCustomPath(it, pts, false, "Điểm xuất phát") }
+        root?.let {
+            resetEmptyDrawingMetrics(it, areaLabel, isSnapEnabled)
+            it.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "ĐÃ CHỌN ĐIỂM ĐẦU • CHẠM/VẼ TIẾP"
+            bindEngineStatus(it, "Đã chọn điểm xuất phát. Chạm thêm điểm hoặc vẽ nét nối tiếp.", 10)
         }
-        return result
+    }
+
+    fun bindRouteVisuals(
+        root: View?,
+        map: GoogleMap?,
+        route: GpsArtRouteDto,
+        isSnapped: Boolean,
+        areaLabel: String,
+        statusDesc: String,
+        progressPercent: Int
+    ) {
+        map?.let { GpsArtMapHelper.drawCustomPath(it, route.points, isSnapped, route.name) }
+        root?.let {
+            GpsArtMapHelper.bindRouteMetrics(it, route, areaLabel, isSnapped)
+            bindTerrainSummary(it, route, isSnapped)
+            bindEngineStatus(it, statusDesc, progressPercent)
+        }
+    }
+
+    fun restoreAfterReject(
+        root: View?,
+        map: GoogleMap?,
+        remaining: List<RoutePointDto>,
+        prevRoute: GpsArtRouteDto?,
+        areaLabel: String,
+        isSnapEnabled: Boolean,
+        rollbackOnReject: Boolean,
+        reason: String
+    ): GpsArtRouteDto? {
+        if (remaining.size >= 2 && rollbackOnReject && prevRoute != null) {
+            bindRouteVisuals(root, map, prevRoute, isSnapEnabled, areaLabel, reason, 0)
+            return prevRoute
+        }
+        if (remaining.size == 1) {
+            bindSinglePointUi(root, map, remaining, areaLabel, isSnapEnabled)
+        } else {
+            map?.clear()
+            root?.let { resetEmptyDrawingMetrics(it, areaLabel, isSnapEnabled) }
+        }
+        root?.let { bindEngineStatus(it, reason, 0) }
+        return null
+    }
+
+    fun mergeSavedAndLoaded(saved: List<GpsArtRouteDto>, loaded: List<GpsArtRouteDto>): List<GpsArtRouteDto> {
+        val seenIds = HashSet<String>()
+        return (saved + loaded).filter { seenIds.add(it.id) }
     }
 
     fun shareRoute(context: Context, route: GpsArtRouteDto, areaLabel: String) {
         val area = route.city.ifBlank { areaLabel }
         val dist = String.format(Locale.US, "%.2f km", route.distance_km)
-        val text = "Tuyến chạy RunTrack: ${route.name}\nKhu vực: $area\nCự ly: $dist"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, route.name)
-            putExtra(Intent.EXTRA_TEXT, text)
+            putExtra(Intent.EXTRA_TEXT, "Tuyến chạy RunTrack: ${route.name}\nKhu vực: $area\nCự ly: $dist")
         }
         context.startActivity(Intent.createChooser(intent, "Chia sẻ tuyến chạy"))
     }
 
-    suspend fun resolveDrawnRoute(
-        rawPoints: List<RoutePointDto>,
-        areaLabel: String,
-        snapToRoad: Boolean
-    ): DrawnRouteResolution {
-        val freeDist = GpsArtDrawingState.computePathDistanceKm(rawPoints)
-        val freeRoute = GpsArtRouteDto(
-            id = "custom_${System.currentTimeMillis()}",
-            name = "Tuyến Vẽ Tay",
-            distance_km = freeDist,
-            city = areaLabel,
-            icon_key = "target",
-            points = rawPoints
-        )
-        if (!snapToRoad) {
-            val desc = "Chế độ vẽ tự do • ${String.format(Locale.US, "%.2f", freeDist)} km"
-            return DrawnRouteResolution(freeRoute, false, desc, 100)
+    suspend fun resolveDrawnRoute(rawPoints: List<RoutePointDto>, areaLabel: String, snapToRoad: Boolean): DrawnRouteResolution {
+        val (closedPoints, isClosed) = GpsArtDrawingState.applyAutoCloseLoop(rawPoints)
+        if (!snapToRoad) return resolveFreehand(closedPoints, isClosed, areaLabel)
+        var simplified = GpsArtDrawingState.simplifyDouglasPeucker(closedPoints, 0.025, 18)
+        if (isClosed && simplified.size >= 2 && simplified.last() != simplified.first()) {
+            simplified = simplified.dropLast(1) + simplified.first()
         }
-        val simplified = GpsArtDrawingState.simplifyRoutePoints(rawPoints, 18)
         val response = withContext(Dispatchers.IO) {
             runCatching {
-                ApiClient.instance.matchDrawnRoute(
-                    MatchDrawingRequest(points = simplified, snap_to_road = true, name = "Tuyến Vẽ Tay", city = areaLabel)
-                )
+                ApiClient.instance.matchDrawnRoute(MatchDrawingRequest(simplified, true, "Tuyến Vẽ Tay", areaLabel))
             }.getOrNull()
         }
         val body = if (response?.isSuccessful == true) response.body() else null
-        return if (body != null && body.points.size >= 2) {
-            val desc = if (body.snapped) "Đã bám đường phố thật (${body.match_score}% khớp)" else "Giữ nét vẽ tự do quanh $areaLabel"
-            DrawnRouteResolution(body.toRouteDto(), body.snapped, desc, body.match_score)
-        } else {
-            DrawnRouteResolution(freeRoute, false, "Không thể kết nối OSRM, giữ nét vẽ tự do", 65)
+        if (body != null && body.snapped && body.points.size >= 2) {
+            return DrawnRouteResolution(body.toRouteDto(), true, true, body.closed_loop, "Đã bám đường phố thật (${body.match_score}% khớp)", body.match_score)
         }
+        if (body != null && !body.snapped && !body.reason.isNullOrBlank()) {
+            return DrawnRouteResolution(null, false, false, body.closed_loop, body.reason, 0, body.reason)
+        }
+        val direct = withContext(Dispatchers.IO) { OsrmDirectSnapClient.snapToRealRoad(rawPoints, areaLabel) }
+        return if (direct.snapped && direct.points.size >= 2) {
+            DrawnRouteResolution(direct.toRouteDto(), true, true, direct.closed_loop, "Đã bám đường thật qua OSRM (${direct.match_score}% khớp)", direct.match_score)
+        } else {
+            val reason = direct.reason ?: "Không tìm thấy đường đi bộ quanh nét vẽ"
+            DrawnRouteResolution(null, false, false, direct.closed_loop, reason, 0, reason)
+        }
+    }
+
+    private fun resolveFreehand(closedPoints: List<RoutePointDto>, isClosed: Boolean, areaLabel: String): DrawnRouteResolution {
+        val dist = GpsArtDrawingState.computePathDistanceKm(closedPoints)
+        val route = GpsArtRouteDto("custom_${System.currentTimeMillis()}", if (isClosed) "Tuyến Vẽ Tay (Khép Vòng)" else "Tuyến Vẽ Tay", dist, areaLabel, "pencil", closedPoints)
+        val desc = "Chế độ vẽ tự do${if (isClosed) " (khép vòng)" else ""} • ${String.format(Locale.US, "%.2f", dist)} km"
+        return DrawnRouteResolution(route, false, true, isClosed, desc, 100)
     }
 }

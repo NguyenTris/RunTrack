@@ -59,6 +59,7 @@ class GpsArtDrawingView @JvmOverloads constructor(
         previewPath.reset()
         strokePoints.add(Point(x.roundToInt(), y.roundToInt()))
         previewPath.moveTo(x, y)
+        previewPath.lineTo(x + 0.1f, y + 0.1f)
         invalidate()
     }
 
@@ -77,7 +78,7 @@ class GpsArtDrawingView @JvmOverloads constructor(
         previewPath.reset()
         postInvalidate()
         parent?.requestDisallowInterceptTouchEvent(false)
-        if (captured.size >= 2) {
+        if (captured.isNotEmpty()) {
             onStrokeFinished?.invoke(captured)
         }
     }

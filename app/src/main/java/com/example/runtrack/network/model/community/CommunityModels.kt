@@ -97,6 +97,8 @@ data class MatchDrawingResponse(
     val icon_key: String = "target",
     val snapped: Boolean = false,
     val match_score: Int = 0,
+    val closed_loop: Boolean = false,
+    val reason: String? = null,
     val points: List<RoutePointDto> = emptyList()
 ) {
     fun toRouteDto(): GpsArtRouteDto = GpsArtRouteDto(

@@ -1,6 +1,7 @@
 package com.example.runtrack
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.view.View
@@ -8,6 +9,7 @@ import android.widget.TextView
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.community.GpsArtRouteDto
 import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.example.runtrack.util.ActiveRunManager
 import com.example.runtrack.util.DeviceLocationHelper
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
@@ -15,6 +17,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,13 +52,9 @@ object GpsArtMapHelper {
             else -> "GPS ROUTE"
         }
         return HotRoute(
-            id = route.id,
-            title = route.name,
-            subtitle = "$area • Bám đường thật",
-            distance = String.format(Locale.US, "%.1f KM", route.distance_km),
-            badgeTag = tag,
-            runsCount = formatEtaRange(route.distance_km),
-            imageResId = R.drawable.ic_map_placeholder
+            route.id, route.name, "$area • Bám đường thật",
+            String.format(Locale.US, "%.1f KM", route.distance_km),
+            tag, formatEtaRange(route.distance_km), R.drawable.ic_map_placeholder
         )
     }
 
@@ -68,8 +67,7 @@ object GpsArtMapHelper {
 
     fun formatTurnsSubtitle(pointCount: Int): String {
         if (pointCount <= 1) return "Đang tính đường phố thật"
-        val segmentCount = maxOf(4, pointCount / 8)
-        return "$segmentCount đoạn bám đường thật"
+        return "${maxOf(4, pointCount / 8)} đoạn bám đường thật"
     }
 
     @SuppressLint("MissingPermission")
@@ -87,67 +85,43 @@ object GpsArtMapHelper {
         map.clear()
         val latLngs = route.points.map { LatLng(it.lat, it.lng) }
         if (latLngs.isEmpty()) return
-
-        map.addPolyline(
-            PolylineOptions()
-                .addAll(latLngs)
-                .color(NEON_GREEN)
-                .width(10f)
-                .geodesic(true)
-        )
+        map.addPolyline(PolylineOptions().addAll(latLngs).color(NEON_GREEN).width(10f).geodesic(true))
         map.addMarker(MarkerOptions().position(latLngs.first()).title("Xuất phát • ${route.name}"))
         zoomToPoints(map, latLngs)
     }
 
-    fun drawCustomPath(
-        map: GoogleMap,
-        points: List<RoutePointDto>,
-        isSnapped: Boolean,
-        label: String
-    ) {
+    fun drawCustomPath(map: GoogleMap, points: List<RoutePointDto>, isSnapped: Boolean, label: String) {
         map.clear()
         val latLngs = points.map { LatLng(it.lat, it.lng) }
         if (latLngs.isEmpty()) return
-
-        map.addPolyline(
-            PolylineOptions()
-                .addAll(latLngs)
-                .color(if (isSnapped) NEON_GREEN else NEON_CYAN)
-                .width(10f)
-                .geodesic(true)
-        )
-        map.addMarker(MarkerOptions().position(latLngs.first()).title("Đầu • $label"))
-        if (latLngs.size >= 2) {
-            map.addMarker(MarkerOptions().position(latLngs.last()).title("Cuối • $label"))
+        if (latLngs.size == 1) {
+            map.addMarker(MarkerOptions().position(latLngs.first()).title("Điểm xuất phát — chạm/vẽ tiếp"))
+            return
         }
+        map.addPolyline(
+            PolylineOptions().addAll(latLngs).color(if (isSnapped) NEON_GREEN else NEON_CYAN).width(10f).geodesic(true)
+        )
+        val isClosed = GpsArtDrawingState.haversineKm(
+            latLngs.first().latitude, latLngs.first().longitude, latLngs.last().latitude, latLngs.last().longitude
+        ) <= 0.015
+        map.addMarker(MarkerOptions().position(latLngs.first()).title("Đầu • $label"))
+        if (!isClosed) map.addMarker(MarkerOptions().position(latLngs.last()).title("Cuối • $label"))
     }
 
-    fun bindRouteMetrics(
-        root: View,
-        route: GpsArtRouteDto,
-        areaLabel: String,
-        isSnapped: Boolean = true
-    ) {
+    fun bindRouteMetrics(root: View, route: GpsArtRouteDto, areaLabel: String, isSnapped: Boolean = true) {
         root.findViewById<TextView>(R.id.tv_map_route_badge)?.text = route.name.uppercase(Locale.getDefault())
         root.findViewById<TextView>(R.id.tv_map_location_badge)?.text = areaLabel
-        root.findViewById<TextView>(R.id.tv_route_distance_value)?.text =
-            String.format(Locale.US, "%.2f KM", route.distance_km)
+        root.findViewById<TextView>(R.id.tv_route_distance_value)?.text = String.format(Locale.US, "%.2f KM", route.distance_km)
         root.findViewById<TextView>(R.id.tv_route_turns_sub)?.text =
             if (isSnapped) formatTurnsSubtitle(route.points.size) else "${route.points.size} điểm vẽ tay"
-        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text =
-            if (isSnapped) "OSRM ROAD" else "VẼ TỰ DO"
-        root.findViewById<TextView>(R.id.tv_route_eta_value)?.text =
-            formatEtaRange(route.distance_km)
+        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text = if (isSnapped) "OSRM ROAD" else "VẼ TỰ DO"
+        root.findViewById<TextView>(R.id.tv_route_eta_value)?.text = formatEtaRange(route.distance_km)
     }
 
     fun zoomToPoints(map: GoogleMap, points: List<LatLng>, paddingPx: Int = 64) {
         if (points.isEmpty()) return
-        if (points.size == 1) {
-            map.moveCamera(CameraUpdateFactory.newLatLngZoom(points.first(), 15f))
-            return
-        }
-        val builder = LatLngBounds.Builder()
-        points.forEach { builder.include(it) }
+        if (points.size == 1) { map.moveCamera(CameraUpdateFactory.newLatLngZoom(points.first(), 15f)); return }
+        val builder = LatLngBounds.Builder().apply { points.forEach { include(it) } }
         try {
             map.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), paddingPx))
         } catch (_: Exception) {
@@ -173,4 +147,25 @@ object GpsArtMapHelper {
                 putExtra(TrackingActivity.EXTRA_ROUTE_POINTS_JSON, gson.toJson(it.points))
             }
         }
+
+    fun setupBottomNavigation(context: Context, bottomNav: BottomNavigationView?, finishOnHome: Boolean) {
+        bottomNav ?: return
+        bottomNav.selectedItemId = R.id.nav_tracking
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_activity -> {
+                    context.startActivity(Intent(context, DashboardActivity::class.java))
+                    if (finishOnHome) (context as? Activity)?.finish()
+                    true
+                }
+                R.id.nav_tracking -> {
+                    ActiveRunManager.handleTrackingTabClick(context) { bottomNav.selectedItemId = R.id.nav_activity }
+                    true
+                }
+                R.id.nav_leaderboard -> { context.startActivity(Intent(context, LeaderboardActivity::class.java)); true }
+                R.id.nav_profile -> { context.startActivity(Intent(context, ProfileActivity::class.java)); true }
+                else -> false
+            }
+        }
+    }
 }
