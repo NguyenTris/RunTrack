@@ -411,7 +411,7 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
         findViewById<TextView>(R.id.tv_summary_elevation_val)?.text = elevationVal
 
         // HR Zones distribution
-        bindHrZones(durationSec, hr)
+        bindHrZones(durationSec, hr, item.heart_rate_samples)
 
         // Lap Splits
         val laps = generateLapSplits(item.distance_km.toDouble(), durationSec, hr)
@@ -419,7 +419,57 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
         rvLapSplits.adapter = lapSplitsAdapter
     }
 
-    private fun bindHrZones(durationSec: Int, avgHr: Int) {
+    data class HrZoneDistribution(
+        val z1Percent: Int, val z1Seconds: Int,
+        val z2Percent: Int, val z2Seconds: Int,
+        val z3Percent: Int, val z3Seconds: Int,
+        val z4Percent: Int, val z4Seconds: Int,
+        val z5Percent: Int, val z5Seconds: Int
+    )
+
+    fun computeHrZones(durationSec: Int, avgHr: Int, samples: List<Int>?): HrZoneDistribution {
+        if (!samples.isNullOrEmpty()) {
+            var c1 = 0; var c2 = 0; var c3 = 0; var c4 = 0; var c5 = 0
+            for (bpm in samples) {
+                when {
+                    bpm >= 175 -> c5++
+                    bpm >= 160 -> c4++
+                    bpm >= 145 -> c3++
+                    bpm >= 130 -> c2++
+                    else -> c1++
+                }
+            }
+            val total = samples.size.toDouble()
+            var p1 = (c1 / total * 100).roundToInt()
+            var p2 = (c2 / total * 100).roundToInt()
+            var p3 = (c3 / total * 100).roundToInt()
+            var p4 = (c4 / total * 100).roundToInt()
+            var p5 = (c5 / total * 100).roundToInt()
+
+            // Chuẩn hóa tổng % = 100%
+            val sumPct = p1 + p2 + p3 + p4 + p5
+            if (sumPct != 100 && sumPct > 0) {
+                val diff = 100 - sumPct
+                val maxZone = listOf(p1, p2, p3, p4, p5).indexOfMax()
+                when (maxZone) {
+                    0 -> p1 += diff
+                    1 -> p2 += diff
+                    2 -> p3 += diff
+                    3 -> p4 += diff
+                    4 -> p5 += diff
+                }
+            }
+
+            val s1 = (p1 / 100.0 * durationSec).roundToInt()
+            val s2 = (p2 / 100.0 * durationSec).roundToInt()
+            val s3 = (p3 / 100.0 * durationSec).roundToInt()
+            val s4 = (p4 / 100.0 * durationSec).roundToInt()
+            val s5 = (p5 / 100.0 * durationSec).roundToInt()
+
+            return HrZoneDistribution(p1, s1, p2, s2, p3, s3, p4, s4, p5, s5)
+        }
+
+        // Mặc định fallback khi không có dữ liệu nhịp tim từng mẫu
         val effectiveHr = if (avgHr > 0) avgHr else 145
         val (z1, z2, z3, z4, z5) = when {
             effectiveHr >= 170 -> Quintuple(5, 15, 30, 35, 15)
@@ -427,6 +477,30 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
             effectiveHr >= 140 -> Quintuple(10, 35, 40, 10, 5)
             else -> Quintuple(25, 45, 20, 10, 0)
         }
+
+        val s1 = (durationSec * z1 / 100)
+        val s2 = (durationSec * z2 / 100)
+        val s3 = (durationSec * z3 / 100)
+        val s4 = (durationSec * z4 / 100)
+        val s5 = (durationSec * z5 / 100)
+
+        return HrZoneDistribution(z1, s1, z2, s2, z3, s3, z4, s4, z5, s5)
+    }
+
+    private fun List<Int>.indexOfMax(): Int {
+        var maxIdx = 0
+        var maxVal = this[0]
+        for (i in 1 until size) {
+            if (this[i] > maxVal) {
+                maxVal = this[i]
+                maxIdx = i
+            }
+        }
+        return maxIdx
+    }
+
+    private fun bindHrZones(durationSec: Int, avgHr: Int, samples: List<Int>? = null) {
+        val dist = computeHrZones(durationSec, avgHr, samples)
 
         val tvZ1Time = findViewById<TextView>(R.id.tv_hr_zone1_time)
         val tvZ1Pct = findViewById<TextView>(R.id.tv_hr_zone1_percent)
@@ -439,16 +513,30 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
         val tvZ5Time = findViewById<TextView>(R.id.tv_hr_zone5_time)
         val tvZ5Pct = findViewById<TextView>(R.id.tv_hr_zone5_percent)
 
-        tvZ1Time?.text = formatDuration((durationSec * z1 / 100))
-        tvZ1Pct?.text = "$z1%"
-        tvZ2Time?.text = formatDuration((durationSec * z2 / 100))
-        tvZ2Pct?.text = "$z2%"
-        tvZ3Time?.text = formatDuration((durationSec * z3 / 100))
-        tvZ3Pct?.text = "$z3%"
-        tvZ4Time?.text = formatDuration((durationSec * z4 / 100))
-        tvZ4Pct?.text = "$z4%"
-        tvZ5Time?.text = formatDuration((durationSec * z5 / 100))
-        tvZ5Pct?.text = "$z5%"
+        tvZ1Time?.text = formatDuration(dist.z1Seconds)
+        tvZ1Pct?.text = "${dist.z1Percent}%"
+        tvZ2Time?.text = formatDuration(dist.z2Seconds)
+        tvZ2Pct?.text = "${dist.z2Percent}%"
+        tvZ3Time?.text = formatDuration(dist.z3Seconds)
+        tvZ3Pct?.text = "${dist.z3Percent}%"
+        tvZ4Time?.text = formatDuration(dist.z4Seconds)
+        tvZ4Pct?.text = "${dist.z4Percent}%"
+        tvZ5Time?.text = formatDuration(dist.z5Seconds)
+        tvZ5Pct?.text = "${dist.z5Percent}%"
+
+        setZoneBarWeight(R.id.v_hr_zone1, dist.z1Percent)
+        setZoneBarWeight(R.id.v_hr_zone2, dist.z2Percent)
+        setZoneBarWeight(R.id.v_hr_zone3, dist.z3Percent)
+        setZoneBarWeight(R.id.v_hr_zone4, dist.z4Percent)
+        setZoneBarWeight(R.id.v_hr_zone5, dist.z5Percent)
+    }
+
+    private fun setZoneBarWeight(viewId: Int, weightPercent: Int) {
+        val v = findViewById<View>(viewId) ?: return
+        val lp = v.layoutParams as? android.widget.LinearLayout.LayoutParams ?: return
+        lp.weight = maxOf(1f, weightPercent.toFloat())
+        v.layoutParams = lp
+        v.visibility = if (weightPercent > 0) View.VISIBLE else View.GONE
     }
 
     private data class Quintuple<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
