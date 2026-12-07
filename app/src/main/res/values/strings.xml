@@ -20,6 +20,7 @@
     <string name="footer_version">RunTrack</string>
 
     <!-- Login Screen Strings -->
+    <string name="default_web_client_id">248709209209-m4mct1hu2ehf1qs0i79dvgh5k9ec5vuj.apps.googleusercontent.com</string>
     <string name="title_khoi_tao_phien">Chào mừng trở lại</string>
     <string name="subtitle_xac_thuc">Đăng nhập để tiếp tục hành trình chạy bộ của bạn</string>
     <string name="card_label_bao_mat">Kết nối an toàn</string>
