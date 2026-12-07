@@ -111,6 +111,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private var currentHeartRateBpm: Int = 0
     private val recordedHeartRates: MutableList<Int> = mutableListOf()
     private var hrListener: com.example.runtrack.bluetooth.HeartRateManager.Listener? = null
+    private var runStartMs: Long = System.currentTimeMillis()
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -147,6 +148,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         configuredMetrics = com.example.runtrack.util.HudConfigManager.getSavedMetrics(this)
 
         applyWindowInsets()
+        runStartMs = System.currentTimeMillis()
         initActiveSessionOrParseExtras()
         initViews()
         attachGoogleMap()
@@ -737,26 +739,40 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             lastRealLocation?.let { listOf(RoutePointDto(it.latitude, it.longitude)) } ?: emptyList()
         }
 
-        val avgHeartRate = if (recordedHeartRates.isNotEmpty()) {
-            recordedHeartRates.average().roundToInt()
-        } else if (currentHeartRateBpm > 0) {
-            currentHeartRateBpm
-        } else {
-            145
-        }
-
-        val request = ActivityCreateRequest(
-            title = runTitle,
-            distance_km = distanceKm,
-            duration_seconds = durationSeconds,
-            avg_pace_seconds = avgPaceSeconds,
-            calories_burned = caloriesBurned,
-            avg_heart_rate = avgHeartRate,
-            route_points = pointsPayload,
-            heart_rate_samples = recordedHeartRates.toList()
-        )
+        val runEndMs = System.currentTimeMillis()
 
         lifecycleScope.launch {
+            if (recordedHeartRates.isEmpty() && com.example.runtrack.health.HealthConnectHeartRateSource.hasHeartRatePermission(this@TrackingActivity)) {
+                val hcSamples = com.example.runtrack.health.HealthConnectHeartRateSource.readHeartRateBetweenMs(
+                    this@TrackingActivity,
+                    runStartMs,
+                    runEndMs
+                )
+                if (hcSamples.isNotEmpty()) {
+                    recordedHeartRates.addAll(hcSamples)
+                    Log.d("TrackingActivity", "Đã đọc ${hcSamples.size} mẫu nhịp tim từ Health Connect (Galaxy Fit3)")
+                }
+            }
+
+            val avgHeartRate = if (recordedHeartRates.isNotEmpty()) {
+                recordedHeartRates.average().roundToInt()
+            } else if (currentHeartRateBpm > 0) {
+                currentHeartRateBpm
+            } else {
+                145
+            }
+
+            val request = ActivityCreateRequest(
+                title = runTitle,
+                distance_km = distanceKm,
+                duration_seconds = durationSeconds,
+                avg_pace_seconds = avgPaceSeconds,
+                calories_burned = caloriesBurned,
+                avg_heart_rate = avgHeartRate,
+                route_points = pointsPayload,
+                heart_rate_samples = recordedHeartRates.toList()
+            )
+
             val createdItem = saveActivityToServer(request)
             val saved = createdItem != null
             val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
