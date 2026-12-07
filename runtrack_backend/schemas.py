@@ -14,6 +14,10 @@ class UserLogin(BaseModel):
     password: str = Field(..., min_length=1)
 
 
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(..., min_length=1)
+
+
 class PasswordChange(BaseModel):
     old_password: str = Field(..., min_length=1)
     new_password: str = Field(..., min_length=1)

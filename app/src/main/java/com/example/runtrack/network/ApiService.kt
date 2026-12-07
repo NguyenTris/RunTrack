@@ -3,6 +3,7 @@ package com.example.runtrack.network
 import com.example.runtrack.network.model.auth.ChangePasswordRequest
 import com.example.runtrack.network.model.auth.ForgotPasswordRequest
 import com.example.runtrack.network.model.auth.ForgotPasswordResponse
+import com.example.runtrack.network.model.auth.GoogleLoginRequest
 import com.example.runtrack.network.model.auth.LoginRequest
 import com.example.runtrack.network.model.auth.LoginResponse
 import com.example.runtrack.network.model.auth.MessageResponse
@@ -46,6 +47,9 @@ import retrofit2.http.Query
 interface ApiService {
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+
+    @POST("auth/google")
+    suspend fun googleLogin(@Body request: GoogleLoginRequest): Response<LoginResponse>
 
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<JsonObject>
