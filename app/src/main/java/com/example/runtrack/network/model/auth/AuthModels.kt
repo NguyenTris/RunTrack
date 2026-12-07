@@ -1,13 +1,20 @@
 package com.example.runtrack.network.model.auth
 
+import com.example.runtrack.network.model.user.UserResponse
+
 data class LoginRequest(
     val email: String,
     val password: String
 )
 
+data class GoogleLoginRequest(
+    val id_token: String
+)
+
 data class LoginResponse(
     val access_token: String,
-    val token_type: String
+    val token_type: String,
+    val user: UserResponse? = null
 )
 
 data class RegisterRequest(
