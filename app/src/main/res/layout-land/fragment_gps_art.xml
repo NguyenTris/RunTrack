@@ -57,6 +57,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
+                <com.example.runtrack.GpsArtDrawingView
+                    android:id="@+id/touch_draw_overlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+
                 <!-- Top Left Preset Badge -->
                 <TextView
                     android:id="@+id/tv_map_route_badge"
@@ -154,6 +160,7 @@
                 android:orientation="horizontal">
 
                 <ImageView
+                    android:id="@+id/btn_draw_pencil"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:layout_marginEnd="4dp"
@@ -163,6 +170,7 @@
                     android:src="@drawable/ic_pencil" />
 
                 <ImageView
+                    android:id="@+id/btn_draw_eraser"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:layout_marginEnd="4dp"
@@ -172,6 +180,7 @@
                     android:src="@drawable/ic_eraser" />
 
                 <ImageView
+                    android:id="@+id/btn_draw_undo"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:layout_marginEnd="4dp"
@@ -181,6 +190,7 @@
                     android:src="@drawable/ic_undo" />
 
                 <ImageView
+                    android:id="@+id/btn_draw_redo"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="@drawable/bg_sub_card"
@@ -316,7 +326,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_segment_inactive"
                     android:gravity="center"
-                    android:text="TẢI ẢNH MẪU (AI)"
+                    android:text="GỢI Ý GPS THẬT"
                     android:textColor="@color/text_primary"
                     android:textSize="9sp"
                     android:textStyle="bold" />
@@ -411,6 +421,87 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        app:cardBackgroundColor="@color/surface_card"
+                        app:cardCornerRadius="6dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="monospace"
+                                android:text="THỜI GIAN DỰ KIẾN"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/tv_route_eta_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="monospace"
+                                android:text="-- PHÚT"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        app:cardBackgroundColor="@color/surface_card"
+                        app:cardCornerRadius="6dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <TextView
+                                android:id="@+id/tv_terrain_title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="monospace"
+                                android:text="Đang Phân Tích"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_terrain_sub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Chờ dữ liệu tuyến"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- AI Engine Card -->
@@ -430,22 +521,48 @@
                     android:orientation="vertical"
                     android:padding="10dp">
 
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:text="AI ROUTE MATCHING ENGINE"
+                            android:textColor="@color/electric_cyan"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_ai_engine_percent"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:fontFamily="monospace"
+                            android:text="--%"
+                            android:textColor="@color/electric_cyan"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+                    </RelativeLayout>
+
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tv_ai_engine_desc"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:text="AI ROUTE MATCHING ENGINE"
-                        android:textColor="@color/electric_cyan"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="4dp"
+                        android:text="Chọn tuyến GPS thật hoặc phác thảo trực tiếp trên bản đồ."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="10sp" />
 
                     <ProgressBar
+                        android:id="@+id/progress_ai_engine"
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="4dp"
                         android:layout_marginTop="6dp"
                         android:max="100"
-                        android:progress="88"
+                        android:progress="0"
                         android:progressDrawable="@drawable/bg_gradient_progress" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -462,6 +579,85 @@
                 android:textSize="11sp"
                 android:textStyle="bold"
                 app:cornerRadius="0dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="10dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_save_route"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/surface_card"
+                    android:fontFamily="monospace"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="LƯU TUYẾN"
+                    android:textColor="@color/text_primary"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="0dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_share_friends"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="3dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/surface_card"
+                    android:fontFamily="monospace"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="CHIA SẺ"
+                    android:textColor="@color/text_primary"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="0dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="GỢI Ý NỔI BẬT"
+                    android:textColor="@color/text_primary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_suggestions_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:fontFamily="monospace"
+                    android:text="TẤT CẢ (0)"
+                    android:textColor="@color/electric_cyan"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_art_suggestions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:orientation="horizontal" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

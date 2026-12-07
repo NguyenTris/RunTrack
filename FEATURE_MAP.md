@@ -73,7 +73,8 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/clubs/{club_id}/detail` | Bearer | — | `200 {club_id, name, description, member_count, is_joined, members[], events[]}` / `404` |
 | `POST` | `/clubs/events/{event_id}/toggle-register` | Bearer | — | `200 ClubEventItem` / `404` |
-| `GET` | `/gps-art/routes` | Public | `?lat=&lon=&city=` (tùy chọn) | `200 GpsArtRouteItem[]` (khi có `lat, lon`: sinh tuyến vòng lặp bám đường phố thật qua OSRM; mặc định trả tuyến mẫu) |
+| `GET` | `/gps-art/routes` | Public | `?lat=&lon=&city=` (tùy chọn) | `200 GpsArtRouteItem[]` (khi có `lat, lon`: sinh tuyến vòng lặp bám đường phố thật qua OSRM có tự cân chỉnh cự ly `2.5 / 5.0 / 8.0 / 3.5 km`; mặc định trả tuyến mẫu) |
+| `POST` | `/gps-art/match-drawing` | Public | `{points: RoutePoint[], snap_to_road: bool, name?, city?}` (`2..200` điểm) | `200 {id, name, distance_km, city, icon_key, snapped, match_score, points[]}` (bám đường phố OSRM nếu `snap_to_road=true`, hoặc tính Haversine/fallback khi vẽ tự do) |
 | `POST` | `/activities` | Bearer | bổ sung `route_points?: [{lat, lng}]` | `201 ActivityItem` (kèm `route_points`) |
 
 ### 4.4. Real-time Chat WebSocket (`chat_ws.py` + `chat_routes.py`)

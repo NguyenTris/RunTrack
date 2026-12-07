@@ -2,9 +2,12 @@ package com.example.runtrack
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.view.View
 import android.widget.TextView
+import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.community.GpsArtRouteDto
+import com.example.runtrack.network.model.dashboard.RoutePointDto
 import com.example.runtrack.util.DeviceLocationHelper
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
@@ -12,30 +15,30 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
+import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
 object GpsArtMapHelper {
 
     const val NEON_GREEN: Int = 0xFF39FF14.toInt()
+    const val NEON_CYAN: Int = 0xFF00F0FF.toInt()
 
-    fun resolveIconRes(iconKey: String): Int {
-        return when (iconKey.lowercase()) {
-            "dinosaur", "trex", "dino" -> R.drawable.ic_dinosaur
-            "heart" -> R.drawable.ic_heart
-            "bolt", "thunder", "lightning" -> R.drawable.ic_thunderbolt
-            else -> R.drawable.ic_target
-        }
+    fun resolveIconRes(iconKey: String): Int = when (iconKey.lowercase()) {
+        "dinosaur", "trex", "dino" -> R.drawable.ic_dinosaur
+        "heart" -> R.drawable.ic_heart
+        "bolt", "thunder", "lightning" -> R.drawable.ic_thunderbolt
+        else -> R.drawable.ic_target
     }
 
-    fun toSuggestion(route: GpsArtRouteDto): ArtSuggestion {
-        return ArtSuggestion(
-            id = route.id,
-            name = route.name,
-            distance = String.format(Locale.US, "%.2f KM", route.distance_km),
-            iconResId = resolveIconRes(route.icon_key)
-        )
-    }
+    fun toSuggestion(route: GpsArtRouteDto): ArtSuggestion = ArtSuggestion(
+        id = route.id,
+        name = route.name,
+        distance = String.format(Locale.US, "%.2f KM", route.distance_km),
+        iconResId = resolveIconRes(route.icon_key)
+    )
 
     fun toHotRoute(route: GpsArtRouteDto): HotRoute {
         val area = route.city.ifBlank { "Gần vị trí của bạn" }
@@ -96,14 +99,43 @@ object GpsArtMapHelper {
         zoomToPoints(map, latLngs)
     }
 
-    fun bindRouteMetrics(root: View, route: GpsArtRouteDto, areaLabel: String) {
+    fun drawCustomPath(
+        map: GoogleMap,
+        points: List<RoutePointDto>,
+        isSnapped: Boolean,
+        label: String
+    ) {
+        map.clear()
+        val latLngs = points.map { LatLng(it.lat, it.lng) }
+        if (latLngs.isEmpty()) return
+
+        map.addPolyline(
+            PolylineOptions()
+                .addAll(latLngs)
+                .color(if (isSnapped) NEON_GREEN else NEON_CYAN)
+                .width(10f)
+                .geodesic(true)
+        )
+        map.addMarker(MarkerOptions().position(latLngs.first()).title("Đầu • $label"))
+        if (latLngs.size >= 2) {
+            map.addMarker(MarkerOptions().position(latLngs.last()).title("Cuối • $label"))
+        }
+    }
+
+    fun bindRouteMetrics(
+        root: View,
+        route: GpsArtRouteDto,
+        areaLabel: String,
+        isSnapped: Boolean = true
+    ) {
         root.findViewById<TextView>(R.id.tv_map_route_badge)?.text = route.name.uppercase(Locale.getDefault())
         root.findViewById<TextView>(R.id.tv_map_location_badge)?.text = areaLabel
         root.findViewById<TextView>(R.id.tv_route_distance_value)?.text =
             String.format(Locale.US, "%.2f KM", route.distance_km)
         root.findViewById<TextView>(R.id.tv_route_turns_sub)?.text =
-            formatTurnsSubtitle(route.points.size)
-        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text = "OSRM ROAD"
+            if (isSnapped) formatTurnsSubtitle(route.points.size) else "${route.points.size} điểm vẽ tay"
+        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text =
+            if (isSnapped) "OSRM ROAD" else "VẼ TỰ DO"
         root.findViewById<TextView>(R.id.tv_route_eta_value)?.text =
             formatEtaRange(route.distance_km)
     }
@@ -124,4 +156,21 @@ object GpsArtMapHelper {
     }
 
     fun fallbackRoutes(): List<GpsArtRouteDto> = emptyList()
+
+    suspend fun fetchAreaAndRoutes(context: Context, lat: Double, lon: Double): Pair<String, List<GpsArtRouteDto>> {
+        val area = withContext(Dispatchers.IO) { DeviceLocationHelper.resolveAreaLabel(context, lat, lon) }
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching { ApiClient.instance.getGpsArtRoutes(lat = lat, lon = lon, city = area) }
+                .getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
+        }
+        return area to GpsArtRouteEditorHelper.mergeSavedAndLoaded(SavedGpsRouteStore.getSavedRoutes(context), loaded)
+    }
+
+    fun buildTrackingIntent(context: Context, route: GpsArtRouteDto?, gson: Gson): Intent =
+        Intent(context, TrackingActivity::class.java).apply {
+            route?.let {
+                putExtra(TrackingActivity.EXTRA_ROUTE_NAME, it.name)
+                putExtra(TrackingActivity.EXTRA_ROUTE_POINTS_JSON, gson.toJson(it.points))
+            }
+        }
 }

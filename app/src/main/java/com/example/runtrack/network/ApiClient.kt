@@ -11,9 +11,17 @@ object ApiClient {
     private val baseUrl: String
         get() = ApiConfig.BASE_URL.trimEnd('/') + "/"
 
+    private val publicClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+    }
+
     val instance: ApiService
         get() = Retrofit.Builder()
             .baseUrl(baseUrl)
+            .client(publicClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
