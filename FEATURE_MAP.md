@@ -73,7 +73,7 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/clubs/{club_id}/detail` | Bearer | — | `200 {club_id, name, description, member_count, is_joined, members[], events[]}` / `404` |
 | `POST` | `/clubs/events/{event_id}/toggle-register` | Bearer | — | `200 ClubEventItem` / `404` |
-| `GET` | `/gps-art/routes` | Public | — | `200 GpsArtRouteItem[]` (`{id, name, distance_km, city, icon_key, points: [{lat, lng}]}`) |
+| `GET` | `/gps-art/routes` | Public | `?lat=&lon=&city=` (tùy chọn) | `200 GpsArtRouteItem[]` (khi có `lat, lon`: sinh tuyến vòng lặp bám đường phố thật qua OSRM; mặc định trả tuyến mẫu) |
 | `POST` | `/activities` | Bearer | bổ sung `route_points?: [{lat, lng}]` | `201 ActivityItem` (kèm `route_points`) |
 
 ### 4.4. Real-time Chat WebSocket (`chat_ws.py` + `chat_routes.py`)
