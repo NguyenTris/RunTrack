@@ -1523,37 +1523,6 @@
           }
         },
         {
-          "name": "Get Yearly Progress",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "var json = pm.response.json();",
-                  "pm.test('Has 4 quarters, records and achievements', function () {",
-                  "    pm.expect(json.quarters).to.be.an('array').with.lengthOf(4);",
-                  "    pm.expect(json.records).to.be.an('array');",
-                  "    pm.expect(json.achievements).to.be.an('array').and.not.empty;",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
-            "url": {
-              "raw": "{{base_url}}/progress/year",
-              "host": ["{{base_url}}"],
-              "path": ["progress", "year"]
-            }
-          }
-        },
-        {
           "name": "Get Leaderboard",
           "event": [
             {

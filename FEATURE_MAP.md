@@ -62,11 +62,10 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 | `POST` | `/auth/forgot-password` | Public | `{email}` | `200 {message, demo_otp?}` (OTP 6 số, hạn 10 phút, trả `demo_otp` khi `DEMO_MODE=true`) |
 | `POST` | `/auth/reset-password` | Public | `{email, otp, new_password}` | `200 {message}` / `400` |
 
-### 4.2. Tiến Độ Tháng / Năm & Bảng Xếp Hạng (`progress_routes.py`)
+### 4.2. Tiến Độ Tháng & Bảng Xếp Hạng (`progress_routes.py`)
 | Method | Endpoint | Auth | Query | Response |
 | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/progress/month` | Bearer | `?year=&month=` | `200 {year, month, first_weekday, days_in_month, total_distance_km, total_activities, total_duration_minutes, days[], records[]}` |
-| `GET` | `/progress/year` | Bearer | `?year=` | `200 {year, total_distance_km, total_activities, quarters[], records[], achievements[]}` |
 | `GET` | `/leaderboard` | Bearer | `?scope=global\|friends&limit=20` | `200 {scope, total_runners, current_user_rank, entries[]}` |
 
 ### 4.3. Chi Tiết CLB, Sự Kiện & Tuyến GPS Art (`community_routes.py`)

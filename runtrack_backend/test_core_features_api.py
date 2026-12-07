@@ -204,42 +204,8 @@ def test_progress_month_heatmap_records_and_edge_cases(client, db_session):
     assert client.get("/progress/month?year=2026&month=13", headers=headers).status_code == 422
 
 
-def test_progress_year_quarters_records_and_achievements(client, db_session):
-    assert client.get("/progress/year").status_code == 401
-    user = _create_user_with_goal(
-        db_session, "year@runtrack.vn", "Pass@123", "Year Runner", weekly_goal_km=10.0
-    )
-    headers = _login_headers(client, "year@runtrack.vn", "Pass@123")
-
-    locked_resp = client.get("/progress/year?year=2025", headers=headers)
-    assert locked_resp.status_code == 200
-    locked_data = locked_resp.json()
-    assert [q["quarter"] for q in locked_data["quarters"]] == ["Q1", "Q2", "Q3", "Q4"]
-    assert all(not ach["unlocked"] for ach in locked_data["achievements"])
-
-    for idx in range(10):
-        month_num = (idx % 4) * 3 + 1
-        dist = 11.0 if idx == 0 else 10.0
-        dur = 3000 if idx == 0 else 2800
-        _seed_activity(
-            db_session,
-            user.id,
-            f"Run {idx + 1}",
-            dist,
-            dur,
-            datetime(2026, month_num, 5 + (idx % 10), 1, 0, tzinfo=timezone.utc),
-        )
-
-    unlocked_resp = client.get("/progress/year?year=2026", headers=headers)
-    assert unlocked_resp.status_code == 200
-    data = unlocked_resp.json()
-    assert data["total_activities"] == 10
-    assert data["total_distance_km"] == 101.0
-    assert len(data["quarters"]) == 4
-    assert all(q["target_km"] == 130.0 for q in data["quarters"])
-    assert sum(q["distance_km"] for q in data["quarters"]) == 101.0
-    assert len(data["records"]) >= 4
-    assert all(ach["unlocked"] for ach in data["achievements"])
+def test_progress_year_removed(client):
+    assert client.get("/progress/year").status_code == 404
 
 
 def test_leaderboard_global_and_friends_scope(client, db_session):
