@@ -14,6 +14,10 @@ from models import TokenBlacklistDB, UserDB
 SECRET_KEY = os.getenv("SECRET_KEY", "runtrack_super_secret_jwt_key_2026")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = 7
+GOOGLE_CLIENT_ID = os.getenv(
+    "GOOGLE_CLIENT_ID",
+    "248709209209-m4mct1hu2ehf1qs0i79dvgh5k9ec5vuj.apps.googleusercontent.com",
+)
 
 
 def get_password_hash(password: str) -> str:
