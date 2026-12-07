@@ -15,6 +15,7 @@ from admin_routes import router as admin_router
 from chat_routes import router as chat_router
 from chat_ws import router as chat_ws_router
 from friend_routes import router as friend_router
+from gps_art_routes import router as gps_art_router
 from auth import (
     create_access_token,
     decode_token_payload,
@@ -106,6 +107,7 @@ app.include_router(community_router)
 app.include_router(chat_router)
 app.include_router(chat_ws_router)
 app.include_router(friend_router)
+app.include_router(gps_art_router)
 
 
 @app.post("/auth/register")

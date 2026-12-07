@@ -11,12 +11,12 @@ OSRM_FOOT_BASE_URL = "https://router.project-osrm.org/route/v1/foot"
 ROUTE_CACHE_TTL_SECONDS = 600.0
 MAX_CACHE_ENTRIES = 128
 
-# (id, name, icon_key, radius_km, base_bearing_deg, sides)
+# (id, name, icon_key, target_km, radius_km, base_bearing_deg, sides)
 ROUTE_PRESETS = (
-    (101, "Vòng Khởi Động Gần Bạn", "bolt", 0.55, 35.0, 3),
-    (102, "Vòng Chạy Chuẩn 5K", "heart", 1.05, 145.0, 4),
-    (103, "Vòng Sức Bền Đường Phố", "dinosaur", 1.65, 250.0, 4),
-    (104, "Vòng Khám Phá Khu Vực", "star", 0.80, 310.0, 3),
+    (101, "Vòng Khởi Động 2.5K", "bolt", 2.5, 0.28, 35.0, 3),
+    (102, "Vòng Chạy Chuẩn 5K", "heart", 5.0, 0.52, 145.0, 4),
+    (103, "Vòng Sức Bền 8K", "dinosaur", 8.0, 0.85, 250.0, 4),
+    (104, "Vòng Khám Phá 3.5K", "star", 3.5, 0.38, 310.0, 3),
 )
 
 _route_cache: dict[tuple[float, float, str], tuple[float, list[GpsArtRouteItem]]] = {}
@@ -72,9 +72,93 @@ def downsample_points(
     return [RoutePoint(lat=round(la, 6), lng=round(lo, 6)) for la, lo in sampled]
 
 
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Tính khoảng cách Haversine (km) giữa hai tọa độ GPS."""
+    earth_radius_km = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lon = math.radians(lon2 - lon1)
+    half_chord = (
+        math.sin(d_lat / 2.0) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * (math.sin(d_lon / 2.0) ** 2)
+    )
+    return 2.0 * earth_radius_km * math.asin(min(1.0, math.sqrt(max(0.0, half_chord))))
+
+
+def compute_path_distance_km(coords: list[tuple[float, float]]) -> float:
+    """Tính tổng chiều dài đường gấp khúc (km) theo công thức Haversine."""
+    if len(coords) < 2:
+        return 0.0
+    total = 0.0
+    for idx in range(len(coords) - 1):
+        lat1, lon1 = coords[idx]
+        lat2, lon2 = coords[idx + 1]
+        total += haversine_km(lat1, lon1, lat2, lon2)
+    return total
+
+
+def simplify_drawn_waypoints(
+    coords: list[tuple[float, float]],
+    max_waypoints: int = 18,
+) -> list[tuple[float, float]]:
+    """Lọc điểm liên tiếp quá gần (< 15m, giữ điểm đầu/cuối) và lấy mẫu đều."""
+    if len(coords) <= 2:
+        return list(coords)
+    filtered: list[tuple[float, float]] = [coords[0]]
+    for pt in coords[1:-1]:
+        prev = filtered[-1]
+        if haversine_km(prev[0], prev[1], pt[0], pt[1]) >= 0.015:
+            filtered.append(pt)
+    last_pt = coords[-1]
+    prev = filtered[-1]
+    if len(filtered) > 1 and haversine_km(prev[0], prev[1], last_pt[0], last_pt[1]) < 0.015:
+        filtered[-1] = last_pt
+    else:
+        filtered.append(last_pt)
+    if max_waypoints < 2 or len(filtered) <= max_waypoints:
+        return filtered
+    step = (len(filtered) - 1) / float(max_waypoints - 1)
+    sampled = [filtered[int(round(i * step))] for i in range(max_waypoints - 1)]
+    sampled.append(filtered[-1])
+    return sampled
+
+
+def compute_match_score(raw_km: float, snapped_km: float, snapped: bool) -> int:
+    """Tính điểm khớp đường (0..100); trả về 100 nếu không bám đường."""
+    if not snapped:
+        return 100
+    if raw_km <= 0.0 or snapped_km <= 0.0:
+        return 0
+    ratio = min(raw_km, snapped_km) / max(raw_km, snapped_km)
+    return max(0, min(100, int(round(ratio * 100.0))))
+
+
+def _parse_osrm_payload(
+    payload: dict,
+    min_distance_m: float,
+) -> Optional[tuple[float, list[RoutePoint]]]:
+    if payload.get("code") != "Ok":
+        return None
+    routes = payload.get("routes") or []
+    if not routes:
+        return None
+    first = routes[0]
+    distance_m = float(first.get("distance") or 0.0)
+    raw_coords = (first.get("geometry") or {}).get("coordinates") or []
+    min_coords = 6 if min_distance_m >= 400.0 else 2
+    if distance_m < min_distance_m or len(raw_coords) < min_coords:
+        return None
+    lat_lon_list = [(float(pt[1]), float(pt[0])) for pt in raw_coords if len(pt) >= 2]
+    if len(lat_lon_list) < min_coords:
+        return None
+    return distance_m, downsample_points(lat_lon_list)
+
+
 async def fetch_osrm_foot_route(
     client: httpx.AsyncClient,
     waypoints: list[tuple[float, float]],
+    min_distance_m: float = 400.0,
 ) -> Optional[tuple[float, list[RoutePoint]]]:
     """Gọi OSRM Foot Routing để lấy tuyến đường đi bộ thật bám theo mạng lưới đường phố."""
     if len(waypoints) < 2:
@@ -85,23 +169,38 @@ async def fetch_osrm_foot_route(
         res = await client.get(url, params={"overview": "full", "geometries": "geojson"})
         if res.status_code != 200:
             return None
-        payload = res.json()
-        if payload.get("code") != "Ok":
-            return None
-        routes = payload.get("routes") or []
-        if not routes:
-            return None
-        first = routes[0]
-        distance_m = float(first.get("distance") or 0.0)
-        raw_coords = (first.get("geometry") or {}).get("coordinates") or []
-        if distance_m < 400.0 or len(raw_coords) < 6:
-            return None
-        lat_lon_list = [(float(pt[1]), float(pt[0])) for pt in raw_coords if len(pt) >= 2]
-        if len(lat_lon_list) < 6:
-            return None
-        return distance_m, downsample_points(lat_lon_list)
+        return _parse_osrm_payload(res.json(), min_distance_m)
     except Exception:
         return None
+
+
+async def _maybe_rescale_preset(
+    client: httpx.AsyncClient,
+    lat: float,
+    lon: float,
+    preset: tuple[int, str, str, float, float, float, int],
+    extra_angle: float,
+    routed: tuple[float, list[RoutePoint]],
+) -> tuple[float, list[RoutePoint]]:
+    _, _, _, target_km, radius_km, bearing_deg, sides = preset
+    dist_m, points = routed
+    actual_km = dist_m / 1000.0
+    if actual_km <= 0.0 or target_km <= 0.0:
+        return dist_m, points
+    ratio = actual_km / target_km
+    if 0.72 <= ratio <= 1.30:
+        return dist_m, points
+    adjusted_radius = max(0.12, min(2.0, radius_km * (target_km / actual_km)))
+    adj_waypoints = build_loop_waypoints(
+        lat, lon, adjusted_radius, bearing_deg + extra_angle, sides
+    )
+    rescaled = await fetch_osrm_foot_route(client, adj_waypoints)
+    if rescaled is None:
+        return dist_m, points
+    rescaled_km = rescaled[0] / 1000.0
+    if abs(rescaled_km - target_km) < abs(actual_km - target_km):
+        return rescaled
+    return dist_m, points
 
 
 async def _build_single_preset(
@@ -109,22 +208,25 @@ async def _build_single_preset(
     lat: float,
     lon: float,
     area_name: str,
-    preset: tuple[int, str, str, float, float, int],
+    preset: tuple[int, str, str, float, float, float, int],
 ) -> Optional[GpsArtRouteItem]:
-    route_id, name, icon_key, radius_km, bearing_deg, sides = preset
+    route_id, name, icon_key, _, radius_km, bearing_deg, sides = preset
     for extra_angle in (0.0, 90.0):
         waypoints = build_loop_waypoints(lat, lon, radius_km, bearing_deg + extra_angle, sides)
         routed = await fetch_osrm_foot_route(client, waypoints)
-        if routed is not None:
-            dist_m, points = routed
-            return GpsArtRouteItem(
-                id=route_id,
-                name=name,
-                distance_km=round(dist_m / 1000.0, 2),
-                city=area_name,
-                icon_key=icon_key,
-                points=points,
-            )
+        if routed is None:
+            continue
+        dist_m, points = await _maybe_rescale_preset(
+            client, lat, lon, preset, extra_angle, routed
+        )
+        return GpsArtRouteItem(
+            id=route_id,
+            name=name,
+            distance_km=round(dist_m / 1000.0, 2),
+            city=area_name,
+            icon_key=icon_key,
+            points=points,
+        )
     return None
 
 
@@ -154,3 +256,49 @@ async def generate_real_road_routes(
             _route_cache.clear()
         _route_cache[cache_key] = (now, valid_routes)
     return valid_routes
+
+
+async def match_drawn_route(
+    points: list[RoutePoint],
+    snap_to_road: bool = True,
+    name: Optional[str] = None,
+    city_label: Optional[str] = None,
+) -> dict:
+    """Khớp nét vẽ tay lên mạng lưới đường phố OSRM hoặc trả về tuyến vẽ tự do."""
+    cleaned_coords = [(round(pt.lat, 6), round(pt.lng, 6)) for pt in points]
+    cleaned_points = [RoutePoint(lat=la, lng=lo) for la, lo in cleaned_coords]
+    raw_km = compute_path_distance_km(cleaned_coords)
+    route_name = (name or "").strip() or "Tuyến vẽ tay của bạn"
+    area_name = (city_label or "").strip() or "Gần vị trí của bạn"
+
+    out_points = cleaned_points
+    distance_km = round(raw_km, 2)
+    snapped = False
+    match_score = 100
+
+    if snap_to_road:
+        waypoints = simplify_drawn_waypoints(cleaned_coords)
+        routed = None
+        if len(waypoints) >= 2:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                routed = await fetch_osrm_foot_route(client, waypoints, min_distance_m=50.0)
+        if routed is not None:
+            dist_m, snapped_points = routed
+            actual_km = dist_m / 1000.0
+            out_points = snapped_points
+            distance_km = round(actual_km, 2)
+            snapped = True
+            match_score = compute_match_score(raw_km, actual_km, True)
+        else:
+            match_score = compute_match_score(raw_km, raw_km, False)
+
+    return {
+        "id": 9001,
+        "name": route_name,
+        "distance_km": distance_km,
+        "city": area_name,
+        "icon_key": "pencil",
+        "snapped": snapped,
+        "match_score": match_score,
+        "points": out_points,
+    }
