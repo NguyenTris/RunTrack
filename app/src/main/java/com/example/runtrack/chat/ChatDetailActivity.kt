@@ -13,8 +13,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -75,7 +73,7 @@ class ChatDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_chat_detail)
-        applySystemInsets()
+        ChatDetailUiHelper.applySystemInsets(findViewById(R.id.root_chat_detail))
 
         currentUserId = SessionManager.getUserId(this)
         readIntentExtras()
@@ -85,8 +83,7 @@ class ChatDetailActivity : AppCompatActivity() {
         initInput()
         initWebSocket()
 
-        loadMessagesFromServer(scrollToBottom = true)
-        markConversationReadViaRest()
+        resolveConversationAndLoad()
         startFallbackPolling()
     }
 
@@ -106,18 +103,8 @@ class ChatDetailActivity : AppCompatActivity() {
         wsClient.disconnect()
     }
 
-    private fun applySystemInsets() {
-        findViewById<View>(R.id.root_chat_detail)?.let { root ->
-            ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-                root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                insets
-            }
-        }
-    }
-
     private fun readIntentExtras() {
-        conversationId = intent.getStringExtra("EXTRA_CONVERSATION_ID")
+        val rawConvId = intent.getStringExtra("EXTRA_CONVERSATION_ID")?.takeIf { it.isNotBlank() }
         partnerAvatarUrl = intent.getStringExtra("EXTRA_AVATAR_URL")
         val rId = intent.getIntExtra("EXTRA_RECEIVER_ID", -1)
         if (rId != -1) receiverId = rId
@@ -125,6 +112,21 @@ class ChatDetailActivity : AppCompatActivity() {
         if (cId != -1) clubId = cId
         partnerName = intent.getStringExtra("EXTRA_CHAT_NAME") ?: "Người dùng"
         isGroup = intent.getBooleanExtra("EXTRA_IS_GROUP", false)
+        conversationId = ConversationIdHelper.resolve(rawConvId, currentUserId, receiverId, clubId, isGroup)
+    }
+
+    private fun resolveConversationAndLoad() {
+        if (conversationId != null) { loadMessagesFromServer(scrollToBottom = true); markConversationReadViaRest(); return }
+        val targetId = receiverId ?: return
+        if (isGroup || currentUserId > 0) return
+        lifecycleScope.launch {
+            val fetchedId = ChatDetailUiHelper.fetchAndCacheCurrentUserId(this@ChatDetailActivity)
+            if (fetchedId <= 0) return@launch
+            currentUserId = fetchedId
+            conversationId = ConversationIdHelper.forDirectMessage(fetchedId, targetId)
+            loadMessagesFromServer(scrollToBottom = true); markConversationReadViaRest()
+            if (wsClient.isConnected()) conversationId?.let { wsClient.sendRead(it) }
+        }
     }
 
     private fun initHeader(name: String, group: Boolean, isOnline: Boolean) {
@@ -154,14 +156,10 @@ class ChatDetailActivity : AppCompatActivity() {
     }
 
     private fun setupUnfriendButton() {
-        val targetId = receiverId
-        btnUnfriend?.visibility = if (targetId != null) View.VISIBLE else View.GONE
-        if (targetId != null) {
-            btnUnfriend?.setOnClickListener {
-                ChatDetailUiHelper.showUnfriendDialog(this, lifecycleScope, targetId, partnerName) {
-                    disableChatForNonFriends()
-                }
-            }
+        val targetId = receiverId ?: run { btnUnfriend?.visibility = View.GONE; return }
+        btnUnfriend?.visibility = View.VISIBLE
+        btnUnfriend?.setOnClickListener {
+            ChatDetailUiHelper.showUnfriendDialog(this, lifecycleScope, targetId, partnerName) { disableChatForNonFriends() }
         }
     }
 
@@ -321,20 +319,12 @@ class ChatDetailActivity : AppCompatActivity() {
     private fun markConversationReadViaRest() {
         val convId = conversationId ?: return
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                ApiClient.getAuthenticatedService(this@ChatDetailActivity).markConversationRead(convId)
-            } catch (_: Exception) {
-            }
+            runCatching { ApiClient.getAuthenticatedService(this@ChatDetailActivity).markConversationRead(convId) }
         }
     }
 
     private fun disableChatForNonFriends() {
-        btnUnfriend?.visibility = View.GONE
-        tvNotFriendsBanner?.visibility = View.VISIBLE
-        etInput.isEnabled = false
-        etInput.hint = "Bạn cần kết bạn để nhắn tin..."
-        btnSend.isEnabled = false
-        btnSend.alpha = 0.5f
+        ChatDetailUiHelper.disableChatForNonFriends(btnUnfriend, tvNotFriendsBanner, etInput, btnSend)
     }
 
     private fun startFallbackPolling() {
