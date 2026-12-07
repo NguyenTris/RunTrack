@@ -24,7 +24,6 @@ class ProgressActivity : AppCompatActivity() {
     private lateinit var recentActivitiesAdapter: RecentActivitiesAdapter
 
     private var isMonthInitialized = false
-    private var isYearInitialized = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,11 +46,9 @@ class ProgressActivity : AppCompatActivity() {
     private fun setupTimeRangeToggles() {
         val btnTimeWeek = findViewById<MaterialButton>(R.id.btn_time_week)
         val btnTimeMonth = findViewById<MaterialButton>(R.id.btn_time_month)
-        val btnTimeYear = findViewById<MaterialButton>(R.id.btn_time_year)
 
         val containerWeek = findViewById<View>(R.id.container_week_view)
         val containerMonth = findViewById<View>(R.id.container_month_view)
-        val containerYear = findViewById<View>(R.id.container_year_view)
 
         fun selectWeek() {
             btnTimeWeek?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.kinetic_orange))
@@ -60,12 +57,8 @@ class ProgressActivity : AppCompatActivity() {
             btnTimeMonth?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.surface_card))
             btnTimeMonth?.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
 
-            btnTimeYear?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.surface_card))
-            btnTimeYear?.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-
             containerWeek?.visibility = View.VISIBLE
             containerMonth?.visibility = View.GONE
-            containerYear?.visibility = View.GONE
         }
 
         fun selectMonth() {
@@ -75,12 +68,8 @@ class ProgressActivity : AppCompatActivity() {
             btnTimeWeek?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.surface_card))
             btnTimeWeek?.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
 
-            btnTimeYear?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.surface_card))
-            btnTimeYear?.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-
             containerWeek?.visibility = View.GONE
             containerMonth?.visibility = View.VISIBLE
-            containerYear?.visibility = View.GONE
 
             if (!isMonthInitialized) {
                 initMonthViews()
@@ -88,29 +77,8 @@ class ProgressActivity : AppCompatActivity() {
             }
         }
 
-        fun selectYear() {
-            btnTimeYear?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.kinetic_orange))
-            btnTimeYear?.setTextColor(ContextCompat.getColor(this, R.color.bg_dark))
-
-            btnTimeWeek?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.surface_card))
-            btnTimeWeek?.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-
-            btnTimeMonth?.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.surface_card))
-            btnTimeMonth?.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-
-            containerWeek?.visibility = View.GONE
-            containerMonth?.visibility = View.GONE
-            containerYear?.visibility = View.VISIBLE
-
-            if (!isYearInitialized) {
-                initYearViews()
-                isYearInitialized = true
-            }
-        }
-
         btnTimeWeek?.setOnClickListener { selectWeek() }
         btnTimeMonth?.setOnClickListener { selectMonth() }
-        btnTimeYear?.setOnClickListener { selectYear() }
     }
 
     private fun initWeekViews() {
@@ -213,50 +181,6 @@ class ProgressActivity : AppCompatActivity() {
             )
 
             rvMonthRecords.adapter = MonthRecordsAdapter(sampleRecords)
-        }
-    }
-
-    private fun initYearViews() {
-        val rvQuarterStats = findViewById<RecyclerView>(R.id.rv_quarter_stats)
-        if (rvQuarterStats != null) {
-            rvQuarterStats.layoutManager = LinearLayoutManager(this)
-
-            val sampleQuarters = listOf(
-                QuarterStat("Q1", 294f, 400f, isCurrentQuarter = false),
-                QuarterStat("Q2", 374f, 400f, isCurrentQuarter = false),
-                QuarterStat("Q3", 384f, 400f, isCurrentQuarter = false),
-                QuarterStat("Q4", 128.6f, 400f, isCurrentQuarter = true)
-            )
-
-            rvQuarterStats.adapter = QuarterStatsAdapter(sampleQuarters)
-        }
-
-        val rvYearRecords = findViewById<RecyclerView>(R.id.rv_year_records)
-        if (rvYearRecords != null) {
-            rvYearRecords.layoutManager = LinearLayoutManager(this)
-
-            val sampleRecords = listOf(
-                MonthRecord("1", "5 KM nhanh nhất", "THÁNG 8 · HỒ GƯƠM", "23:48", R.drawable.ic_trophy),
-                MonthRecord("2", "10 KM nhanh nhất", "THÁNG 7 · HỒ TÂY", "49:55", R.drawable.ic_trophy),
-                MonthRecord("3", "Half Marathon", "THÁNG 5 · ECOPARK", "1:51:20", R.drawable.ic_trophy),
-                MonthRecord("4", "Tháng nhiều nhất", "THÁNG 7", "140 KM", R.drawable.ic_trophy)
-            )
-
-            rvYearRecords.adapter = MonthRecordsAdapter(sampleRecords)
-        }
-
-        val rvYearAchievements = findViewById<RecyclerView>(R.id.rv_year_achievements)
-        if (rvYearAchievements != null) {
-            rvYearAchievements.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-
-            val sampleBadges = listOf(
-                Achievement("1", "5K < 25'", R.drawable.ic_trophy, isUnlocked = true),
-                Achievement("2", "HALF MARATHON", R.drawable.ic_route_network, isUnlocked = true),
-                Achievement("3", "CHUỖI 30 NGÀY", R.drawable.ic_thunderbolt, isUnlocked = true),
-                Achievement("4", "1,500 KM/NĂM", R.drawable.ic_lock, isUnlocked = false)
-            )
-
-            rvYearAchievements.adapter = AchievementsAdapter(sampleBadges)
         }
     }
 }

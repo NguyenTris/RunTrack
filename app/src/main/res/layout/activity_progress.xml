@@ -140,21 +140,6 @@
                     app:cornerRadius="0dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_time_year"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="@color/surface_card"
-                    android:fontFamily="monospace"
-                    android:text="Năm"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp"
-                    app:cornerRadius="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
             <!-- ================= WEEK VIEW CONTAINER ================= -->
@@ -603,16 +588,6 @@
                 android:visibility="gone">
 
                 <include layout="@layout/fragment_progress_month" />
-            </FrameLayout>
-
-            <!-- ================= YEAR VIEW CONTAINER ================= -->
-            <FrameLayout
-                android:id="@+id/container_year_view"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone">
-
-                <include layout="@layout/fragment_progress_year" />
             </FrameLayout>
 
         </LinearLayout>

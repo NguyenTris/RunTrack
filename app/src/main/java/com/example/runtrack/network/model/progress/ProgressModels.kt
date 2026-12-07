@@ -31,33 +31,6 @@ data class MonthProgressResponse(
     val records: List<ProgressRecordDto> = emptyList()
 )
 
-data class QuarterStatDto(
-    @SerializedName(value = "quarter", alternate = ["quarter_name"])
-    val quarter: String = "",
-    val distance_km: Double = 0.0,
-    @SerializedName(value = "target_km", alternate = ["max_km"])
-    val target_km: Double = 400.0,
-    @SerializedName(value = "is_current", alternate = ["is_current_quarter"])
-    val is_current: Boolean = false
-)
-
-data class YearAchievementDto(
-    val id: String = "",
-    val title: String = "",
-    val icon_key: String = "trophy",
-    @SerializedName(value = "is_unlocked", alternate = ["unlocked"])
-    val is_unlocked: Boolean = false
-)
-
-data class YearProgressResponse(
-    val year: Int = 2026,
-    val total_distance_km: Double = 0.0,
-    val total_activities: Int = 0,
-    val quarters: List<QuarterStatDto> = emptyList(),
-    val records: List<ProgressRecordDto> = emptyList(),
-    val achievements: List<YearAchievementDto> = emptyList()
-)
-
 data class LeaderboardEntryDto(
     val rank: Int = 0,
     val user_id: Int = 0,

@@ -42,19 +42,6 @@ class ProgressAndRegistrationTest {
     }
 
     @Test
-    fun testQuarterStatModel() {
-        val stat = QuarterStat("Q4", distanceKm = 128.6f, maxKm = 400f, isCurrentQuarter = true)
-        assertEquals("Q4", stat.quarterName)
-        assertEquals(128.6f, stat.distanceKm, 0.01f)
-        assertEquals(400f, stat.maxKm, 0.01f)
-        assertTrue(stat.isCurrentQuarter)
-
-        // Progress percentage calculation
-        val progressPercentage = (stat.distanceKm / stat.maxKm) * 100
-        assertEquals(32.15f, progressPercentage, 0.1f)
-    }
-
-    @Test
     fun testRecentActivityModel() {
         val activity = RecentActivity("1", "T4", "21/10", "Chạy sáng - Hồ GƯƠM", "28:47 · 5'18\"/KM", "5.42")
         assertEquals("1", activity.id)
