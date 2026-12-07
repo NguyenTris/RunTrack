@@ -9,9 +9,11 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.example.runtrack.BuildConfig
 import com.example.runtrack.bluetooth.BlePeripheralDevice
 import com.example.runtrack.bluetooth.BlePeripheralDevicesAdapter
 import com.example.runtrack.bluetooth.BleStorageHelper
+import com.example.runtrack.bluetooth.HeartRateManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -148,6 +150,22 @@ class BleDevicesFragment : Fragment() {
             if (activity is HudSettingsActivity) {
                 activity.navigateToFragment(BleScannerFragment(), "BLE_SCANNER")
             }
+        }
+
+        val layoutMock = view.findViewById<View>(R.id.layout_mock_hr_debug)
+        val switchMock = view.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switch_mock_hr)
+
+        if (BuildConfig.DEBUG) {
+            layoutMock?.visibility = View.VISIBLE
+            switchMock?.isChecked = com.example.runtrack.bluetooth.HeartRateManager.isMockModeEnabled
+
+            switchMock?.setOnCheckedChangeListener { _, isChecked ->
+                com.example.runtrack.bluetooth.HeartRateManager.setMockMode(isChecked)
+                val msg = if (isChecked) "Đã bật giả lập nhịp tim (115–172 bpm)" else "Đã tắt giả lập nhịp tim"
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            layoutMock?.visibility = View.GONE
         }
     }
 
