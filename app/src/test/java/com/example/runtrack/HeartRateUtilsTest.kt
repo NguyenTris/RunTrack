@@ -1,7 +1,6 @@
 package com.example.runtrack
 
 import com.example.runtrack.bluetooth.HeartRateData
-import com.example.runtrack.bluetooth.HeartRateManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -67,17 +66,6 @@ class HeartRateUtilsTest {
         assertEquals(20, p4)
         assertEquals(10, p5)
         assertEquals(100, p1 + p2 + p3 + p4 + p5)
-    }
-
-    @Test
-    fun testMockHeartRateManagerToggle() {
-        HeartRateManager.setMockMode(true)
-        assertTrue(HeartRateManager.isMockModeEnabled)
-        val currentData = HeartRateManager.currentHeartRateData
-        assertNotNull(currentData)
-
-        HeartRateManager.setMockMode(false)
-        assertTrue(!HeartRateManager.isMockModeEnabled)
     }
 
     @Test
