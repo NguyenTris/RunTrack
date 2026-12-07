@@ -762,7 +762,45 @@ async def get_gps_art_routes(
         return await generate_real_road_routes(lat, lon, city)
     if db.query(GpsArtRouteDB).count() == 0:
         ensure_default_gps_art_routes(db)
-    routes = db.query(GpsArtRouteDB).order_by(GpsArtRouteDB.id.asc()).all()
+
+    query = db.query(GpsArtRouteDB)
+    if city and city.strip():
+        city_clean = city.strip().lower()
+        if any(alias in city_clean for alias in ["hồ chí minh", "ho chi minh", "hcm", "saigon", "sài gòn", "tp.hcm", "tphcm"]):
+            routes = (
+                query.filter(
+                    or_(
+                        GpsArtRouteDB.city.ilike("%TP.HCM%"),
+                        GpsArtRouteDB.city.ilike("%Hồ Chí Minh%"),
+                        GpsArtRouteDB.city.ilike("%HCM%"),
+                    )
+                )
+                .order_by(GpsArtRouteDB.id.asc())
+                .all()
+            )
+        elif any(alias in city_clean for alias in ["hà nội", "ha noi", "hanoi"]):
+            routes = (
+                query.filter(
+                    or_(
+                        GpsArtRouteDB.city.ilike("%Hà Nội%"),
+                        GpsArtRouteDB.city.ilike("%Hanoi%"),
+                    )
+                )
+                .order_by(GpsArtRouteDB.id.asc())
+                .all()
+            )
+        else:
+            routes = (
+                query.filter(GpsArtRouteDB.city.ilike(f"%{city.strip()}%"))
+                .order_by(GpsArtRouteDB.id.asc())
+                .all()
+            )
+
+        if not routes:
+            routes = query.order_by(GpsArtRouteDB.id.asc()).all()
+    else:
+        routes = query.order_by(GpsArtRouteDB.id.asc()).all()
+
     return [
         GpsArtRouteItem(
             id=route.id,
