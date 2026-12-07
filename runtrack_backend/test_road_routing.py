@@ -1,5 +1,6 @@
 import pytest
 
+import drawing_snap
 import road_routing
 from schemas import RoutePoint
 
@@ -160,12 +161,11 @@ def test_match_drawing_snap_to_road_success(client, monkeypatch):
         RoutePoint(lat=10.8723, lng=106.8053),
     ]
 
-    async def fake_osrm(client_arg, waypoints, min_distance_m=400.0):
-        assert min_distance_m == 50.0
+    async def fake_osrm(client_arg, waypoints):
         assert len(waypoints) >= 2
         return 1850.0, snapped_pts
 
-    monkeypatch.setattr(road_routing, "fetch_osrm_foot_route", fake_osrm)
+    monkeypatch.setattr(drawing_snap, "fetch_osrm_snapped_route", fake_osrm)
     raw_pts = [
         {"lat": 10.8700, "lng": 106.8030},
         {"lat": 10.8760, "lng": 106.8090},
@@ -178,6 +178,8 @@ def test_match_drawing_snap_to_road_success(client, monkeypatch):
     assert res.status_code == 200
     body = res.json()
     assert body["snapped"] is True
+    assert body["closed_loop"] is False
+    assert body["reason"] is None
     assert body["name"] == "Trái tim Thủ Đức"
     assert body["city"] == "Thủ Đức"
     assert body["distance_km"] == 1.85
@@ -190,7 +192,7 @@ def test_match_drawing_freehand_mode_uses_haversine(client, monkeypatch):
     async def should_not_call(*args, **kwargs):
         raise AssertionError("OSRM should not be called when snap_to_road is False")
 
-    monkeypatch.setattr(road_routing, "fetch_osrm_foot_route", should_not_call)
+    monkeypatch.setattr(drawing_snap, "fetch_osrm_snapped_route", should_not_call)
     raw_pts = [
         {"lat": 10.8700, "lng": 106.8030},
         {"lat": 10.8790, "lng": 106.8030},
@@ -210,11 +212,11 @@ def test_match_drawing_freehand_mode_uses_haversine(client, monkeypatch):
     assert body["points"] == raw_pts
 
 
-def test_match_drawing_osrm_failure_fallbacks_safely_without_losing_stroke(client, monkeypatch):
-    async def fake_osrm_none(client_arg, waypoints, min_distance_m=400.0):
+def test_match_drawing_osrm_failure_rejects_with_reason(client, monkeypatch):
+    async def fake_osrm_none(client_arg, waypoints):
         return None
 
-    monkeypatch.setattr(road_routing, "fetch_osrm_foot_route", fake_osrm_none)
+    monkeypatch.setattr(drawing_snap, "fetch_osrm_snapped_route", fake_osrm_none)
     raw_pts = [
         {"lat": 10.8700, "lng": 106.8030},
         {"lat": 10.8740, "lng": 106.8060},
@@ -227,8 +229,10 @@ def test_match_drawing_osrm_failure_fallbacks_safely_without_losing_stroke(clien
     assert res.status_code == 200
     body = res.json()
     assert body["snapped"] is False
-    assert body["match_score"] == 100
-    assert body["points"] == raw_pts
+    assert body["match_score"] == 0
+    assert body["distance_km"] == 0.0
+    assert body["points"] == []
+    assert isinstance(body["reason"], str) and len(body["reason"]) > 0
     assert body["city"] == "Quận 1"
 
 
@@ -250,3 +254,81 @@ def test_match_drawing_invalid_input_returns_422(client):
         json={"points": [{"lat": 99.0, "lng": 106.80}, {"lat": 10.87, "lng": 106.80}]},
     )
     assert bad_coord.status_code == 422
+
+
+def test_simplify_douglas_peucker_keeps_corners_and_max_waypoints():
+    p0 = (10.8700, 106.8030)
+    collinear = (10.8715, 106.8030)
+    corner = (10.8730, 106.8030)
+    end = (10.8730, 106.8060)
+    simplified = drawing_snap.simplify_douglas_peucker([p0, collinear, corner, end], epsilon_km=0.025)
+    assert simplified == [p0, corner, end]
+
+    zigzag = [(10.8700 + i * 0.0005, 106.8030 + (0.001 if i % 2 else 0.0)) for i in range(30)]
+    capped = drawing_snap.simplify_douglas_peucker(zigzag, epsilon_km=0.005, max_waypoints=10)
+    assert len(capped) == 10
+    assert capped[0] == zigzag[0] and capped[-1] == zigzag[-1]
+
+
+def test_auto_close_loop_boundaries():
+    loop_pts = [
+        (10.8700, 106.8030),
+        (10.8720, 106.8030),
+        (10.8720, 106.8050),
+        (10.8700, 106.8050),
+        (10.8704, 106.8032),  # ~49m from start, perimeter > 0.6 km
+    ]
+    assert drawing_snap.should_auto_close_loop(loop_pts) is True
+    closed, is_closed = drawing_snap.apply_auto_close(loop_pts)
+    assert is_closed is True
+    assert closed[-1] == loop_pts[0] and len(closed) == len(loop_pts) + 1
+
+    too_short = [(10.8700, 106.8030), (10.8702, 106.8030), (10.8702, 106.8032), (10.8700, 106.8032)]
+    assert drawing_snap.should_auto_close_loop(too_short) is False
+    kept_short, flag_short = drawing_snap.apply_auto_close(too_short)
+    assert flag_short is False and kept_short == too_short
+
+    gap_too_wide = [
+        (10.8700, 106.8030),
+        (10.8720, 106.8030),
+        (10.8720, 106.8050),
+        (10.8720, 106.8060),  # > 120m from start
+    ]
+    assert drawing_snap.should_auto_close_loop(gap_too_wide) is False
+
+
+def test_is_within_road_proximity_thresholds():
+    assert drawing_snap.is_within_road_proximity([]) is False
+    assert drawing_snap.is_within_road_proximity([10.0, 250.1]) is False
+    assert drawing_snap.is_within_road_proximity([150.0, 150.0]) is False
+    assert drawing_snap.is_within_road_proximity([120.0, 120.0]) is True
+    assert drawing_snap.is_within_road_proximity([250.0, 0.0, 0.0]) is True
+
+
+def test_match_drawing_nearly_closed_loop_sets_closed_loop_true(client, monkeypatch):
+    snapped_loop = [
+        RoutePoint(lat=10.8700, lng=106.8030),
+        RoutePoint(lat=10.8720, lng=106.8030),
+        RoutePoint(lat=10.8720, lng=106.8050),
+        RoutePoint(lat=10.8700, lng=106.8030),
+    ]
+
+    async def fake_osrm_loop(client_arg, waypoints):
+        assert waypoints[0] == waypoints[-1]
+        return 920.0, snapped_loop
+
+    monkeypatch.setattr(drawing_snap, "fetch_osrm_snapped_route", fake_osrm_loop)
+    raw_pts = [
+        {"lat": 10.8700, "lng": 106.8030},
+        {"lat": 10.8720, "lng": 106.8030},
+        {"lat": 10.8720, "lng": 106.8050},
+        {"lat": 10.8700, "lng": 106.8050},
+        {"lat": 10.8703, "lng": 106.8032},
+    ]
+    res = client.post("/gps-art/match-drawing", json={"points": raw_pts, "snap_to_road": True})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["snapped"] is True
+    assert body["closed_loop"] is True
+    assert body["distance_km"] == 0.92
+    assert body["reason"] is None
