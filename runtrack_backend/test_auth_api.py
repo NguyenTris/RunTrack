@@ -82,3 +82,59 @@ def test_change_password_and_logout_blacklist(client):
     # Thiếu hoặc sai token trả 401
     assert client.get("/user/profile").status_code == 401
     assert client.get("/user/profile", headers={"Authorization": "Bearer invalid.jwt"}).status_code == 401
+
+
+def test_google_login_new_user(client, monkeypatch):
+    mock_payload = {
+        "email": "newgoogleuser@example.com",
+        "name": "Google Runner",
+        "picture": "https://lh3.googleusercontent.com/avatar.jpg",
+    }
+    monkeypatch.setattr(
+        "google.oauth2.id_token.verify_oauth2_token",
+        lambda id_token, request, audience: mock_payload,
+    )
+
+    res = client.post("/auth/google", json={"id_token": "valid_google_token"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["token_type"] == "bearer"
+    assert "access_token" in data
+    assert data["user"]["email"] == "newgoogleuser@example.com"
+    assert data["user"]["full_name"] == "Google Runner"
+    assert data["user"]["avatar_url"] == "https://lh3.googleusercontent.com/avatar.jpg"
+
+
+def test_google_login_existing_user(client, monkeypatch):
+    client.post(
+        "/auth/register",
+        json={"email": "existing_google@example.com", "password": "Password123", "full_name": "Existing User"},
+    )
+
+    mock_payload = {
+        "email": "existing_google@example.com",
+        "name": "Existing User",
+    }
+    monkeypatch.setattr(
+        "google.oauth2.id_token.verify_oauth2_token",
+        lambda id_token, request, audience: mock_payload,
+    )
+
+    res = client.post("/auth/google", json={"id_token": "valid_google_token_2"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["token_type"] == "bearer"
+    assert "access_token" in data
+    assert data["user"]["email"] == "existing_google@example.com"
+    assert data["user"]["full_name"] == "Existing User"
+
+
+def test_google_login_invalid_token_401(client, monkeypatch):
+    def mock_verify_raise(*args, **kwargs):
+        raise ValueError("Invalid id_token signature")
+
+    monkeypatch.setattr("google.oauth2.id_token.verify_oauth2_token", mock_verify_raise)
+
+    res = client.post("/auth/google", json={"id_token": "invalid_token"})
+    assert res.status_code == 401
+    assert "detail" in res.json()
