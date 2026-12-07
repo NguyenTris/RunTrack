@@ -11,12 +11,16 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session
 
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
+
 from admin_routes import router as admin_router
 from chat_routes import router as chat_router
 from chat_ws import router as chat_ws_router
 from friend_routes import router as friend_router
 from gps_art_routes import router as gps_art_router
 from auth import (
+    GOOGLE_CLIENT_ID,
     create_access_token,
     decode_token_payload,
     extract_bearer_token,
@@ -36,6 +40,7 @@ from schemas import (
     ForgotPassword,
     ForgotPasswordResponse,
     FriendResponse,
+    GoogleLoginRequest,
     HomeStatsResponse,
     PasswordChange,
     ResetPasswordRequest,
@@ -141,7 +146,81 @@ async def login(data: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Email hoặc mật khẩu không chính xác")
 
     access_token = create_access_token(data={"sub": user.email})
-    return {"access_token": access_token, "token_type": "bearer"}
+    profile = db.query(UserProfileDB).filter(UserProfileDB.user_id == user.id).first()
+    full_name = profile.full_name if profile and profile.full_name else user.email.split("@")[0]
+    avatar = getattr(user, "avatar_url", None) or (profile.avatar_url if profile else None)
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": full_name,
+            "avatar_url": avatar,
+        },
+    }
+
+
+@app.post("/auth/google")
+async def google_login(data: GoogleLoginRequest, db: Session = Depends(get_db)):
+    try:
+        id_info = google_id_token.verify_oauth2_token(
+            data.id_token,
+            google_requests.Request(),
+            GOOGLE_CLIENT_ID,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Google id_token không hợp lệ hoặc đã hết hạn",
+        )
+
+    email = id_info.get("email")
+    if not email:
+        raise HTTPException(status_code=401, detail="Google token không chứa email")
+
+    name = id_info.get("name")
+    picture = id_info.get("picture")
+
+    user = db.query(UserDB).filter(UserDB.email == email).first()
+    if not user:
+        random_pwd = uuid.uuid4().hex
+        user = UserDB(
+            email=email,
+            password_hash=get_password_hash(random_pwd),
+            avatar_url=picture,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+        full_name = name or email.split("@")[0]
+        profile = UserProfileDB(
+            user_id=user.id,
+            full_name=full_name,
+            avatar_url=picture,
+            height_cm=175.0,
+            weight_kg=70.0,
+            weekly_goal_km=40.0,
+        )
+        db.add(profile)
+        db.commit()
+
+    profile = db.query(UserProfileDB).filter(UserProfileDB.user_id == user.id).first()
+    full_name = profile.full_name if (profile and profile.full_name) else (name or user.email.split("@")[0])
+    avatar_url = getattr(user, "avatar_url", None) or (profile.avatar_url if profile else picture)
+
+    access_token = create_access_token(data={"sub": user.email})
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": full_name,
+            "avatar_url": avatar_url,
+        },
+    }
 
 
 @app.post("/auth/logout")
