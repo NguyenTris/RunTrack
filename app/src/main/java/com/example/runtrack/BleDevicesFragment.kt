@@ -6,7 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.BuildConfig
@@ -14,6 +16,8 @@ import com.example.runtrack.bluetooth.BlePeripheralDevice
 import com.example.runtrack.bluetooth.BlePeripheralDevicesAdapter
 import com.example.runtrack.bluetooth.BleStorageHelper
 import com.example.runtrack.bluetooth.HeartRateManager
+import com.example.runtrack.health.HealthConnectHeartRateSource
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +40,18 @@ class BleDevicesFragment : Fragment() {
     private val activeConnectedList = mutableListOf<BlePeripheralDevice>()
     private val pairedHistoryList = mutableListOf<BlePeripheralDevice>()
 
+    private val healthConnectPermissionLauncher = registerForActivityResult(
+        androidx.health.connect.client.PermissionController.createRequestPermissionResultContract()
+    ) { grantedPermissions ->
+        val ctx = context ?: return@registerForActivityResult
+        if (grantedPermissions.containsAll(com.example.runtrack.health.HealthConnectHeartRateSource.PERMISSIONS)) {
+            Toast.makeText(ctx, "Đã cấp quyền Health Connect thành công!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(ctx, "Chưa cấp quyền đọc nhịp tim từ Health Connect", Toast.LENGTH_SHORT).show()
+        }
+        checkHealthConnectState()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -50,6 +66,11 @@ class BleDevicesFragment : Fragment() {
         loadData()
         setupRecyclerViews()
         setupListeners(view)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        checkHealthConnectState()
     }
 
     private fun initViews(view: View) {
@@ -152,20 +173,61 @@ class BleDevicesFragment : Fragment() {
             }
         }
 
+        val btnHealthConnect = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_connect_health_connect)
+        btnHealthConnect?.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            lifecycleScope.launch {
+                if (HealthConnectHeartRateSource.hasHeartRatePermission(ctx)) {
+                    Toast.makeText(ctx, "Health Connect đã sẵn sàng đồng bộ nhịp tim Galaxy Fit3", Toast.LENGTH_SHORT).show()
+                } else {
+                    val permissions = HealthConnectHeartRateSource.PERMISSIONS
+                    healthConnectPermissionLauncher.launch(permissions)
+                }
+            }
+        }
+
         val layoutMock = view.findViewById<View>(R.id.layout_mock_hr_debug)
         val switchMock = view.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switch_mock_hr)
 
         if (BuildConfig.DEBUG) {
             layoutMock?.visibility = View.VISIBLE
-            switchMock?.isChecked = com.example.runtrack.bluetooth.HeartRateManager.isMockModeEnabled
+            switchMock?.isChecked = HeartRateManager.isMockModeEnabled
 
             switchMock?.setOnCheckedChangeListener { _, isChecked ->
-                com.example.runtrack.bluetooth.HeartRateManager.setMockMode(isChecked)
+                HeartRateManager.setMockMode(isChecked)
                 val msg = if (isChecked) "Đã bật giả lập nhịp tim (115–172 bpm)" else "Đã tắt giả lập nhịp tim"
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
         } else {
             layoutMock?.visibility = View.GONE
+        }
+    }
+
+    private fun checkHealthConnectState() {
+        val context = context ?: return
+        val tvStatus = view?.findViewById<TextView>(R.id.tv_health_connect_status)
+        val btnConnect = view?.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_connect_health_connect) ?: return
+
+        if (!HealthConnectHeartRateSource.isHealthConnectAvailable(context)) {
+            tvStatus?.text = HealthConnectHeartRateSource.getSdkStatusMessage(context)
+            btnConnect.isEnabled = false
+            btnConnect.text = "KHÔNG HỖ TRỢ"
+            return
+        }
+
+        lifecycleScope.launch {
+            val hasPermission = HealthConnectHeartRateSource.hasHeartRatePermission(context)
+            if (hasPermission) {
+                tvStatus?.text = "Đã kết nối • Sẵn sàng đọc nhịp tim Galaxy Fit3"
+                tvStatus?.setTextColor(ContextCompat.getColor(context, R.color.neon_green))
+                btnConnect.text = "ĐÃ KẾT NỐI"
+                btnConnect.isEnabled = true
+            } else {
+                tvStatus?.text = "Chưa cấp quyền đọc nhịp tim Health Connect"
+                tvStatus?.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                btnConnect.text = "CẤP QUYỀN"
+                btnConnect.isEnabled = true
+            }
         }
     }
 
