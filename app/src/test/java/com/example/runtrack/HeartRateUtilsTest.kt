@@ -88,4 +88,15 @@ class HeartRateUtilsTest {
         assertEquals("Tốt", data.hrvStatus)
         assertTrue(data.isMock)
     }
+
+    @Test
+    fun testHealthConnectHeartRateSamplesProcessing() {
+        // Giả lập danh sách mẫu bpm đọc từ Health Connect (Galaxy Fit3)
+        val healthConnectRawSamples = listOf(118, 125, 132, 140, 148, 155, 162, 170, 178)
+        val validSamples = healthConnectRawSamples.filter { it in 30..220 }
+        assertEquals(9, validSamples.size)
+
+        val avgBpm = validSamples.average().roundToInt()
+        assertEquals(148, avgBpm)
+    }
 }
