@@ -18,7 +18,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.R
+import com.example.runtrack.SessionManager
 import com.example.runtrack.chat.ChatDetailActivity
+import com.example.runtrack.chat.ConversationIdHelper
 import com.example.runtrack.network.ApiClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -201,7 +203,10 @@ class FriendsActivity : AppCompatActivity() {
         when (item.itemType) {
             FriendItemType.FRIEND -> {
                 // Nhắn tin -> Mở ChatDetailActivity
+                val myId = SessionManager.getUserId(this)
+                val convId = ConversationIdHelper.forDirectMessage(myId, item.id)
                 val intent = Intent(this, ChatDetailActivity::class.java).apply {
+                    convId?.let { putExtra("EXTRA_CONVERSATION_ID", it) }
                     putExtra("EXTRA_CHAT_NAME", item.fullName)
                     putExtra("EXTRA_RECEIVER_ID", item.id)
                     putExtra("EXTRA_AVATAR_URL", item.avatarUrl)

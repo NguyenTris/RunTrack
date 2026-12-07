@@ -21,7 +21,6 @@ import com.example.runtrack.network.model.dashboard.HomeStatsResponse
 import com.example.runtrack.network.model.dashboard.WeeklyActivitiesResponse
 import com.example.runtrack.network.model.progress.LeaderboardResponse
 import com.example.runtrack.network.model.progress.MonthProgressResponse
-import com.example.runtrack.network.model.progress.YearProgressResponse
 import com.example.runtrack.network.model.search.ClubResponse
 import com.example.runtrack.network.model.search.FriendResponse
 import com.example.runtrack.network.model.user.UserProfileDto
@@ -66,11 +65,6 @@ interface ApiService {
         @Query("year") year: Int? = null,
         @Query("month") month: Int? = null
     ): Response<MonthProgressResponse>
-
-    @GET("progress/year")
-    suspend fun getProgressYear(
-        @Query("year") year: Int? = null
-    ): Response<YearProgressResponse>
 
     @GET("leaderboard")
     suspend fun getLeaderboard(
@@ -120,7 +114,11 @@ interface ApiService {
     suspend fun toggleClubEventRegister(@Path("event_id") eventId: Int): Response<ClubEventItemDto>
 
     @GET("gps-art/routes")
-    suspend fun getGpsArtRoutes(): Response<List<GpsArtRouteDto>>
+    suspend fun getGpsArtRoutes(
+        @Query("lat") lat: Double? = null,
+        @Query("lon") lon: Double? = null,
+        @Query("city") city: String? = null
+    ): Response<List<GpsArtRouteDto>>
 
     @GET("user/profile")
     suspend fun getUserProfile(

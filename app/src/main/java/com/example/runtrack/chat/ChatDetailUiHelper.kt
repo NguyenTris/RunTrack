@@ -1,12 +1,20 @@
 package com.example.runtrack.chat
 
 import android.content.Context
+import android.view.View
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.bumptech.glide.Glide
 import com.example.runtrack.R
+import com.example.runtrack.SessionManager
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.ApiConfig
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.imageview.ShapeableImageView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,5 +81,44 @@ object ChatDetailUiHelper {
                 Toast.makeText(context, "Lỗi kết nối: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    suspend fun fetchAndCacheCurrentUserId(context: Context): Int {
+        return try {
+            val res = withContext(Dispatchers.IO) {
+                ApiClient.getAuthenticatedService(context).getCurrentUser()
+            }
+            val userId = res.body()?.id ?: 0
+            if (res.isSuccessful && userId > 0) {
+                SessionManager.saveUserId(context, userId)
+                userId
+            } else 0
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    fun applySystemInsets(root: View?) {
+        root?.let {
+            ViewCompat.setOnApplyWindowInsetsListener(it) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                it.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
+        }
+    }
+
+    fun disableChatForNonFriends(
+        btnUnfriend: MaterialButton?,
+        tvBanner: TextView?,
+        etInput: EditText,
+        btnSend: FloatingActionButton
+    ) {
+        btnUnfriend?.visibility = View.GONE
+        tvBanner?.visibility = View.VISIBLE
+        etInput.isEnabled = false
+        etInput.hint = "Bạn cần kết bạn để nhắn tin..."
+        btnSend.isEnabled = false
+        btnSend.alpha = 0.5f
     }
 }

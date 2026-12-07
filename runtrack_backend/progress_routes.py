@@ -9,14 +9,11 @@ from auth import get_current_user
 from database import get_db
 from models import ActivityDB, ClubMemberDB, FriendshipDB, UserDB, UserProfileDB
 from schemas import (
-    AchievementItem,
     LeaderboardEntry,
     LeaderboardResponse,
     MonthDayHeat,
     ProgressMonthResponse,
     ProgressRecordItem,
-    ProgressYearResponse,
-    QuarterStatItem,
 )
 from services import VN_TZ, ensure_utc
 
@@ -106,22 +103,6 @@ def _build_records(activities: list[ActivityDB]) -> list[ProgressRecordItem]:
     return records
 
 
-def _build_year_achievements(activities: list[ActivityDB], total_km: float) -> list[AchievementItem]:
-    has_5k_sub_30 = any(
-        float(a.distance_km or 0) >= 5.0
-        and (a.duration_seconds or 0) > 0
-        and (a.duration_seconds / float(a.distance_km)) * 5.0 < 1800
-        for a in activities
-    )
-    has_10k = any(float(a.distance_km or 0) >= 10.0 for a in activities)
-    return [
-        AchievementItem(title="5K < 30'", subtitle="Hoàn thành 5 km dưới 30 phút", unlocked=has_5k_sub_30),
-        AchievementItem(title="10K RUNNER", subtitle="Hoàn thành buổi chạy từ 10 km", unlocked=has_10k),
-        AchievementItem(title="10 BUỔI CHẠY", subtitle="Tích lũy từ 10 buổi chạy trong năm", unlocked=len(activities) >= 10),
-        AchievementItem(title="100 KM/NĂM", subtitle="Chinh phục mốc 100 km trong năm", unlocked=total_km >= 100.0),
-    ]
-
-
 @router.get("/progress/month", response_model=ProgressMonthResponse)
 async def get_progress_month(
     year: Optional[int] = Query(default=None, ge=2000, le=2100),
@@ -179,55 +160,6 @@ async def get_progress_month(
         total_duration_minutes=int(total_duration_sec // 60),
         days=days,
         records=_build_records(activities),
-    )
-
-
-@router.get("/progress/year", response_model=ProgressYearResponse)
-async def get_progress_year(
-    year: Optional[int] = Query(default=None, ge=2000, le=2100),
-    current_user: UserDB = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    target_year = year or datetime.now(VN_TZ).year
-    start_vn = datetime(target_year, 1, 1, tzinfo=VN_TZ)
-    end_vn = datetime(target_year + 1, 1, 1, tzinfo=VN_TZ)
-
-    activities = (
-        db.query(ActivityDB)
-        .filter(
-            ActivityDB.user_id == current_user.id,
-            ActivityDB.start_time >= start_vn.astimezone(timezone.utc),
-            ActivityDB.start_time < end_vn.astimezone(timezone.utc),
-        )
-        .all()
-    )
-    profile = db.query(UserProfileDB).filter(UserProfileDB.user_id == current_user.id).first()
-    weekly_goal = float(profile.weekly_goal_km) if profile and profile.weekly_goal_km else 40.0
-    quarter_target = round(weekly_goal * 13.0, 1)
-
-    q_totals = [0.0, 0.0, 0.0, 0.0]
-    for act in activities:
-        if act.start_time:
-            q_idx = (ensure_utc(act.start_time).astimezone(VN_TZ).month - 1) // 3
-            q_totals[q_idx] += float(act.distance_km or 0)
-
-    quarters = [
-        QuarterStatItem(
-            quarter=f"Q{idx + 1}",
-            distance_km=round(dist, 2),
-            target_km=quarter_target,
-            completion_percentage=min(100, int((dist / quarter_target) * 100)) if quarter_target > 0 else 0,
-        )
-        for idx, dist in enumerate(q_totals)
-    ]
-    total_km = round(sum(float(a.distance_km or 0) for a in activities), 2)
-    return ProgressYearResponse(
-        year=target_year,
-        total_distance_km=total_km,
-        total_activities=len(activities),
-        quarters=quarters,
-        records=_build_records(activities),
-        achievements=_build_year_achievements(activities, total_km),
     )
 
 

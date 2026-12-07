@@ -278,28 +278,6 @@ class ProgressMonthResponse(BaseModel):
     records: List[ProgressRecordItem]
 
 
-class QuarterStatItem(BaseModel):
-    quarter: str
-    distance_km: float
-    target_km: float
-    completion_percentage: int
-
-
-class AchievementItem(BaseModel):
-    title: str
-    subtitle: str
-    unlocked: bool
-
-
-class ProgressYearResponse(BaseModel):
-    year: int
-    total_distance_km: float
-    total_activities: int
-    quarters: List[QuarterStatItem]
-    records: List[ProgressRecordItem]
-    achievements: List[AchievementItem]
-
-
 class LeaderboardEntry(BaseModel):
     rank: int
     user_id: int

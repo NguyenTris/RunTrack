@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from auth import get_current_user
 from database import get_db
+from road_routing import generate_real_road_routes
 from models import (
     ActivityDB,
     ChatMessageDB,
@@ -751,7 +752,14 @@ async def toggle_register_club_event(
 
 
 @router.get("/gps-art/routes", response_model=List[GpsArtRouteItem])
-async def get_gps_art_routes(db: Session = Depends(get_db)):
+async def get_gps_art_routes(
+    lat: Optional[float] = Query(default=None, ge=-90.0, le=90.0),
+    lon: Optional[float] = Query(default=None, ge=-180.0, le=180.0),
+    city: Optional[str] = Query(default=None, max_length=80),
+    db: Session = Depends(get_db),
+):
+    if lat is not None and lon is not None:
+        return await generate_real_road_routes(lat, lon, city)
     if db.query(GpsArtRouteDB).count() == 0:
         ensure_default_gps_art_routes(db)
     routes = db.query(GpsArtRouteDB).order_by(GpsArtRouteDB.id.asc()).all()

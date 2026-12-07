@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.R
 import com.example.runtrack.chat.ChatDetailActivity
+import com.example.runtrack.chat.ConversationIdHelper
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.community.ClubDetailResponse
 import com.example.runtrack.network.model.community.ClubEventItemDto
@@ -123,7 +124,9 @@ class ClubActivity : AppCompatActivity() {
         btnTabInvite.setOnClickListener { selectTab(3) }
 
         findViewById<MaterialButton>(R.id.btn_club_chat)?.setOnClickListener {
+            val convId = ConversationIdHelper.forClub(clubId)
             val intent = Intent(this, ChatDetailActivity::class.java).apply {
+                convId?.let { putExtra("EXTRA_CONVERSATION_ID", it) }
                 putExtra("EXTRA_CHAT_NAME", clubName)
                 putExtra("EXTRA_CLUB_ID", clubId)
                 putExtra("EXTRA_IS_GROUP", true)

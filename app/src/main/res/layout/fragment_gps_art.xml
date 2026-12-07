@@ -28,7 +28,7 @@
             android:backgroundTint="@color/kinetic_orange"
             android:fontFamily="monospace"
             android:letterSpacing="0.08"
-            android:text="BẮT ĐẦU CHẠY THEO HÌNH NÀY"
+            android:text="BẮT ĐẦU CHẠY THEO TUYẾN NÀY"
             android:textColor="@color/bg_dark"
             android:textSize="13sp"
             android:textStyle="bold"
@@ -263,6 +263,7 @@
 
                     <!-- Top Left Preset Badge -->
                     <TextView
+                        android:id="@+id/tv_map_route_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
@@ -273,7 +274,7 @@
                         android:fontFamily="monospace"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
-                        android:text="PRESET: T-REX 04 "
+                        android:text="ĐANG ĐỊNH VỊ GPS..."
                         android:textColor="@color/white"
                         android:textSize="10sp"
                         android:textStyle="bold"
@@ -291,6 +292,7 @@
                         app:layout_constraintTop_toTopOf="parent">
 
                         <ImageView
+                            android:id="@+id/btn_gps_art_location"
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:background="@drawable/bg_badge_dark"
@@ -299,6 +301,7 @@
                             android:src="@drawable/ic_target" />
 
                         <ImageView
+                            android:id="@+id/btn_gps_art_zoom_in"
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:layout_marginTop="6dp"
@@ -308,6 +311,7 @@
                             android:src="@drawable/ic_zoom_in" />
 
                         <ImageView
+                            android:id="@+id/btn_gps_art_zoom_out"
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:layout_marginTop="6dp"
@@ -319,6 +323,7 @@
 
                     <!-- Bottom Left Location Badge -->
                     <TextView
+                        android:id="@+id/tv_map_location_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
@@ -329,7 +334,7 @@
                         android:fontFamily="monospace"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp"
-                        android:text="HỒ TÂY • QUẢNG BÁ"
+                        android:text="Vị trí của bạn"
                         android:textColor="@color/white"
                         android:textSize="10sp"
                         android:textStyle="bold"
@@ -475,20 +480,22 @@
                             </RelativeLayout>
 
                             <TextView
+                                android:id="@+id/tv_route_distance_value"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:fontFamily="monospace"
-                                android:text="6.85 KM"
+                                android:text="-- KM"
                                 android:textColor="@color/text_primary"
                                 android:textSize="22sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_route_turns_sub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="8 Vòng cua gắt"
+                                android:text="Đang tính đường phố thật"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -533,13 +540,14 @@
                             </RelativeLayout>
 
                             <TextView
+                                android:id="@+id/tv_route_accuracy_value"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:fontFamily="monospace"
-                                android:text="96% ACCURACY"
+                                android:text="BÁM ĐƯỜNG THẬT"
                                 android:textColor="@color/electric_cyan"
-                                android:textSize="20sp"
+                                android:textSize="18sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -598,11 +606,12 @@
                             </RelativeLayout>
 
                             <TextView
+                                android:id="@+id/tv_route_eta_value"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:fontFamily="monospace"
-                                android:text="38-42 MIN"
+                                android:text="-- PHÚT"
                                 android:textColor="@color/text_primary"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />

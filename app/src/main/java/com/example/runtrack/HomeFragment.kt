@@ -118,11 +118,10 @@ class HomeFragment : Fragment() {
         layoutLastRunEmpty = view.findViewById(R.id.layout_last_run_empty)
     }
 
-    private var selectedQuickStartMode = 0 // 0: OUTDOOR, 1: TREADMILL, 2: GPS_ART
+    private var selectedQuickStartMode = 0 // 0: OUTDOOR, 1: GPS_ART
 
     private fun setupClickListeners(view: View) {
         val tabOutdoor = view.findViewById<TextView>(R.id.tab_outdoor)
-        val tabTreadmill = view.findViewById<TextView>(R.id.tab_treadmill)
         val tabGpsArt = view.findViewById<TextView>(R.id.tab_gps_art)
 
         fun updateQuickStartTabUI() {
@@ -134,11 +133,8 @@ class HomeFragment : Fragment() {
             tabOutdoor?.setBackgroundResource(if (selectedQuickStartMode == 0) activeBg else inactiveBg)
             tabOutdoor?.setTextColor(if (selectedQuickStartMode == 0) activeTextColor else inactiveTextColor)
 
-            tabTreadmill?.setBackgroundResource(if (selectedQuickStartMode == 1) activeBg else inactiveBg)
-            tabTreadmill?.setTextColor(if (selectedQuickStartMode == 1) activeTextColor else inactiveTextColor)
-
-            tabGpsArt?.setBackgroundResource(if (selectedQuickStartMode == 2) activeBg else inactiveBg)
-            tabGpsArt?.setTextColor(if (selectedQuickStartMode == 2) activeTextColor else inactiveTextColor)
+            tabGpsArt?.setBackgroundResource(if (selectedQuickStartMode == 1) activeBg else inactiveBg)
+            tabGpsArt?.setTextColor(if (selectedQuickStartMode == 1) activeTextColor else inactiveTextColor)
         }
 
         tabOutdoor?.setOnClickListener {
@@ -146,14 +142,8 @@ class HomeFragment : Fragment() {
             updateQuickStartTabUI()
         }
 
-        tabTreadmill?.setOnClickListener {
-            selectedQuickStartMode = 1
-            updateQuickStartTabUI()
-            showTreadmillRunDialog()
-        }
-
         tabGpsArt?.setOnClickListener {
-            selectedQuickStartMode = 2
+            selectedQuickStartMode = 1
             updateQuickStartTabUI()
             startActivity(Intent(requireContext(), GpsArtActivity::class.java))
         }
@@ -161,8 +151,7 @@ class HomeFragment : Fragment() {
         val frameStartBtn = view.findViewById<View>(R.id.frame_start_btn)
         frameStartBtn?.setOnClickListener {
             when (selectedQuickStartMode) {
-                1 -> showTreadmillRunDialog()
-                2 -> startActivity(Intent(requireContext(), GpsArtActivity::class.java))
+                1 -> startActivity(Intent(requireContext(), GpsArtActivity::class.java))
                 else -> com.example.runtrack.util.ActiveRunManager.handleTrackingTabClick(requireContext())
             }
         }
@@ -585,48 +574,60 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun setupHotRoutesRecyclerView() {
-        rvHotRoutes.layoutManager = LinearLayoutManager(
-            requireContext(),
-            LinearLayoutManager.HORIZONTAL,
-            false
-        )
+    private var suggestedLat: Double? = null
+    private var suggestedLon: Double? = null
 
-        val sampleRoutes = listOf(
+    private fun setupHotRoutesRecyclerView() {
+        val ctx = context ?: return
+        rvHotRoutes.layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
+        hotRoutesAdapter = HotRoutesAdapter(emptyList()) { route ->
+            val intent = Intent(ctx, GpsArtActivity::class.java).apply {
+                putExtra(GpsArtActivity.EXTRA_SELECTED_ROUTE_ID, route.id)
+                suggestedLat?.let { putExtra(GpsArtActivity.EXTRA_LAT, it) }
+                suggestedLon?.let { putExtra(GpsArtActivity.EXTRA_LON, it) }
+            }
+            startActivity(intent)
+        }
+        rvHotRoutes.adapter = hotRoutesAdapter
+        loadRealSuggestedRoutes()
+    }
+
+    private fun loadRealSuggestedRoutes() {
+        val ctx = context ?: return
+        val fallbackItem = listOf(
             HotRoute(
-                id = "1",
-                title = "Vòng Hồ Gươm Trái Tim",
-                subtitle = "Khởi hành từ Đinh Tiên Hoàng",
-                distance = "5.2 KM",
-                badgeTag = "GPS ART #TRENDING",
-                runsCount = "1,420 chạy",
-                imageResId = R.drawable.ic_map_placeholder
-            ),
-            HotRoute(
-                id = "2",
-                title = "Ven Hồ Tây Đón Gió",
-                subtitle = "Ít ngã tư • Gió mát thoáng",
-                distance = "15.8 KM",
-                badgeTag = "SCENIC RUN",
-                runsCount = "3,890 chạy",
-                imageResId = R.drawable.ic_map_placeholder
-            ),
-            HotRoute(
-                id = "3",
-                title = "Cung Đường Công Viên Thống Nhất",
-                subtitle = "Đường bằng phẳng, bóng mát",
-                distance = "3.5 KM",
-                badgeTag = "EASY RUN",
-                runsCount = "850 chạy",
+                id = "",
+                title = "Khám phá tuyến đường gần bạn",
+                subtitle = "Bấm để định vị GPS & tải cung đường thật",
+                distance = "-- KM",
+                badgeTag = "GPS THẬT",
+                runsCount = "Mở bản đồ",
                 imageResId = R.drawable.ic_map_placeholder
             )
         )
+        hotRoutesAdapter.updateList(fallbackItem)
 
-        hotRoutesAdapter = HotRoutesAdapter(sampleRoutes) { route ->
-            Toast.makeText(requireContext(), "Đã chọn: ${route.title}", Toast.LENGTH_SHORT).show()
+        com.example.runtrack.util.DeviceLocationHelper.requestCurrentLocation(ctx) { loc ->
+            if (!isAdded || loc == null) return@requestCurrentLocation
+            suggestedLat = loc.latitude
+            suggestedLon = loc.longitude
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                val area = com.example.runtrack.util.DeviceLocationHelper.resolveAreaLabel(
+                    ctx,
+                    loc.latitude,
+                    loc.longitude
+                )
+                val routes = runCatching {
+                    ApiClient.instance.getGpsArtRoutes(loc.latitude, loc.longitude, area).body()
+                }.getOrNull().orEmpty()
+                if (routes.isNotEmpty()) {
+                    val items = routes.map { GpsArtMapHelper.toHotRoute(it) }
+                    activity?.runOnUiThread {
+                        if (isAdded) hotRoutesAdapter.updateList(items)
+                    }
+                }
+            }
         }
-
-        rvHotRoutes.adapter = hotRoutesAdapter
     }
 
     private fun loadHomeStats() {
@@ -771,137 +772,6 @@ class HomeFragment : Fragment() {
             } catch (e: Exception) {
                 activity?.runOnUiThread {
                     Toast.makeText(ctx, "Không thể kết nối VPS: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun showTreadmillRunDialog() {
-        val ctx = context ?: return
-        val dialogView = LayoutInflater.from(ctx).inflate(R.layout.dialog_treadmill_run, null)
-
-        val etDist = dialogView.findViewById<android.widget.EditText>(R.id.et_treadmill_distance)
-        val etMin = dialogView.findViewById<android.widget.EditText>(R.id.et_treadmill_minutes)
-        val etSec = dialogView.findViewById<android.widget.EditText>(R.id.et_treadmill_seconds)
-        val tvPacePreview = dialogView.findViewById<TextView>(R.id.tv_treadmill_pace_preview)
-        val tvSpeedPreview = dialogView.findViewById<TextView>(R.id.tv_treadmill_speed_preview)
-        val etCal = dialogView.findViewById<android.widget.EditText>(R.id.et_treadmill_calories)
-        val etHr = dialogView.findViewById<android.widget.EditText>(R.id.et_treadmill_hr)
-        val etNotes = dialogView.findViewById<android.widget.EditText>(R.id.et_treadmill_notes)
-        val btnCancel = dialogView.findViewById<View>(R.id.btn_treadmill_cancel)
-        val btnSave = dialogView.findViewById<View>(R.id.btn_treadmill_save)
-
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(ctx)
-            .setView(dialogView)
-            .setCancelable(true)
-            .create()
-
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        fun updatePreviews() {
-            val distKm = etDist.text.toString().toDoubleOrNull() ?: 0.0
-            val mins = etMin.text.toString().toIntOrNull() ?: 0
-            val secs = etSec.text.toString().toIntOrNull() ?: 0
-            val totalSeconds = mins * 60 + secs
-
-            if (distKm > 0.0 && totalSeconds > 0) {
-                val paceSecPerKm = (totalSeconds / distKm).roundToInt()
-                val pMin = paceSecPerKm / 60
-                val pSec = paceSecPerKm % 60
-                tvPacePreview.text = String.format(java.util.Locale.US, "%d'%02d\" /km", pMin, pSec)
-
-                val speedKmh = distKm / (totalSeconds / 3600.0)
-                tvSpeedPreview.text = String.format(java.util.Locale.US, "%.1f km/h", speedKmh)
-            } else {
-                tvPacePreview.text = "--'-- /km"
-                tvSpeedPreview.text = "-- km/h"
-            }
-        }
-
-        val watcher = object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                updatePreviews()
-            }
-        }
-
-        etDist.addTextChangedListener(watcher)
-        etMin.addTextChangedListener(watcher)
-        etSec.addTextChangedListener(watcher)
-
-        btnCancel.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        btnSave.setOnClickListener {
-            val distKm = etDist.text.toString().toDoubleOrNull() ?: 0.0
-            val mins = etMin.text.toString().toIntOrNull() ?: 0
-            val secs = etSec.text.toString().toIntOrNull() ?: 0
-            val totalSeconds = mins * 60 + secs
-
-            if (distKm <= 0.0) {
-                Toast.makeText(ctx, "Vui lòng nhập quãng đường lớn hơn 0 km", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (totalSeconds <= 0) {
-                Toast.makeText(ctx, "Vui lòng nhập thời gian chạy hợp lệ", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val avgPaceSec = (totalSeconds / distKm).roundToInt()
-            val enteredCalories = etCal.text.toString().toIntOrNull()
-            val caloriesBurned = enteredCalories ?: (distKm * 65.0).roundToInt()
-            val enteredHr = etHr.text.toString().toIntOrNull()
-            val avgHr = enteredHr ?: 145
-            val notes = etNotes.text.toString().trim()
-
-            val runTitle = if (notes.isNotBlank()) "Chạy máy: $notes" else "Chạy máy trong nhà"
-
-            val request = com.example.runtrack.network.model.dashboard.ActivityCreateRequest(
-                title = runTitle,
-                activity_type = "Máy chạy bộ",
-                distance_km = distKm,
-                duration_seconds = totalSeconds,
-                avg_pace_seconds = avgPaceSec,
-                calories_burned = caloriesBurned,
-                avg_heart_rate = avgHr,
-                route_points = null
-            )
-
-            btnSave.isEnabled = false
-            saveTreadmillRunToServer(request, dialog)
-        }
-
-        dialog.show()
-    }
-
-    private fun saveTreadmillRunToServer(
-        request: com.example.runtrack.network.model.dashboard.ActivityCreateRequest,
-        dialog: androidx.appcompat.app.AlertDialog
-    ) {
-        val ctx = context ?: return
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val response = ApiClient.getAuthenticatedService(ctx).createActivity(request)
-                activity?.runOnUiThread {
-                    dialog.dismiss()
-                    if (response.isSuccessful && response.body() != null) {
-                        Toast.makeText(ctx, "Đã lưu buổi chạy máy tập thành công!", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(ctx, "Ngoại tuyến: đã lưu buổi chạy máy tập cục bộ!", Toast.LENGTH_SHORT).show()
-                    }
-                    loadHomeStats()
-                    loadLastRun()
-                    loadRecoveryAndProfile()
-                }
-            } catch (e: Exception) {
-                activity?.runOnUiThread {
-                    dialog.dismiss()
-                    Toast.makeText(ctx, "Ngoại tuyến: đã lưu buổi chạy máy tập cục bộ!", Toast.LENGTH_SHORT).show()
-                    loadHomeStats()
-                    loadLastRun()
-                    loadRecoveryAndProfile()
                 }
             }
         }

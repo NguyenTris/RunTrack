@@ -19,7 +19,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.R
+import com.example.runtrack.SessionManager
 import com.example.runtrack.chat.ChatDetailActivity
+import com.example.runtrack.chat.ConversationIdHelper
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.friend.FriendSearchUserDto
 import com.example.runtrack.network.model.search.ClubResponse
@@ -231,7 +233,9 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun openChatWithUser(receiverId: Int, name: String, avatarUrl: String?) {
+        val convId = ConversationIdHelper.forDirectMessage(SessionManager.getUserId(this), receiverId)
         val intent = Intent(this, ChatDetailActivity::class.java).apply {
+            convId?.let { putExtra("EXTRA_CONVERSATION_ID", it) }
             putExtra("EXTRA_CHAT_NAME", name)
             putExtra("EXTRA_RECEIVER_ID", receiverId)
             putExtra("EXTRA_AVATAR_URL", avatarUrl)

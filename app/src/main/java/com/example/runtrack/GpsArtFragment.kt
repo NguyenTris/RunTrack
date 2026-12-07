@@ -1,5 +1,6 @@
 package com.example.runtrack
 
+import android.Manifest
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,15 +9,19 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.community.GpsArtRouteDto
+import com.example.runtrack.util.DeviceLocationHelper
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.LatLng
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
@@ -30,28 +35,47 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
     private var googleMap: GoogleMap? = null
     private var routes: List<GpsArtRouteDto> = emptyList()
     private var selectedRoute: GpsArtRouteDto? = null
+    private var currentLat: Double? = null
+    private var currentLon: Double? = null
+    private var areaLabel: String = "Vị trí của bạn"
+    private var cancelLocationRequest: (() -> Unit)? = null
     private val gson = Gson()
+
+    private val locationPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            locateAndLoadRoutes()
+        } else {
+            view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "CHƯA CÓ QUYỀN GPS"
+            Toast.makeText(requireContext(), "Vui lòng cấp quyền vị trí để gợi ý tuyến chạy thật", Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.fragment_gps_art, container, false)
-    }
+    ): View? = inflater.inflate(R.layout.fragment_gps_art, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         initViews(view)
         attachGoogleMap()
         setupBottomNavigation(view)
-        loadGpsArtRoutes()
+        startLocationFlow()
+    }
+
+    override fun onDestroyView() {
+        cancelLocationRequest?.invoke()
+        super.onDestroyView()
     }
 
     private fun initViews(view: View) {
         rvSuggestions = view.findViewById(R.id.rv_art_suggestions)
-        rvSuggestions.layoutManager =
-            LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        rvSuggestions.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
 
         view.findViewById<TextView>(R.id.tv_btn_home)?.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
@@ -61,6 +85,21 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
         }
         view.findViewById<MaterialButton>(R.id.btn_start_run_art)?.setOnClickListener {
             startTrackingWithSelectedRoute()
+        }
+        view.findViewById<View>(R.id.btn_gps_art_zoom_in)?.setOnClickListener {
+            googleMap?.animateCamera(CameraUpdateFactory.zoomIn())
+        }
+        view.findViewById<View>(R.id.btn_gps_art_zoom_out)?.setOnClickListener {
+            googleMap?.animateCamera(CameraUpdateFactory.zoomOut())
+        }
+        view.findViewById<View>(R.id.btn_gps_art_location)?.setOnClickListener {
+            val la = currentLat
+            val lo = currentLon
+            if (la != null && lo != null) {
+                googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(la, lo), 15.8f))
+            } else {
+                startLocationFlow()
+            }
         }
     }
 
@@ -77,25 +116,64 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
         map.uiSettings.isZoomControlsEnabled = false
+        context?.let { GpsArtMapHelper.enableMyLocationAndFocus(it, map, currentLat, currentLon) }
         selectedRoute?.let { GpsArtMapHelper.drawRouteOnMap(map, it) }
     }
 
-    private fun loadGpsArtRoutes() {
+    private fun startLocationFlow() {
+        val ctx = context ?: return
+        if (DeviceLocationHelper.hasLocationPermission(ctx)) {
+            locateAndLoadRoutes()
+        } else {
+            locationPermLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
+
+    private fun locateAndLoadRoutes() {
+        val ctx = context ?: return
+        cancelLocationRequest?.invoke()
+        cancelLocationRequest = DeviceLocationHelper.requestCurrentLocation(ctx) { location ->
+            if (!isAdded) return@requestCurrentLocation
+            if (location == null) {
+                view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "KHÔNG LẤY ĐƯỢC GPS"
+                Toast.makeText(ctx, "Hãy bật GPS trên điện thoại để tải bản đồ và tuyến thật", Toast.LENGTH_LONG).show()
+                return@requestCurrentLocation
+            }
+            currentLat = location.latitude
+            currentLon = location.longitude
+            googleMap?.let { GpsArtMapHelper.enableMyLocationAndFocus(ctx, it, location.latitude, location.longitude) }
+            loadRealRoutesForLocation(location.latitude, location.longitude)
+        }
+    }
+
+    private fun loadRealRoutesForLocation(lat: Double, lon: Double) {
+        val ctx = context ?: return
+        view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "ĐANG TÍNH TUYẾN ĐƯỜNG THẬT..."
         viewLifecycleOwner.lifecycleScope.launch {
-            val loaded = try {
-                val response = withContext(Dispatchers.IO) {
-                    ApiClient.instance.getGpsArtRoutes()
-                }
-                if (response.isSuccessful && !response.body().isNullOrEmpty()) {
-                    response.body()!!
-                } else {
-                    GpsArtMapHelper.fallbackRoutes()
-                }
-            } catch (_: Exception) {
-                GpsArtMapHelper.fallbackRoutes()
+            val resolvedArea = withContext(Dispatchers.IO) {
+                DeviceLocationHelper.resolveAreaLabel(ctx, lat, lon)
             }
             if (!isAdded) return@launch
-            bindRoutes(loaded)
+            areaLabel = resolvedArea
+            view?.findViewById<TextView>(R.id.tv_map_location_badge)?.text = resolvedArea
+
+            val loaded = try {
+                val res = withContext(Dispatchers.IO) {
+                    ApiClient.instance.getGpsArtRoutes(lat = lat, lon = lon, city = resolvedArea)
+                }
+                if (res.isSuccessful && !res.body().isNullOrEmpty()) res.body()!! else emptyList()
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (!isAdded) return@launch
+            if (loaded.isEmpty()) {
+                view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "CHƯA TẢI ĐƯỢC TUYẾN"
+                Toast.makeText(ctx, "Chưa tải được tuyến đường thật quanh vị trí của bạn", Toast.LENGTH_LONG).show()
+            } else {
+                bindRoutes(loaded)
+            }
         }
     }
 
@@ -112,6 +190,7 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
 
     private fun selectRoute(route: GpsArtRouteDto) {
         selectedRoute = route
+        view?.let { GpsArtMapHelper.bindRouteMetrics(it, route, areaLabel) }
         googleMap?.let { GpsArtMapHelper.drawRouteOnMap(it, route) }
     }
 

@@ -335,22 +335,6 @@
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tab_treadmill"
-                            android:layout_width="0dp"
-                            android:layout_height="36dp"
-                            android:layout_marginHorizontal="2dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_segment_inactive"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="?attr/selectableItemBackground"
-                            android:gravity="center"
-                            android:text="MÁY CHẠY (GYM)"
-                            android:textColor="@color/text_primary"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-
-                        <TextView
                             android:id="@+id/tab_gps_art"
                             android:layout_width="0dp"
                             android:layout_height="36dp"
