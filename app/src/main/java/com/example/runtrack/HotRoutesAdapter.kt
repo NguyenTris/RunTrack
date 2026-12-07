@@ -9,9 +9,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 
 class HotRoutesAdapter(
-    private val items: List<HotRoute>,
+    private var items: List<HotRoute>,
     private val onItemClick: (HotRoute) -> Unit
 ) : RecyclerView.Adapter<HotRoutesAdapter.HotRouteViewHolder>() {
+
+    fun updateList(newItems: List<HotRoute>) {
+        items = newItems
+        notifyDataSetChanged()
+    }
 
     class HotRouteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val ivRouteImage: ImageView = itemView.findViewById(R.id.iv_route_image)

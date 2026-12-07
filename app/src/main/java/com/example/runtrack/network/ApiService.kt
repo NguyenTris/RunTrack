@@ -114,7 +114,11 @@ interface ApiService {
     suspend fun toggleClubEventRegister(@Path("event_id") eventId: Int): Response<ClubEventItemDto>
 
     @GET("gps-art/routes")
-    suspend fun getGpsArtRoutes(): Response<List<GpsArtRouteDto>>
+    suspend fun getGpsArtRoutes(
+        @Query("lat") lat: Double? = null,
+        @Query("lon") lon: Double? = null,
+        @Query("city") city: String? = null
+    ): Response<List<GpsArtRouteDto>>
 
     @GET("user/profile")
     suspend fun getUserProfile(

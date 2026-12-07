@@ -1,8 +1,11 @@
 package com.example.runtrack
 
-import android.graphics.Color
+import android.annotation.SuppressLint
+import android.content.Context
+import android.view.View
+import android.widget.TextView
 import com.example.runtrack.network.model.community.GpsArtRouteDto
-import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.example.runtrack.util.DeviceLocationHelper
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
@@ -10,14 +13,15 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
 import java.util.Locale
+import kotlin.math.roundToInt
 
 object GpsArtMapHelper {
 
-    val NEON_GREEN: Int = Color.parseColor("#39FF14")
+    const val NEON_GREEN: Int = 0xFF39FF14.toInt()
 
     fun resolveIconRes(iconKey: String): Int {
         return when (iconKey.lowercase()) {
-            "dinosaur", "trex" -> R.drawable.ic_dinosaur
+            "dinosaur", "trex", "dino" -> R.drawable.ic_dinosaur
             "heart" -> R.drawable.ic_heart
             "bolt", "thunder", "lightning" -> R.drawable.ic_thunderbolt
             else -> R.drawable.ic_target
@@ -33,6 +37,49 @@ object GpsArtMapHelper {
         )
     }
 
+    fun toHotRoute(route: GpsArtRouteDto): HotRoute {
+        val area = route.city.ifBlank { "Gần vị trí của bạn" }
+        val tag = when (route.icon_key.lowercase()) {
+            "bolt" -> "WARM UP"
+            "heart" -> "5K ROAD"
+            "dinosaur", "dino" -> "LONG RUN"
+            else -> "GPS ROUTE"
+        }
+        return HotRoute(
+            id = route.id,
+            title = route.name,
+            subtitle = "$area • Bám đường thật",
+            distance = String.format(Locale.US, "%.1f KM", route.distance_km),
+            badgeTag = tag,
+            runsCount = formatEtaRange(route.distance_km),
+            imageResId = R.drawable.ic_map_placeholder
+        )
+    }
+
+    fun formatEtaRange(distanceKm: Double): String {
+        if (distanceKm <= 0.0) return "-- PHÚT"
+        val minMinutes = (distanceKm * 5.5).roundToInt().coerceAtLeast(1)
+        val maxMinutes = (distanceKm * 6.5).roundToInt().coerceAtLeast(minMinutes + 1)
+        return "$minMinutes-$maxMinutes PHÚT"
+    }
+
+    fun formatTurnsSubtitle(pointCount: Int): String {
+        if (pointCount <= 1) return "Đang tính đường phố thật"
+        val segmentCount = maxOf(4, pointCount / 8)
+        return "$segmentCount đoạn bám đường thật"
+    }
+
+    @SuppressLint("MissingPermission")
+    fun enableMyLocationAndFocus(context: Context, map: GoogleMap, lat: Double?, lon: Double?) {
+        if (DeviceLocationHelper.hasLocationPermission(context)) {
+            runCatching { map.isMyLocationEnabled = true }
+            map.uiSettings.isMyLocationButtonEnabled = false
+        }
+        if (lat != null && lon != null) {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 15.5f))
+        }
+    }
+
     fun drawRouteOnMap(map: GoogleMap, route: GpsArtRouteDto) {
         map.clear()
         val latLngs = route.points.map { LatLng(it.lat, it.lng) }
@@ -45,8 +92,20 @@ object GpsArtMapHelper {
                 .width(10f)
                 .geodesic(true)
         )
-        map.addMarker(MarkerOptions().position(latLngs.first()).title(route.name))
+        map.addMarker(MarkerOptions().position(latLngs.first()).title("Xuất phát • ${route.name}"))
         zoomToPoints(map, latLngs)
+    }
+
+    fun bindRouteMetrics(root: View, route: GpsArtRouteDto, areaLabel: String) {
+        root.findViewById<TextView>(R.id.tv_map_route_badge)?.text = route.name.uppercase(Locale.getDefault())
+        root.findViewById<TextView>(R.id.tv_map_location_badge)?.text = areaLabel
+        root.findViewById<TextView>(R.id.tv_route_distance_value)?.text =
+            String.format(Locale.US, "%.2f KM", route.distance_km)
+        root.findViewById<TextView>(R.id.tv_route_turns_sub)?.text =
+            formatTurnsSubtitle(route.points.size)
+        root.findViewById<TextView>(R.id.tv_route_accuracy_value)?.text = "OSRM ROAD"
+        root.findViewById<TextView>(R.id.tv_route_eta_value)?.text =
+            formatEtaRange(route.distance_km)
     }
 
     fun zoomToPoints(map: GoogleMap, points: List<LatLng>, paddingPx: Int = 64) {
@@ -64,22 +123,5 @@ object GpsArtMapHelper {
         }
     }
 
-    fun fallbackRoutes(): List<GpsArtRouteDto> {
-        return listOf(
-            GpsArtRouteDto(
-                id = "heart-ho-guom",
-                name = "Trái Tim Hồ Gươm",
-                distance_km = 5.20,
-                city = "Hà Nội",
-                icon_key = "heart",
-                points = listOf(
-                    RoutePointDto(21.0285, 105.8542),
-                    RoutePointDto(21.0315, 105.8515),
-                    RoutePointDto(21.0330, 105.8542),
-                    RoutePointDto(21.0315, 105.8569),
-                    RoutePointDto(21.0285, 105.8542)
-                )
-            )
-        )
-    }
+    fun fallbackRoutes(): List<GpsArtRouteDto> = emptyList()
 }

@@ -754,48 +754,58 @@ class DashboardActivity : BaseActivity() {
         }
     }
 
-    private fun setupHotRoutesRecyclerView() {
-        rvHotRoutes.layoutManager = LinearLayoutManager(
-            this,
-            LinearLayoutManager.HORIZONTAL,
-            false
-        )
+    private var suggestedLat: Double? = null
+    private var suggestedLon: Double? = null
 
-        val sampleRoutes = listOf(
+    private fun setupHotRoutesRecyclerView() {
+        rvHotRoutes.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        hotRoutesAdapter = HotRoutesAdapter(emptyList()) { route ->
+            val intent = Intent(this, GpsArtActivity::class.java).apply {
+                putExtra(GpsArtActivity.EXTRA_SELECTED_ROUTE_ID, route.id)
+                suggestedLat?.let { putExtra(GpsArtActivity.EXTRA_LAT, it) }
+                suggestedLon?.let { putExtra(GpsArtActivity.EXTRA_LON, it) }
+            }
+            startActivity(intent)
+        }
+        rvHotRoutes.adapter = hotRoutesAdapter
+        loadRealSuggestedRoutes()
+    }
+
+    private fun loadRealSuggestedRoutes() {
+        val fallbackItem = listOf(
             HotRoute(
-                id = "1",
-                title = "Vòng Hồ Gươm Trái Tim",
-                subtitle = "Khởi hành từ Đinh Tiên Hoàng",
-                distance = "5.2 KM",
-                badgeTag = "GPS ART #TRENDING",
-                runsCount = "1,420 chạy",
-                imageResId = R.drawable.ic_map_placeholder
-            ),
-            HotRoute(
-                id = "2",
-                title = "Ven Hồ Tây Đón Gió",
-                subtitle = "Ít ngã tư • Gió mát thoáng",
-                distance = "15.8 KM",
-                badgeTag = "SCENIC RUN",
-                runsCount = "3,890 chạy",
-                imageResId = R.drawable.ic_map_placeholder
-            ),
-            HotRoute(
-                id = "3",
-                title = "Cung Đường Công Viên Thống Nhất",
-                subtitle = "Đường bằng phẳng, bóng mát",
-                distance = "3.5 KM",
-                badgeTag = "EASY RUN",
-                runsCount = "850 chạy",
+                id = "",
+                title = "Khám phá tuyến đường gần bạn",
+                subtitle = "Bấm để định vị GPS & tải cung đường thật",
+                distance = "-- KM",
+                badgeTag = "GPS THẬT",
+                runsCount = "Mở bản đồ",
                 imageResId = R.drawable.ic_map_placeholder
             )
         )
+        hotRoutesAdapter.updateList(fallbackItem)
 
-        hotRoutesAdapter = HotRoutesAdapter(sampleRoutes) { route ->
-            Toast.makeText(this, "Đã chọn: ${route.title}", Toast.LENGTH_SHORT).show()
+        com.example.runtrack.util.DeviceLocationHelper.requestCurrentLocation(this) { loc ->
+            if (isFinishing || isDestroyed || loc == null) return@requestCurrentLocation
+            suggestedLat = loc.latitude
+            suggestedLon = loc.longitude
+            lifecycleScope.launch(Dispatchers.IO) {
+                val area = com.example.runtrack.util.DeviceLocationHelper.resolveAreaLabel(
+                    this@DashboardActivity,
+                    loc.latitude,
+                    loc.longitude
+                )
+                val routes = runCatching {
+                    ApiClient.instance.getGpsArtRoutes(loc.latitude, loc.longitude, area).body()
+                }.getOrNull().orEmpty()
+                if (routes.isNotEmpty()) {
+                    val items = routes.map { GpsArtMapHelper.toHotRoute(it) }
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) hotRoutesAdapter.updateList(items)
+                    }
+                }
+            }
         }
-
-        rvHotRoutes.adapter = hotRoutesAdapter
     }
 
     // ========================================================
