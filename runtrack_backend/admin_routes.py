@@ -2,65 +2,48 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from auth import get_password_hash, require_admin
-from database import get_db
-from models import ActivityDB, ClubDB, ClubMemberDB, UserDB, UserProfileDB
-from schemas import (
+from admin_crud_service import (
+    add_club_member,
+    delete_club_cascade,
+    delete_user_cascade,
+    get_single_admin_user_item,
+    list_club_members,
+    query_admin_activities,
+    query_admin_clubs,
+    query_admin_users,
+    remove_club_member,
+    to_admin_activity_item,
+    to_admin_club_item,
+)
+from admin_schemas import (
+    AdminActivitiesPageResponse,
     AdminActivityCreate,
     AdminActivityItem,
     AdminActivityUpdate,
+    AdminBulkDeleteIntRequest,
+    AdminBulkDeleteResponse,
+    AdminBulkDeleteStrRequest,
     AdminClubCreate,
+    AdminClubItem,
+    AdminClubMemberAdd,
+    AdminClubMemberItem,
+    AdminClubsPageResponse,
     AdminClubUpdate,
-    AdminDailyStat,
-    AdminStatsResponse,
-    AdminTopRunner,
     AdminUserCreate,
     AdminUserItem,
+    AdminUsersPageResponse,
     AdminUserUpdate,
-    ClubResponse,
 )
-from services import VN_TZ, build_club_response, ensure_utc
+from auth import get_password_hash, require_admin
+from database import get_db
+from models import ActivityDB, ClubDB, ClubMemberDB, UserDB, UserProfileDB
+from schemas import AdminDailyStat, AdminStatsResponse, AdminTopRunner
+from services import VN_TZ, ensure_utc
 
 router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(require_admin)])
-
-
-def _to_admin_user_item(user: UserDB, profile: Optional[UserProfileDB], db: Session) -> AdminUserItem:
-    agg = (
-        db.query(func.count(ActivityDB.id), func.coalesce(func.sum(ActivityDB.distance_km), 0.0))
-        .filter(ActivityDB.user_id == user.id)
-        .first()
-    )
-    return AdminUserItem(
-        id=user.id,
-        email=user.email,
-        full_name=(profile.full_name if profile and profile.full_name else user.email.split("@")[0]),
-        role=user.role or "user",
-        height_cm=float(profile.height_cm) if profile and profile.height_cm is not None else None,
-        weight_kg=float(profile.weight_kg) if profile and profile.weight_kg is not None else None,
-        weekly_goal_km=float(profile.weekly_goal_km) if profile and profile.weekly_goal_km is not None else 40.0,
-        activities_count=int(agg[0] or 0),
-        total_distance_km=round(float(agg[1] or 0.0), 2),
-        created_at=user.created_at.isoformat() if user.created_at else None,
-    )
-
-
-def _to_admin_activity_item(act: ActivityDB, user: UserDB, profile: Optional[UserProfileDB]) -> AdminActivityItem:
-    start_dt = ensure_utc(act.start_time).astimezone(VN_TZ) if act.start_time else datetime.now(VN_TZ)
-    return AdminActivityItem(
-        id=str(act.id),
-        user_id=act.user_id,
-        user_email=user.email,
-        user_full_name=(profile.full_name if profile and profile.full_name else user.email.split("@")[0]),
-        title=act.title or "Buổi chạy bộ",
-        distance_km=round(float(act.distance_km), 2),
-        duration_seconds=int(act.duration_seconds),
-        avg_pace_seconds=int(act.avg_pace_seconds or 0),
-        calories_burned=int(act.calories_burned or 0),
-        start_time=start_dt.isoformat(),
-    )
 
 
 def _build_daily_stats(db: Session) -> List[AdminDailyStat]:
@@ -126,20 +109,17 @@ async def get_admin_stats(db: Session = Depends(get_db)):
     )
 
 
-@router.get("/users", response_model=List[AdminUserItem])
+@router.get("/users", response_model=AdminUsersPageResponse)
 async def list_admin_users(
     q: str = "",
+    role: str = "",
+    sort_by: str = Query(default="id"),
+    order: str = Query(default="asc", pattern="^(asc|desc)$"),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = db.query(UserDB, UserProfileDB).outerjoin(UserProfileDB, UserDB.id == UserProfileDB.user_id)
-    keyword = q.strip()
-    if keyword:
-        pattern = f"%{keyword}%"
-        query = query.filter(or_(UserDB.email.ilike(pattern), UserProfileDB.full_name.ilike(pattern)))
-    rows = query.order_by(UserDB.id.asc()).offset((page - 1) * limit).limit(limit).all()
-    return [_to_admin_user_item(user, profile, db) for user, profile in rows]
+    return query_admin_users(db, q=q, role=role, sort_by=sort_by, order=order, page=page, limit=limit)
 
 
 @router.post("/users", response_model=AdminUserItem, status_code=status.HTTP_201_CREATED)
@@ -150,36 +130,55 @@ async def create_admin_user(data: AdminUserCreate, db: Session = Depends(get_db)
     db.add(user)
     db.commit()
     db.refresh(user)
-    profile = UserProfileDB(user_id=user.id, full_name=data.full_name, weekly_goal_km=data.weekly_goal_km)
+    profile = UserProfileDB(
+        user_id=user.id,
+        full_name=data.full_name.strip(),
+        height_cm=data.height_cm,
+        weight_kg=data.weight_kg,
+        weekly_goal_km=data.weekly_goal_km,
+    )
     db.add(profile)
     db.commit()
     db.refresh(profile)
-    return _to_admin_user_item(user, profile, db)
+    return get_single_admin_user_item(user, profile, db)
 
 
 @router.put("/users/{user_id}", response_model=AdminUserItem)
-async def update_admin_user(user_id: int, data: AdminUserUpdate, db: Session = Depends(get_db)):
+async def update_admin_user(
+    user_id: int,
+    data: AdminUserUpdate,
+    current_admin: UserDB = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     user = db.query(UserDB).filter(UserDB.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    if user_id == current_admin.id and data.role is not None and data.role != "admin":
+        raise HTTPException(status_code=400, detail="Không thể tự hạ quyền tài khoản quản trị đang đăng nhập")
     profile = db.query(UserProfileDB).filter(UserProfileDB.user_id == user.id).first()
     if not profile:
         profile = UserProfileDB(user_id=user.id)
         db.add(profile)
+    _apply_user_updates(user, profile, data)
+    db.commit()
+    db.refresh(user)
+    db.refresh(profile)
+    return get_single_admin_user_item(user, profile, db)
+
+
+def _apply_user_updates(user: UserDB, profile: UserProfileDB, data: AdminUserUpdate) -> None:
     if data.role is not None:
         user.role = data.role
+    if data.new_password:
+        user.password_hash = get_password_hash(data.new_password)
     if data.full_name is not None:
-        profile.full_name = data.full_name
+        profile.full_name = data.full_name.strip()
     if data.height_cm is not None:
         profile.height_cm = data.height_cm
     if data.weight_kg is not None:
         profile.weight_kg = data.weight_kg
     if data.weekly_goal_km is not None:
         profile.weekly_goal_km = data.weekly_goal_km
-    db.commit()
-    db.refresh(user)
-    db.refresh(profile)
-    return _to_admin_user_item(user, profile, db)
 
 
 @router.delete("/users/{user_id}")
@@ -190,33 +189,62 @@ async def delete_admin_user(
 ):
     if user_id == current_admin.id:
         raise HTTPException(status_code=400, detail="Không thể tự xóa tài khoản quản trị đang đăng nhập")
-    user = db.query(UserDB).filter(UserDB.id == user_id).first()
-    if not user:
+    if not db.query(UserDB).filter(UserDB.id == user_id).first():
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
-    db.query(ClubMemberDB).filter(ClubMemberDB.user_id == user_id).delete()
-    db.query(ActivityDB).filter(ActivityDB.user_id == user_id).delete()
-    db.query(UserProfileDB).filter(UserProfileDB.user_id == user_id).delete()
-    db.delete(user)
+    delete_user_cascade(db, user_id)
     db.commit()
     return {"message": "Đã xóa người dùng thành công"}
 
 
-@router.get("/activities", response_model=List[AdminActivityItem])
+@router.post("/users/bulk-delete", response_model=AdminBulkDeleteResponse)
+async def bulk_delete_admin_users(
+    payload: AdminBulkDeleteIntRequest,
+    current_admin: UserDB = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    deleted = 0
+    skipped: list[int] = []
+    for uid in dict.fromkeys(payload.ids):
+        if uid == current_admin.id or not db.query(UserDB).filter(UserDB.id == uid).first():
+            skipped.append(uid)
+            continue
+        delete_user_cascade(db, uid)
+        deleted += 1
+    db.commit()
+    return AdminBulkDeleteResponse(
+        deleted_count=deleted,
+        skipped_ids=skipped,
+        message=f"Đã xóa {deleted} người dùng",
+    )
+
+
+@router.get("/activities", response_model=AdminActivitiesPageResponse)
 async def list_admin_activities(
+    q: str = "",
     user_id: Optional[int] = Query(default=None, ge=1),
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+    min_distance_km: Optional[float] = Query(default=None, ge=0),
+    max_distance_km: Optional[float] = Query(default=None, ge=0),
+    sort_by: str = Query(default="start_time"),
+    order: str = Query(default="desc", pattern="^(asc|desc)$"),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = (
-        db.query(ActivityDB, UserDB, UserProfileDB)
-        .join(UserDB, ActivityDB.user_id == UserDB.id)
-        .outerjoin(UserProfileDB, UserDB.id == UserProfileDB.user_id)
+    return query_admin_activities(
+        db,
+        q=q,
+        user_id=user_id,
+        from_date=from_date,
+        to_date=to_date,
+        min_distance_km=min_distance_km,
+        max_distance_km=max_distance_km,
+        sort_by=sort_by,
+        order=order,
+        page=page,
+        limit=limit,
     )
-    if user_id is not None:
-        query = query.filter(ActivityDB.user_id == user_id)
-    rows = query.order_by(ActivityDB.start_time.desc()).offset((page - 1) * limit).limit(limit).all()
-    return [_to_admin_activity_item(act, user, profile) for act, user, profile in rows]
 
 
 @router.post("/activities", response_model=AdminActivityItem, status_code=status.HTTP_201_CREATED)
@@ -227,24 +255,48 @@ async def create_admin_activity(data: AdminActivityCreate, db: Session = Depends
     avg_pace = (
         data.avg_pace_seconds
         if data.avg_pace_seconds is not None
-        else int(data.duration_seconds / data.distance_km)
+        else int(round(data.duration_seconds / data.distance_km))
     )
-    calories = data.calories_burned if data.calories_burned is not None else int(data.distance_km * 65)
+    calories = data.calories_burned if data.calories_burned is not None else int(round(data.distance_km * 65))
     start_time_utc = ensure_utc(data.start_time) if data.start_time else datetime.now(timezone.utc)
     activity = ActivityDB(
         user_id=user.id,
-        title=data.title,
+        title=data.title.strip(),
+        activity_type=data.activity_type.strip(),
         distance_km=data.distance_km,
         duration_seconds=data.duration_seconds,
         avg_pace_seconds=avg_pace,
         calories_burned=calories,
+        avg_heart_rate=data.avg_heart_rate,
         start_time=start_time_utc,
     )
     db.add(activity)
     db.commit()
     db.refresh(activity)
     profile = db.query(UserProfileDB).filter(UserProfileDB.user_id == user.id).first()
-    return _to_admin_activity_item(activity, user, profile)
+    return to_admin_activity_item(activity, user, profile)
+
+
+def _apply_activity_updates(activity: ActivityDB, data: AdminActivityUpdate) -> None:
+    if data.title is not None:
+        activity.title = data.title.strip()
+    if data.activity_type is not None:
+        activity.activity_type = data.activity_type.strip()
+    metrics_changed = data.distance_km is not None or data.duration_seconds is not None
+    if data.distance_km is not None:
+        activity.distance_km = data.distance_km
+    if data.duration_seconds is not None:
+        activity.duration_seconds = data.duration_seconds
+    if data.avg_pace_seconds is not None:
+        activity.avg_pace_seconds = data.avg_pace_seconds
+    elif metrics_changed and activity.distance_km > 0:
+        activity.avg_pace_seconds = int(round(activity.duration_seconds / activity.distance_km))
+    if data.calories_burned is not None:
+        activity.calories_burned = data.calories_burned
+    if data.avg_heart_rate is not None:
+        activity.avg_heart_rate = data.avg_heart_rate
+    if data.start_time is not None:
+        activity.start_time = ensure_utc(data.start_time)
 
 
 @router.put("/activities/{activity_id}", response_model=AdminActivityItem)
@@ -252,21 +304,12 @@ async def update_admin_activity(activity_id: str, data: AdminActivityUpdate, db:
     activity = db.query(ActivityDB).filter(ActivityDB.id == activity_id).first()
     if not activity:
         raise HTTPException(status_code=404, detail="Không tìm thấy buổi chạy")
-    if data.title is not None:
-        activity.title = data.title
-    if data.distance_km is not None:
-        activity.distance_km = data.distance_km
-    if data.duration_seconds is not None:
-        activity.duration_seconds = data.duration_seconds
-    if data.avg_pace_seconds is not None:
-        activity.avg_pace_seconds = data.avg_pace_seconds
-    if data.calories_burned is not None:
-        activity.calories_burned = data.calories_burned
+    _apply_activity_updates(activity, data)
     db.commit()
     db.refresh(activity)
     user = db.query(UserDB).filter(UserDB.id == activity.user_id).first()
     profile = db.query(UserProfileDB).filter(UserProfileDB.user_id == activity.user_id).first()
-    return _to_admin_activity_item(activity, user, profile)
+    return to_admin_activity_item(activity, user, profile)
 
 
 @router.delete("/activities/{activity_id}")
@@ -279,22 +322,36 @@ async def delete_admin_activity(activity_id: str, db: Session = Depends(get_db))
     return {"message": "Đã xóa buổi chạy thành công"}
 
 
-@router.get("/clubs", response_model=List[ClubResponse])
+@router.post("/activities/bulk-delete", response_model=AdminBulkDeleteResponse)
+async def bulk_delete_admin_activities(payload: AdminBulkDeleteStrRequest, db: Session = Depends(get_db)):
+    deleted = 0
+    skipped: list[str] = []
+    for aid in dict.fromkeys(payload.ids):
+        activity = db.query(ActivityDB).filter(ActivityDB.id == aid).first()
+        if not activity:
+            skipped.append(aid)
+            continue
+        db.delete(activity)
+        deleted += 1
+    db.commit()
+    return AdminBulkDeleteResponse(
+        deleted_count=deleted, skipped_ids=skipped, message=f"Đã xóa {deleted} buổi chạy"
+    )
+
+
+@router.get("/clubs", response_model=AdminClubsPageResponse)
 async def list_admin_clubs(
     q: str = "",
+    sort_by: str = Query(default="id"),
+    order: str = Query(default="asc", pattern="^(asc|desc)$"),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = db.query(ClubDB)
-    keyword = q.strip()
-    if keyword:
-        query = query.filter(ClubDB.name.ilike(f"%{keyword}%"))
-    clubs = query.order_by(ClubDB.id.asc()).offset((page - 1) * limit).limit(limit).all()
-    return [build_club_response(club, db) for club in clubs]
+    return query_admin_clubs(db, q=q, sort_by=sort_by, order=order, page=page, limit=limit)
 
 
-@router.post("/clubs", response_model=ClubResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/clubs", response_model=AdminClubItem, status_code=status.HTTP_201_CREATED)
 async def create_admin_club(data: AdminClubCreate, db: Session = Depends(get_db)):
     clean_name = data.name.strip()
     if not clean_name:
@@ -305,10 +362,10 @@ async def create_admin_club(data: AdminClubCreate, db: Session = Depends(get_db)
     db.add(club)
     db.commit()
     db.refresh(club)
-    return build_club_response(club, db)
+    return to_admin_club_item(club, 0)
 
 
-@router.put("/clubs/{club_id}", response_model=ClubResponse)
+@router.put("/clubs/{club_id}", response_model=AdminClubItem)
 async def update_admin_club(club_id: int, data: AdminClubUpdate, db: Session = Depends(get_db)):
     club = db.query(ClubDB).filter(ClubDB.id == club_id).first()
     if not club:
@@ -317,23 +374,53 @@ async def update_admin_club(club_id: int, data: AdminClubUpdate, db: Session = D
         clean_name = data.name.strip()
         if not clean_name:
             raise HTTPException(status_code=422, detail="Tên câu lạc bộ không được để trống")
-        dup = db.query(ClubDB).filter(ClubDB.name == clean_name, ClubDB.id != club_id).first()
-        if dup:
+        if db.query(ClubDB).filter(ClubDB.name == clean_name, ClubDB.id != club_id).first():
             raise HTTPException(status_code=400, detail="Tên câu lạc bộ đã tồn tại")
         club.name = clean_name
     if data.description is not None:
         club.description = data.description.strip()
     db.commit()
     db.refresh(club)
-    return build_club_response(club, db)
+    mem_cnt = db.query(ClubMemberDB).filter(ClubMemberDB.club_id == club_id).count()
+    return to_admin_club_item(club, mem_cnt)
 
 
 @router.delete("/clubs/{club_id}")
 async def delete_admin_club(club_id: int, db: Session = Depends(get_db)):
-    club = db.query(ClubDB).filter(ClubDB.id == club_id).first()
-    if not club:
+    if not db.query(ClubDB).filter(ClubDB.id == club_id).first():
         raise HTTPException(status_code=404, detail="Không tìm thấy câu lạc bộ")
-    db.query(ClubMemberDB).filter(ClubMemberDB.club_id == club_id).delete()
-    db.delete(club)
+    delete_club_cascade(db, club_id)
     db.commit()
     return {"message": "Đã xóa câu lạc bộ thành công"}
+
+
+@router.post("/clubs/bulk-delete", response_model=AdminBulkDeleteResponse)
+async def bulk_delete_admin_clubs(payload: AdminBulkDeleteIntRequest, db: Session = Depends(get_db)):
+    deleted = 0
+    skipped: list[int] = []
+    for cid in dict.fromkeys(payload.ids):
+        if not db.query(ClubDB).filter(ClubDB.id == cid).first():
+            skipped.append(cid)
+            continue
+        delete_club_cascade(db, cid)
+        deleted += 1
+    db.commit()
+    return AdminBulkDeleteResponse(
+        deleted_count=deleted, skipped_ids=skipped, message=f"Đã xóa {deleted} câu lạc bộ"
+    )
+
+
+@router.get("/clubs/{club_id}/members", response_model=List[AdminClubMemberItem])
+async def get_admin_club_members(club_id: int, db: Session = Depends(get_db)):
+    return list_club_members(db, club_id)
+
+
+@router.post("/clubs/{club_id}/members", response_model=AdminClubMemberItem, status_code=status.HTTP_201_CREATED)
+async def post_admin_club_member(club_id: int, payload: AdminClubMemberAdd, db: Session = Depends(get_db)):
+    return add_club_member(db, club_id, payload.user_id, payload.role)
+
+
+@router.delete("/clubs/{club_id}/members/{user_id}")
+async def delete_admin_club_member(club_id: int, user_id: int, db: Session = Depends(get_db)):
+    remove_club_member(db, club_id, user_id)
+    return {"message": "Đã xóa thành viên khỏi câu lạc bộ"}
