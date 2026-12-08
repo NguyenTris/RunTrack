@@ -27,6 +27,7 @@ import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 object GpsArtMapHelper {
@@ -229,6 +230,26 @@ object GpsArtMapHelper {
             saved
         }
         return area to merged
+    }
+
+    fun configureMapGestures(map: GoogleMap, enabled: Boolean) {
+        map.uiSettings.apply {
+            isZoomControlsEnabled = false
+            isZoomGesturesEnabled = enabled
+            isScrollGesturesEnabled = enabled
+            isScrollGesturesEnabledDuringRotateOrZoom = enabled
+            isRotateGesturesEnabled = enabled
+            isTiltGesturesEnabled = false
+        }
+    }
+
+    fun applyMapTransform(map: GoogleMap, zoomDelta: Float, scrollDx: Float, scrollDy: Float) {
+        if (abs(scrollDx) > 0.5f || abs(scrollDy) > 0.5f) {
+            map.moveCamera(CameraUpdateFactory.scrollBy(scrollDx, scrollDy))
+        }
+        if (abs(zoomDelta) > 0.005f) {
+            map.moveCamera(CameraUpdateFactory.zoomBy(zoomDelta))
+        }
     }
 
     fun buildTrackingIntent(context: Context, route: GpsArtRouteDto?, gson: Gson): Intent =

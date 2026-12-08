@@ -32,7 +32,9 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
 
     private lateinit var rvSuggestions: RecyclerView
     private var drawOverlay: GpsArtDrawingView? = null
+    private var mapContainer: MapTouchInterceptLayout? = null
     private var switchSnapRoad: SwitchCompat? = null
+    private var switchMapGestures: SwitchCompat? = null
     private var etTargetDistance: EditText? = null
     private var googleMap: GoogleMap? = null
     private var routes: List<GpsArtRouteDto> = emptyList()
@@ -64,26 +66,25 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
         inflater.inflate(R.layout.fragment_gps_art, container, false)
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        initViews(view)
-        attachGoogleMap()
+        initViews(view); attachGoogleMap()
         GpsArtMapHelper.setupBottomNavigation(requireContext(), view.findViewById(R.id.bottom_navigation), false)
         startLocationFlow()
     }
-
     override fun onDestroyView() {
         cancelLocationRequest?.invoke(); matchJob?.cancel()
-        drawOverlay = null; switchSnapRoad = null; etTargetDistance = null; googleMap = null
-        super.onDestroyView()
+        drawOverlay = null; mapContainer = null; switchSnapRoad = null; switchMapGestures = null
+        etTargetDistance = null; googleMap = null; super.onDestroyView()
     }
 
     private fun initViews(view: View) {
         rvSuggestions = view.findViewById(R.id.rv_art_suggestions)
         rvSuggestions.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         drawOverlay = view.findViewById(R.id.touch_draw_overlay)
+        mapContainer = view.findViewById(R.id.gps_art_map_container)
         switchSnapRoad = view.findViewById(R.id.switch_snap_road)
+        switchMapGestures = view.findViewById(R.id.switch_map_gestures)
         etTargetDistance = view.findViewById(R.id.et_target_distance_km)
 
         view.findViewById<TextView>(R.id.tv_btn_home)?.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
@@ -139,6 +140,9 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
         switchSnapRoad?.setOnCheckedChangeListener { _, _ ->
             if (isDrawMode) handleHistoryChange(drawingState.currentPoints()) else refreshToolbar()
         }
+        switchMapGestures?.setOnCheckedChangeListener { _, checked -> applyMapGestureSetting(checked) }
+        drawOverlay?.onMapTransform = { z, dx, dy -> googleMap?.let { GpsArtMapHelper.applyMapTransform(it, z, dx, dy) } }
+        applyMapGestureSetting(switchMapGestures?.isChecked ?: true)
         drawOverlay?.onStrokeFinished = { screenPoints ->
             googleMap?.let { map ->
                 val geoPoints = GpsArtRouteEditorHelper.projectPointsToGeo(map, screenPoints)
@@ -240,7 +244,7 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
 
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
-        map.uiSettings.isZoomControlsEnabled = false
+        GpsArtMapHelper.configureMapGestures(map, switchMapGestures?.isChecked ?: true)
         context?.let { GpsArtMapHelper.enableMyLocationAndFocus(it, map, currentLat, currentLon) }
         val pts = drawingState.currentPoints()
         when {
@@ -311,38 +315,29 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
         selectedRoute = route
         GpsArtRouteEditorHelper.bindSuggestedRouteSelection(view, googleMap, route, areaLabel, selectedRouteMode, targetDistanceKm)
     }
-
     private fun saveCurrentRoute() {
-        val ctx = context ?: return
-        val target = activeRoute()
+        val ctx = context ?: return; val target = activeRoute()
         if (target == null || target.points.size < 2) {
-            Toast.makeText(ctx, "Chưa có tuyến đường hợp lệ để lưu", Toast.LENGTH_SHORT).show()
-            return
+            Toast.makeText(ctx, "Chưa có tuyến đường hợp lệ để lưu", Toast.LENGTH_SHORT).show(); return
         }
-        val saved = SavedGpsRouteStore.saveRoute(ctx, target)
-        selectedRoute = target
+        val saved = SavedGpsRouteStore.saveRoute(ctx, target); selectedRoute = target
         bindRoutes(GpsArtRouteEditorHelper.mergeSavedAndLoaded(saved, routes))
         Toast.makeText(ctx, "Đã lưu tuyến: ${target.name}", Toast.LENGTH_SHORT).show()
     }
-
     private fun shareCurrentRoute() {
         val ctx = context ?: return
         val target = activeRoute() ?: return Toast.makeText(ctx, "Chưa có tuyến đường để chia sẻ", Toast.LENGTH_SHORT).show()
         GpsArtRouteEditorHelper.shareRoute(ctx, target, areaLabel)
     }
-
-    private fun startTrackingWithActiveRoute() =
-        startActivity(GpsArtMapHelper.buildTrackingIntent(requireContext(), activeRoute(), gson))
-
+    private fun startTrackingWithActiveRoute() = startActivity(GpsArtMapHelper.buildTrackingIntent(requireContext(), activeRoute(), gson))
+    private fun applyMapGestureSetting(enabled: Boolean) {
+        mapContainer?.mapGesturesEnabled = enabled; drawOverlay?.isMapGesturesEnabled = enabled
+        googleMap?.let { GpsArtMapHelper.configureMapGestures(it, enabled) }
+    }
     private fun activeRoute(): GpsArtRouteDto? = if (isDrawMode) customRoute ?: selectedRoute else selectedRoute ?: customRoute
     private fun isSnapEnabled(): Boolean = switchSnapRoad?.isChecked ?: true
-    private fun syncRouteOptionUi() {
-        view?.let { GpsArtRouteEditorHelper.updateRouteOptionChips(it, isDrawMode, selectedRouteMode) }
-    }
-
+    private fun syncRouteOptionUi() { view?.let { GpsArtRouteEditorHelper.updateRouteOptionChips(it, isDrawMode, selectedRouteMode) } }
     private fun refreshToolbar() {
-        view?.let {
-            GpsArtRouteEditorHelper.updateDrawingToolbar(it, isDrawMode, isCanvasDrawing, drawingState.canUndo(), drawingState.canRedo(), drawingState.currentPoints().isNotEmpty())
-        }
+        view?.let { GpsArtRouteEditorHelper.updateDrawingToolbar(it, isDrawMode, isCanvasDrawing, drawingState.canUndo(), drawingState.canRedo(), drawingState.currentPoints().isNotEmpty()) }
     }
 }
