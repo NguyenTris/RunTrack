@@ -3,6 +3,11 @@ package com.example.runtrack
 import com.example.runtrack.network.model.dashboard.RoutePointDto
 import com.google.gson.JsonObject
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.round
+import kotlin.math.sin
 
 object GpsArtRouteOptimizer {
 
@@ -166,5 +171,61 @@ object GpsArtRouteOptimizer {
         if (maneuverType == "roundabout" || maneuverType == "rotary") score += 90.0
         if (maneuverType == "uturn") score += 160.0
         return score
+    }
+
+    fun offsetCoordinate(lat: Double, lon: Double, distanceKm: Double, bearingDeg: Double): RoutePointDto {
+        val rad = Math.toRadians(bearingDeg)
+        val dLat = (distanceKm * cos(rad)) / 111.32
+        val cosLat = max(0.2, cos(Math.toRadians(lat)))
+        val dLon = (distanceKm * sin(rad)) / (111.32 * cosLat)
+        val newLat = (lat + dLat).coerceIn(-89.9, 89.9)
+        val newLon = (((lon + dLon + 180.0) % 360.0) + 360.0) % 360.0 - 180.0
+        return RoutePointDto(lat = round(newLat * 1e6) / 1e6, lng = round(newLon * 1e6) / 1e6)
+    }
+
+    fun buildOffsetLoopWaypoints(
+        lat: Double,
+        lon: Double,
+        spanKm: Double,
+        headingDeg: Double
+    ): List<RoutePointDto> {
+        val start = RoutePointDto(round(lat * 1e6) / 1e6, round(lon * 1e6) / 1e6)
+        val p1 = offsetCoordinate(lat, lon, spanKm * 0.72, (headingDeg - 32.0 + 360.0) % 360.0)
+        val p2 = offsetCoordinate(lat, lon, spanKm * 1.15, (headingDeg + 360.0) % 360.0)
+        val p3 = offsetCoordinate(lat, lon, spanKm * 0.72, (headingDeg + 32.0 + 360.0) % 360.0)
+        return listOf(start, p1, p2, p3, start)
+    }
+
+    data class LoopCandidateRank(
+        val closureTier: Int,
+        val closureTieM: Double,
+        val trafficBucket: Double,
+        val distErrorKm: Double
+    ) : Comparable<LoopCandidateRank> {
+        override fun compareTo(other: LoopCandidateRank): Int = compareValuesBy(
+            this, other,
+            LoopCandidateRank::closureTier,
+            LoopCandidateRank::closureTieM,
+            LoopCandidateRank::trafficBucket,
+            LoopCandidateRank::distErrorKm
+        )
+    }
+
+    fun rankLoopCandidate(
+        startLat: Double,
+        startLon: Double,
+        points: List<RoutePointDto>,
+        actualKm: Double,
+        targetKm: Double,
+        trafficRatio: Double = 1.0
+    ): LoopCandidateRank {
+        if (points.isEmpty()) return LoopCandidateRank(9999, Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE)
+        val endPt = points.last()
+        val closureM = GpsArtDrawingState.haversineKm(startLat, startLon, endPt.lat, endPt.lng) * 1000.0
+        val closureTier = if (closureM <= 50.0) 0 else (closureM / 25.0).toInt() + 1
+        val closureTie = if (closureTier == 0) 0.0 else round(closureM * 10.0) / 10.0
+        val trafficBucket = round(max(0.5, trafficRatio) * 100.0) / 100.0
+        val distError = round(abs(actualKm - targetKm) * 1000.0) / 1000.0
+        return LoopCandidateRank(closureTier, closureTie, trafficBucket, distError)
     }
 }

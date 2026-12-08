@@ -229,4 +229,27 @@ class GpsArtRouteOptimizerTest {
         assertEquals(2, resp.points.size)
         assertEquals("9001", resp.toRouteDto().id)
     }
+
+    @Test
+    fun offsetLoopWaypointsAndRankLoopCandidate_followOneSideAndThreeTierPriority() {
+        val lat = 10.8707
+        val lon = 106.8021
+        val east = GpsArtRouteOptimizer.buildOffsetLoopWaypoints(lat, lon, 0.8, 90.0)
+        assertEquals(5, east.size)
+        assertEquals(east.first(), east.last())
+        assertTrue(east.drop(1).dropLast(1).all { it.lng > lon })
+
+        val west = GpsArtRouteOptimizer.buildOffsetLoopWaypoints(lat, lon, 0.8, 270.0)
+        assertTrue(west.drop(1).dropLast(1).all { it.lng < lon })
+
+        val closedPts = listOf(RoutePointDto(lat, lon), RoutePointDto(lat + 0.0001, lon))
+        val openPts = listOf(RoutePointDto(lat, lon), RoutePointDto(lat + 0.005, lon))
+        val closedBusy = GpsArtRouteOptimizer.rankLoopCandidate(lat, lon, closedPts, 3.4, 3.0, 1.4)
+        val openQuiet = GpsArtRouteOptimizer.rankLoopCandidate(lat, lon, openPts, 3.0, 3.0, 0.8)
+        val closedQuiet = GpsArtRouteOptimizer.rankLoopCandidate(lat, lon, closedPts, 3.2, 3.0, 0.85)
+        val closedExact = GpsArtRouteOptimizer.rankLoopCandidate(lat, lon, closedPts, 3.02, 3.0, 0.85)
+        assertTrue(closedBusy < openQuiet)
+        assertTrue(closedQuiet < closedBusy)
+        assertTrue(closedExact < closedQuiet)
+    }
 }

@@ -212,7 +212,7 @@ object GpsArtMapHelper {
             GpsArtRouteOptimizer.MODE_SHORTEST
         }
         val validTarget = targetDistanceKm?.takeIf { GpsArtRouteOptimizer.isValidTargetDistanceKm(it) }
-        val loaded = withContext(Dispatchers.IO) {
+        val serverRoutes = withContext(Dispatchers.IO) {
             runCatching {
                 ApiClient.instance.getGpsArtRoutes(
                     lat = lat,
@@ -222,6 +222,14 @@ object GpsArtMapHelper {
                     targetDistanceKm = validTarget
                 )
             }.getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
+        }
+        val loaded = if (validTarget != null && serverRoutes.none { it.id == "100" }) {
+            val directTarget = withContext(Dispatchers.IO) {
+                OsrmDirectSuggestClient.suggestTargetLoopRoute(lat, lon, area, validTarget, normalizedMode)
+            }
+            if (directTarget != null) listOf(directTarget) + serverRoutes else serverRoutes
+        } else {
+            serverRoutes
         }
         val saved = SavedGpsRouteStore.getSavedRoutes(context)
         val merged = if (loaded.isNotEmpty()) {
