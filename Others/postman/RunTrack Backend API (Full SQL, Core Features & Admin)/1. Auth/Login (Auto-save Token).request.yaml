@@ -1,0 +1,45 @@
+$kind: http-request
+url: "{{base_url}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "{{test_email}}",
+      "password": "{{test_password}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', function () {
+          pm.response.to.have.status(200);
+      });
+      const contentType = pm.response.headers.get('Content-Type') || '';
+      const isJson = contentType.toLowerCase().includes('application/json');
+      pm.test('Response is JSON (không nhầm cổng HTML/Adminer)', function () {
+          pm.expect(
+              isJson,
+              'Content-Type phải là application/json (kiểm tra lại cổng :8000 thay vì :8080). Nhận được: ' + contentType
+          ).to.be.true;
+      });
+      if (isJson) {
+          const jsonData = pm.response.json();
+          pm.test('Has JWT access_token and bearer token_type', function () {
+              pm.expect(jsonData.access_token).to.be.a('string').and.not.empty;
+              pm.expect(jsonData.token_type).to.eql('bearer');
+          });
+          pm.test('Has expected user object', function () {
+              pm.expect(jsonData.user).to.be.an('object');
+              pm.expect(jsonData.user.id).to.be.a('number');
+              pm.expect(jsonData.user.email).to.be.a('string').and.not.empty;
+              pm.expect(jsonData.user.full_name).to.be.a('string').and.not.empty;
+              pm.expect(jsonData.user).to.have.property('avatar_url');
+          });
+          if (jsonData.access_token) {
+              pm.collectionVariables.set('access_token', jsonData.access_token);
+          }
+      }
+    language: text/javascript
+order: 2000
