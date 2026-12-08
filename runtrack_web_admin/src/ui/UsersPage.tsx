@@ -106,7 +106,7 @@ function UsersToolbar({
 }
 
 export function UsersPage({ api }: { api: AdminApi }) {
-  const fetcher = useCallback((q: string) => api.getUsers(q), [api]);
+  const fetcher = useCallback((q: string) => api.getUsers({ q }).then((r) => r.items), [api]);
   const s = useCrudState(fetcher);
   const onSearch = (e: FormEvent) => { e.preventDefault(); void s.load(s.filter.trim()); };
 

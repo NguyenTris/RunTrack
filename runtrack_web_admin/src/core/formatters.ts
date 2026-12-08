@@ -40,6 +40,25 @@ export function formatDate(iso: string | null | undefined): string {
   return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) {
+    return "—";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+export function toDatetimeLocalValue(iso: string | null | undefined): string {
+  const date = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
 export function formatShortDate(dateStr: string): string {
   const parts = dateStr.split("-");
   if (parts.length === 3) {
@@ -51,6 +70,16 @@ export function formatShortDate(dateStr: string): string {
 export function formatNumber(value: number): string {
   const safe = Number.isFinite(value) ? value : 0;
   return new Intl.NumberFormat("vi-VN").format(safe);
+}
+
+export function formatGrowth(pct: number | null | undefined): string {
+  if (pct === null || pct === undefined) {
+    return "Mới";
+  }
+  if (!Number.isFinite(pct) || pct === 0) {
+    return "0%";
+  }
+  return `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`;
 }
 
 export function summarizeDailyStats(stats: AdminDailyStat[]): DailyStatsSummary {

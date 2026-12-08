@@ -106,7 +106,8 @@ function ActivitiesToolbar({
 
 export function ActivitiesPage({ api }: { api: AdminApi }) {
   const fetcher = useCallback(
-    (uid: string) => api.getActivities(uid.trim() ? Number(uid.trim()) : undefined),
+    (uid: string) =>
+      api.getActivities({ user_id: uid.trim() ? Number(uid.trim()) : undefined }).then((r) => r.items),
     [api]
   );
   const s = useCrudState(fetcher);
