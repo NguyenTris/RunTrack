@@ -252,4 +252,49 @@ class GpsArtRouteOptimizerTest {
         assertTrue(closedQuiet < closedBusy)
         assertTrue(closedExact < closedQuiet)
     }
+
+    @Test
+    fun pruneRedundantSegments_preservesWideLoopAndPrunesNarrowSpur() {
+        val intersection = RoutePointDto(10.8710, 106.8030)
+        val loopApex = RoutePointDto(10.87136, 106.80337)
+        val leadIn = listOf(RoutePointDto(10.8680, 106.8030), RoutePointDto(10.8695, 106.8030))
+        val leadOut = listOf(
+            RoutePointDto(10.8720, 106.8030), RoutePointDto(10.8730, 106.8030),
+            RoutePointDto(10.8740, 106.8030), RoutePointDto(10.8750, 106.8030)
+        )
+        val wideLoop = leadIn + listOf(
+            intersection, RoutePointDto(10.87136, 106.8030), loopApex,
+            RoutePointDto(10.8710, 106.80337), intersection
+        ) + leadOut
+        val (keptLoop, widePrunedCount) = GpsArtRouteOptimizer.pruneRedundantSegments(wideLoop)
+        assertEquals(0, widePrunedCount)
+        assertTrue(keptLoop.contains(loopApex))
+
+        val spurApex = RoutePointDto(10.8710, 106.80373)
+        val narrowSpur = leadIn + listOf(
+            intersection, RoutePointDto(10.87101, 106.80337), spurApex,
+            RoutePointDto(10.87099, 106.80337), RoutePointDto(10.8710, 106.80302)
+        ) + leadOut
+        val (prunedSpur, spurPrunedCount) = GpsArtRouteOptimizer.pruneRedundantSegments(narrowSpur)
+        assertTrue("Expected narrow spur to be pruned", spurPrunedCount >= 1)
+        assertTrue(prunedSpur.size < narrowSpur.size)
+        assertFalse(prunedSpur.contains(spurApex))
+    }
+
+    @Test
+    fun applyAutoCloseLoop_doesNotDuplicateAlreadyClosedLoop() {
+        val start = RoutePointDto(10.8700, 106.8030)
+        val alreadyClosed = listOf(
+            start,
+            RoutePointDto(10.8710, 106.8030),
+            RoutePointDto(10.8710, 106.8040),
+            RoutePointDto(10.8700, 106.8040),
+            start
+        )
+        val (closed, didClose) = GpsArtDrawingState.applyAutoCloseLoop(alreadyClosed)
+        assertTrue(didClose)
+        assertEquals(alreadyClosed.size, closed.size)
+        assertEquals(alreadyClosed, closed)
+        assertFalse(closed[closed.lastIndex - 1] == closed.last())
+    }
 }
