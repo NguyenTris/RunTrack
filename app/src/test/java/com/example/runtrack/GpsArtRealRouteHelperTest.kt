@@ -27,7 +27,7 @@ class GpsArtRealRouteHelperTest {
         val points = listOf(RoutePointDto(10.87, 106.803), RoutePointDto(10.872, 106.805))
         val dto = GpsArtRouteDto(
             id = "102",
-            name = "Vòng Chạy Chuẩn 5K",
+            name = "Vòng Chạy Chuẩn 5km",
             distance_km = 5.15,
             city = "Thủ Đức",
             icon_key = "heart",
@@ -35,10 +35,10 @@ class GpsArtRealRouteHelperTest {
         )
         val hot = GpsArtMapHelper.toHotRoute(dto)
         assertEquals("102", hot.id)
-        assertEquals("Vòng Chạy Chuẩn 5K", hot.title)
+        assertEquals("Vòng Chạy Chuẩn 5km", hot.title)
         assertEquals("Thủ Đức • Bám đường thật", hot.subtitle)
         assertEquals("5.2 KM", hot.distance)
-        assertEquals("5K ROAD", hot.badgeTag)
+        assertEquals("5KM ROAD", hot.badgeTag)
         assertEquals(points, hot.points)
 
         val suggestion = GpsArtMapHelper.toSuggestion(dto)
