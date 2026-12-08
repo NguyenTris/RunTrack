@@ -17,6 +17,7 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 data class DrawnRouteResolution(
     val route: GpsArtRouteDto?,
@@ -36,6 +37,7 @@ object SavedGpsRouteStore {
     private const val KEY_SAVED_ROUTES = "saved_routes_json"
     private const val MAX_SAVED_ROUTES = 15
     private val gson = Gson()
+    private val idSeq = AtomicLong(0L)
 
     fun getSavedRoutes(context: Context): List<GpsArtRouteDto> {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_SAVED_ROUTES, null)
@@ -47,7 +49,16 @@ object SavedGpsRouteStore {
     }
 
     fun saveRoute(context: Context, route: GpsArtRouteDto): List<GpsArtRouteDto> {
-        val updated = (listOf(route) + getSavedRoutes(context).filterNot { it.id == route.id }).take(MAX_SAVED_ROUTES)
+        val existing = getSavedRoutes(context)
+        val routeToSave = if (route.id == "9001" || route.id == "100") {
+            val existingIds = existing.mapTo(HashSet()) { it.id }
+            var candidateId = "saved_${System.currentTimeMillis()}"
+            while (!existingIds.add(candidateId)) {
+                candidateId = "saved_${System.currentTimeMillis()}_${idSeq.incrementAndGet()}"
+            }
+            route.copy(id = candidateId)
+        } else route
+        val updated = (listOf(routeToSave) + existing.filterNot { it.id == routeToSave.id }).take(MAX_SAVED_ROUTES)
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(KEY_SAVED_ROUTES, gson.toJson(updated)).apply()
         return updated
     }
@@ -74,14 +85,7 @@ object GpsArtRouteEditorHelper {
         tabSuggest?.setTextColor(if (!isDrawMode) activeColor else inactiveColor)
     }
 
-    fun updateDrawingToolbar(
-        root: View,
-        isDrawMode: Boolean,
-        isCanvasDrawing: Boolean,
-        canUndo: Boolean,
-        canRedo: Boolean,
-        hasPoints: Boolean
-    ) {
+    fun updateDrawingToolbar(root: View, isDrawMode: Boolean, isCanvasDrawing: Boolean, canUndo: Boolean, canRedo: Boolean, hasPoints: Boolean) {
         val pencil = root.findViewById<View>(R.id.btn_draw_pencil)
         val pencilActive = isDrawMode && isCanvasDrawing
         pencil?.setBackgroundResource(if (pencilActive) R.drawable.hud_badge_cyan else R.drawable.bg_sub_card)
@@ -107,12 +111,7 @@ object GpsArtRouteEditorHelper {
         if (lat != null && lon != null) String.format(Locale.US, "Xuất phát: %.4f, %.4f", lat, lon)
         else "Xuất phát: Vị trí GPS hiện tại"
 
-    fun updateRouteControlsUi(
-        root: View,
-        isDrawMode: Boolean,
-        isPickingStart: Boolean,
-        startPointLabel: String
-    ) {
+    fun updateRouteControlsUi(root: View, isDrawMode: Boolean, isPickingStart: Boolean, startPointLabel: String) {
         val ctx = root.context
         val activeColor = ContextCompat.getColor(ctx, R.color.tab_active_text)
         val inactiveColor = ContextCompat.getColor(ctx, R.color.text_primary)
@@ -124,25 +123,13 @@ object GpsArtRouteEditorHelper {
         root.findViewById<TextView>(R.id.tv_start_point_status)?.text = startPointLabel
     }
 
-    fun bindRouteOptionListeners(
-        root: View,
-        onPickStartClick: () -> Unit,
-        onResetStartClick: () -> Unit,
-        onApplyClick: () -> Unit
-    ) {
+    fun bindRouteOptionListeners(root: View, onPickStartClick: () -> Unit, onResetStartClick: () -> Unit, onApplyClick: () -> Unit) {
         root.findViewById<View>(R.id.btn_pick_start_point)?.setOnClickListener { onPickStartClick() }
         root.findViewById<View>(R.id.btn_reset_start_gps)?.setOnClickListener { onResetStartClick() }
         root.findViewById<View>(R.id.btn_apply_route_options)?.setOnClickListener { onApplyClick() }
     }
 
-    fun bindSuggestedRouteSelection(
-        root: View?,
-        map: GoogleMap?,
-        route: GpsArtRouteDto,
-        areaLabel: String,
-        routeMode: String,
-        targetDistanceKm: Double?
-    ) {
+    fun bindSuggestedRouteSelection(root: View?, map: GoogleMap?, route: GpsArtRouteDto, areaLabel: String, routeMode: String, targetDistanceKm: Double?) {
         val modeLabel = GpsArtRouteOptimizer.modeDisplayLabel(routeMode)
         val targetInfo = targetDistanceKm?.let { " • mục tiêu ${String.format(Locale.US, "%.1f", it)} km" }.orEmpty()
         root?.let {
@@ -231,18 +218,24 @@ object GpsArtRouteEditorHelper {
     }
 
     fun restoreAfterReject(
-        root: View?,
-        map: GoogleMap?,
-        remaining: List<RoutePointDto>,
-        prevRoute: GpsArtRouteDto?,
-        areaLabel: String,
-        isSnapEnabled: Boolean,
-        rollbackOnReject: Boolean,
-        reason: String
+        root: View?, map: GoogleMap?, remaining: List<RoutePointDto>, prevRoute: GpsArtRouteDto?,
+        areaLabel: String, isSnapEnabled: Boolean, rollbackOnReject: Boolean, reason: String
     ): GpsArtRouteDto? {
         if (remaining.size >= 2 && rollbackOnReject && prevRoute != null) {
             bindRouteVisuals(root, map, prevRoute, isSnapEnabled, areaLabel, reason, 0)
             return prevRoute
+        }
+        if (remaining.size >= 2 && !rollbackOnReject) {
+            val fallback = resolveFreehand(remaining, false, areaLabel).route
+            map?.let { GpsArtMapHelper.drawCustomPath(it, remaining, false, "Nét vẽ gốc") }
+            root?.let {
+                if (fallback != null) {
+                    GpsArtMapHelper.bindRouteMetrics(it, fallback, areaLabel, false)
+                    bindTerrainSummary(it, fallback, false)
+                }
+                bindEngineStatus(it, "$reason — đang giữ nét vẽ gốc", 0)
+            }
+            return fallback
         }
         if (remaining.size == 1) {
             bindSinglePointUi(root, map, remaining, areaLabel, isSnapEnabled)
@@ -282,7 +275,7 @@ object GpsArtRouteEditorHelper {
         val validTarget = targetDistanceKm?.takeIf { GpsArtRouteOptimizer.isValidTargetDistanceKm(it) }
         val (closedPoints, isClosed) = GpsArtDrawingState.applyAutoCloseLoop(rawPoints)
         if (!snapToRoad) return resolveFreehand(closedPoints, isClosed, areaLabel)
-        var simplified = GpsArtDrawingState.simplifyDouglasPeucker(closedPoints, 0.020, 24)
+        var simplified = GpsArtDrawingState.simplifyDouglasPeucker(closedPoints, 0.020, 32)
         if (isClosed && simplified.size >= 2 && simplified.last() != simplified.first()) {
             simplified = simplified.dropLast(1) + simplified.first()
         }

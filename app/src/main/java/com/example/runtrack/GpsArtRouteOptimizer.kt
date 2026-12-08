@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.sin
@@ -138,11 +139,51 @@ object GpsArtRouteOptimizer {
                 if (j < i + 2) continue
                 if (i == 0 && j == pts.lastIndex) continue
                 val chord = GpsArtDrawingState.haversineKm(pts[i].lat, pts[i].lng, pts[j].lat, pts[j].lng) * 1000.0
-                val isSmallLoopOrSpur = chord <= proximityMeters && spanLen >= chord * 2.0 && spanLen < totalLenMeters * 0.5
+                val isSmallLoopOrSpur = chord <= proximityMeters &&
+                    spanLen >= chord * 2.0 &&
+                    spanLen < totalLenMeters * 0.5 &&
+                    isNarrowSpurOrMicroLoop(pts, i, j, spanLen)
                 if (isSmallLoopOrSpur) return i to j
             }
         }
         return null
+    }
+
+    private fun isNarrowSpurOrMicroLoop(
+        pts: List<RoutePointDto>,
+        startIdx: Int,
+        endIdx: Int,
+        spanLen: Double
+    ): Boolean {
+        if (spanLen <= 65.0) return true
+        val origin = pts[startIdx]
+        var apex = origin
+        var maxOriginDist = -1.0
+        for (k in (startIdx + 1)..endIdx) {
+            val dist = GpsArtDrawingState.haversineKm(origin.lat, origin.lng, pts[k].lat, pts[k].lng) * 1000.0
+            if (dist > maxOriginDist) {
+                maxOriginDist = dist
+                apex = pts[k]
+            }
+        }
+        val metersPerLat = 111320.0
+        val metersPerLng = 111320.0 * max(0.2, cos(Math.toRadians(origin.lat)))
+        val bx = (apex.lng - origin.lng) * metersPerLng
+        val by = (apex.lat - origin.lat) * metersPerLat
+        val abLenSq = bx * bx + by * by
+        var maxLateral = 0.0
+        for (k in startIdx..endIdx) {
+            val px = (pts[k].lng - origin.lng) * metersPerLng
+            val py = (pts[k].lat - origin.lat) * metersPerLat
+            val lateral = if (abLenSq < 1e-6) {
+                hypot(px, py)
+            } else {
+                val t = ((px * bx + py * by) / abLenSq).coerceIn(0.0, 1.0)
+                hypot(px - t * bx, py - t * by)
+            }
+            if (lateral > maxLateral) maxLateral = lateral
+        }
+        return maxLateral <= 16.0
     }
 
     private fun scoreLowTrafficRoute(route: JsonObject): Double {

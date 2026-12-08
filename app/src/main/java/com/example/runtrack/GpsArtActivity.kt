@@ -59,6 +59,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
     private var targetDistanceKm: Double? = null
     private var cancelLocationRequest: (() -> Unit)? = null
     private var matchJob: Job? = null
+    private var suggestJob: Job? = null
     private val drawingState = GpsArtDrawingState()
     private val gson = Gson()
 
@@ -92,7 +93,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         startLocationFlow()
     }
 
-    override fun onDestroy() { cancelLocationRequest?.invoke(); matchJob?.cancel(); super.onDestroy() }
+    override fun onDestroy() { cancelLocationRequest?.invoke(); matchJob?.cancel(); suggestJob?.cancel(); super.onDestroy() }
     private fun parseIncomingExtras() {
         requestedRouteId = intent.getStringExtra(EXTRA_SELECTED_ROUTE_ID)
         if (intent.hasExtra(EXTRA_LAT) && intent.hasExtra(EXTRA_LON)) {
@@ -111,14 +112,11 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
 
         findViewById<TextView>(R.id.tv_btn_home)?.setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btn_close_gps_art)?.setOnClickListener { finish() }
-        findViewById<MaterialButton>(R.id.btn_start_run_art)?.setOnClickListener {
-            startActivity(GpsArtMapHelper.buildTrackingIntent(this, activeRoute(), gson))
-        }
+        findViewById<MaterialButton>(R.id.btn_start_run_art)?.setOnClickListener { startActivity(GpsArtMapHelper.buildTrackingIntent(this, activeRoute(), gson)) }
         findViewById<View>(R.id.btn_save_route)?.setOnClickListener { saveCurrentRoute() }
         findViewById<View>(R.id.btn_share_friends)?.setOnClickListener {
-            val target = activeRoute()
-            if (target == null) Toast.makeText(this, "Chưa có tuyến đường để chia sẻ", Toast.LENGTH_SHORT).show()
-            else GpsArtRouteEditorHelper.shareRoute(this, target, areaLabel)
+            val target = activeRoute() ?: return@setOnClickListener Toast.makeText(this, "Chưa có tuyến đường để chia sẻ", Toast.LENGTH_SHORT).show()
+            GpsArtRouteEditorHelper.shareRoute(this, target, areaLabel)
         }
         setupMapControlButtons(); setupDrawingControls()
         rootView()?.let { GpsArtRouteEditorHelper.bindRouteOptionListeners(it, ::togglePickStartPoint, ::resetStartToGps, ::applyRouteOptions) }
@@ -157,9 +155,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         findViewById<View>(R.id.btn_draw_eraser)?.setOnClickListener { eraseDrawing() }
         findViewById<View>(R.id.btn_draw_undo)?.setOnClickListener { if (drawingState.undo()) handleHistoryChange(drawingState.currentPoints()) }
         findViewById<View>(R.id.btn_draw_redo)?.setOnClickListener { if (drawingState.redo()) handleHistoryChange(drawingState.currentPoints()) }
-        switchSnapRoad?.setOnCheckedChangeListener { _, _ ->
-            if (isDrawMode) handleHistoryChange(drawingState.currentPoints()) else refreshToolbar()
-        }
+        switchSnapRoad?.setOnCheckedChangeListener { _, _ -> if (isDrawMode) handleHistoryChange(drawingState.currentPoints()) else refreshToolbar() }
         switchMapGestures?.setOnCheckedChangeListener { _, checked -> applyMapGestureSetting(checked) }
         drawOverlay?.onMapTransform = { z, dx, dy -> googleMap?.let { GpsArtMapHelper.applyMapTransform(it, z, dx, dy) } }
         applyMapGestureSetting(switchMapGestures?.isChecked ?: true)
@@ -184,10 +180,12 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         drawOverlay?.visibility = if (active) View.VISIBLE else View.GONE; drawOverlay?.isDrawingEnabled = active
     }
     private fun setDrawMode(enabled: Boolean) {
-        isDrawMode = enabled; isCanvasDrawing = enabled; if (enabled) isPickingStartPoint = false
+        isDrawMode = enabled; isCanvasDrawing = enabled
+        if (enabled) { suggestJob?.cancel(); isPickingStartPoint = false } else matchJob?.cancel()
         syncDrawingOverlay(); rootView()?.let { GpsArtRouteEditorHelper.updateModeTabs(it, enabled) }
         syncRouteOptionUi(); refreshToolbar()
-        if (enabled) handleHistoryChange(drawingState.currentPoints()) else selectedRoute?.let { selectRoute(it) }
+        if (enabled) handleHistoryChange(drawingState.currentPoints())
+        else { val r = selectedRoute; if (r != null) selectRoute(r) else if (routes.isNotEmpty()) bindRoutes(routes) }
     }
     private fun handleHistoryChange(pts: List<RoutePointDto>) = when {
         pts.size >= 2 -> applyDrawingPoints(pts, rollbackOnReject = false)
@@ -217,23 +215,16 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
             googleMap?.let { GpsArtMapHelper.drawCustomPath(it, rawPoints, false, "Tuyến Vẽ Tay") }
         }
         matchJob = lifecycleScope.launch {
-            val result = GpsArtRouteEditorHelper.resolveDrawnRoute(
-                rawPoints, areaLabel, isSnapEnabled(), GpsArtRouteOptimizer.MODE_SHORTEST, null, true
-            )
-            if (isFinishing || isDestroyed) return@launch
+            val result = GpsArtRouteEditorHelper.resolveDrawnRoute(rawPoints, areaLabel, isSnapEnabled(), GpsArtRouteOptimizer.MODE_SHORTEST, null, true)
+            if (isFinishing || isDestroyed || !isDrawMode) return@launch
             if (result.accepted && result.route != null) {
                 customRoute = result.route
-                GpsArtRouteEditorHelper.bindRouteVisuals(
-                    rootView(), googleMap, result.route, result.isSnapped, areaLabel,
-                    result.statusDesc, result.progressPercent, result.routeMode, result.prunedSegments
-                )
+                GpsArtRouteEditorHelper.bindRouteVisuals(rootView(), googleMap, result.route, result.isSnapped, areaLabel, result.statusDesc, result.progressPercent, result.routeMode, result.prunedSegments)
             } else {
                 if (rollbackOnReject) drawingState.discardLastStroke()
                 refreshToolbar()
                 val reason = result.errorReason ?: "Không tìm thấy đường đi bộ hợp lệ"
-                customRoute = GpsArtRouteEditorHelper.restoreAfterReject(
-                    rootView(), googleMap, drawingState.currentPoints(), customRoute, areaLabel, isSnapEnabled(), rollbackOnReject, reason
-                )
+                customRoute = GpsArtRouteEditorHelper.restoreAfterReject(rootView(), googleMap, drawingState.currentPoints(), customRoute, areaLabel, isSnapEnabled(), rollbackOnReject, reason)
                 Toast.makeText(this@GpsArtActivity, reason, Toast.LENGTH_LONG).show()
             }
         }
@@ -304,15 +295,21 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         if (la != null && lo != null) loadRealRoutesForLocation(la, lo) else startLocationFlow()
     }
     private fun loadRealRoutesForLocation(lat: Double, lon: Double) {
-        findViewById<TextView>(R.id.tv_map_route_badge)?.text = "ĐANG ĐỀ XUẤT LỘ TRÌNH..."
-        lifecycleScope.launch {
+        suggestJob?.cancel()
+        if (!isDrawMode) findViewById<TextView>(R.id.tv_map_route_badge)?.text = "ĐANG ĐỀ XUẤT LỘ TRÌNH..."
+        suggestJob = lifecycleScope.launch {
             val (resolvedArea, merged) = GpsArtMapHelper.fetchAreaAndRoutes(this@GpsArtActivity, lat, lon, GpsArtRouteOptimizer.MODE_LOW_TRAFFIC, targetDistanceKm)
             if (isFinishing || isDestroyed) return@launch
             areaLabel = resolvedArea; findViewById<TextView>(R.id.tv_map_location_badge)?.text = resolvedArea
             if (merged.isEmpty()) {
-                findViewById<TextView>(R.id.tv_map_route_badge)?.text = "CHƯA TẢI ĐƯỢC TUYẾN"
-                Toast.makeText(this@GpsArtActivity, "Chưa tải được tuyến đường thật quanh vị trí đã chọn", Toast.LENGTH_LONG).show()
-            } else bindRoutes(merged)
+                if (!isDrawMode) {
+                    findViewById<TextView>(R.id.tv_map_route_badge)?.text = "CHƯA TẢI ĐƯỢC TUYẾN"
+                    Toast.makeText(this@GpsArtActivity, "Chưa tải được tuyến đường thật quanh vị trí đã chọn", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                routes = merged
+                if (!isDrawMode) bindRoutes(merged)
+            }
         }
     }
     private fun bindRoutes(loadedRoutes: List<GpsArtRouteDto>) {
@@ -331,7 +328,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
     private fun saveCurrentRoute() {
         val target = activeRoute() ?: return Toast.makeText(this, "Chưa có tuyến đường hợp lệ để lưu", Toast.LENGTH_SHORT).show()
         if (target.points.size < 2) return Toast.makeText(this, "Chưa có tuyến đường hợp lệ để lưu", Toast.LENGTH_SHORT).show()
-        val saved = SavedGpsRouteStore.saveRoute(this, target); selectedRoute = target
+        val saved = SavedGpsRouteStore.saveRoute(this, target); selectedRoute = saved.firstOrNull() ?: target
         bindRoutes(GpsArtRouteEditorHelper.mergeSavedAndLoaded(saved, routes))
         Toast.makeText(this, "Đã lưu tuyến: ${target.name}", Toast.LENGTH_SHORT).show()
     }

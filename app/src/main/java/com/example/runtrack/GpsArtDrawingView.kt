@@ -29,6 +29,7 @@ class GpsArtDrawingView @JvmOverloads constructor(
 
     private val strokePoints = mutableListOf<Point>()
     private val previewPath = Path()
+    private var activePointerId: Int = MotionEvent.INVALID_POINTER_ID
     private var isMultiTouchGesture: Boolean = false
     private var lastSpan: Float = 0f
     private var lastMidX: Float = 0f
@@ -52,8 +53,8 @@ class GpsArtDrawingView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!isDrawingEnabled) return false
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> handleActionDown(event.x, event.y)
-            MotionEvent.ACTION_POINTER_DOWN -> startMultiTouchGesture(event)
+            MotionEvent.ACTION_DOWN -> handleActionDown(event)
+            MotionEvent.ACTION_POINTER_DOWN -> if (isMapGesturesEnabled) startMultiTouchGesture(event)
             MotionEvent.ACTION_MOVE -> handleMoveEvent(event)
             MotionEvent.ACTION_POINTER_UP -> handlePointerUp(event)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handleActionEnd()
@@ -62,11 +63,14 @@ class GpsArtDrawingView @JvmOverloads constructor(
         return true
     }
 
-    private fun handleActionDown(x: Float, y: Float) {
+    private fun handleActionDown(event: MotionEvent) {
         parent?.requestDisallowInterceptTouchEvent(true)
+        activePointerId = event.getPointerId(0)
         isMultiTouchGesture = false
         strokePoints.clear()
         previewPath.reset()
+        val x = event.x
+        val y = event.y
         strokePoints.add(Point(x.roundToInt(), y.roundToInt()))
         previewPath.moveTo(x, y)
         previewPath.lineTo(x + 0.1f, y + 0.1f)
@@ -75,6 +79,7 @@ class GpsArtDrawingView @JvmOverloads constructor(
 
     private fun startMultiTouchGesture(event: MotionEvent) {
         if (event.pointerCount < 2) return
+        activePointerId = MotionEvent.INVALID_POINTER_ID
         isMultiTouchGesture = true
         strokePoints.clear()
         previewPath.reset()
@@ -96,7 +101,10 @@ class GpsArtDrawingView @JvmOverloads constructor(
             }
             return
         }
-        handleActionMove(event.x, event.y)
+        val pointerIndex = event.findPointerIndex(activePointerId)
+        if (pointerIndex >= 0 && pointerIndex < event.pointerCount) {
+            handleActionMove(event.getX(pointerIndex), event.getY(pointerIndex))
+        }
     }
 
     private fun handleMultiTouchMove(event: MotionEvent) {
@@ -115,8 +123,12 @@ class GpsArtDrawingView @JvmOverloads constructor(
     }
 
     private fun handlePointerUp(event: MotionEvent) {
-        if (event.pointerCount <= 2) {
-            lastSpan = 0f
+        if (isMultiTouchGesture) {
+            if (event.pointerCount <= 2) lastSpan = 0f
+            return
+        }
+        if (event.getPointerId(event.actionIndex) == activePointerId) {
+            handleActionEnd()
         }
     }
 
@@ -131,6 +143,7 @@ class GpsArtDrawingView @JvmOverloads constructor(
 
     private fun handleActionEnd() {
         val wasMultiTouch = isMultiTouchGesture
+        activePointerId = MotionEvent.INVALID_POINTER_ID
         isMultiTouchGesture = false
         lastSpan = 0f
         val captured = if (wasMultiTouch) emptyList() else strokePoints.toList()
