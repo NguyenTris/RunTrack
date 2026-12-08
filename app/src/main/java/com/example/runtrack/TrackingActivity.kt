@@ -155,6 +155,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private var latestNavigationLocation: Location? = null
     private var totalRealDistanceMeters = 0.0
     private val recordedPoints: MutableList<RoutePointDto> = mutableListOf()
+    private val gpsTrackFilter = GpsTrackFilter()
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -222,6 +223,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 recordedPoints.clear()
                 lastRealLocation = null
                 latestNavigationLocation = null
+                gpsTrackFilter.reset()
                 parseRouteExtras()
                 ActiveRunManager.startNewRun(routeName, guidePoints)
                 return
@@ -286,6 +288,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         audioCueInterval = intervalStr.toDoubleOrNull() ?: 1.0
 
         gpsAccuracyMode = prefs.getString("gps_accuracy_mode", "BALANCED_STREET") ?: "BALANCED_STREET"
+        gpsTrackFilter.updateAccuracyMode(gpsAccuracyMode)
         isAutoPauseEnabled = prefs.getBoolean("auto_pause_enabled", true)
         unitSystem = prefs.getString("unit_system", "METRIC") ?: "METRIC"
         isImperial = UnitUtils.isImperial(this)
@@ -584,14 +587,6 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                     locationListener!!
                 )
             }
-            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                lm.requestLocationUpdates(
-                    LocationManager.NETWORK_PROVIDER,
-                    finalGpsInterval * 2,
-                    2.0f,
-                    locationListener!!
-                )
-            }
         } catch (e: SecurityException) {
             Log.e("TrackingActivity", "Lỗi mở luồng cập nhật GPS: ${e.message}", e)
         }
@@ -609,9 +604,26 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     }
 
     private fun onRealLocationReceived(location: Location) {
-        // Filter out low accuracy fixes (> 30 meters)
-        if (location.hasAccuracy() && location.accuracy > 30.0f) {
-            Log.d("TrackingActivity", "Bỏ qua vị trí do sai số GPS lớn: ${location.accuracy}m")
+        if (location.provider == LocationManager.NETWORK_PROVIDER) {
+            if (lastRealLocation == null && (!location.hasAccuracy() || location.accuracy <= 50.0f)) {
+                latestNavigationLocation = location
+                updateTurnByTurnNavigation(location)
+            }
+            return
+        }
+
+        val fix = GpsFix(
+            lat = location.latitude,
+            lng = location.longitude,
+            accuracyMeters = if (location.hasAccuracy()) location.accuracy else 0f,
+            timeMs = location.time,
+            speedMps = if (location.hasSpeed()) location.speed else 0f,
+            hasSpeed = location.hasSpeed(),
+            provider = location.provider.orEmpty()
+        )
+        val result = gpsTrackFilter.evaluate(fix, isAutoPaused, commitRecordedPoint = false)
+        if (!result.validForNavigation) {
+            Log.d("TrackingActivity", "Bỏ qua GPS fix (${result.rejectReason}): acc=${fix.accuracyMeters}m")
             return
         }
 
@@ -619,66 +631,45 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         updateTurnByTurnNavigation(location)
 
         if (isAutoPauseEnabled && !isPaused && !isStopping) {
-            val speedKmh = if (location.hasSpeed()) {
-                location.speed * 3.6f
-            } else {
-                val prev = lastRealLocation
-                if (prev != null && location.time > prev.time) {
-                    val dist = prev.distanceTo(location)
-                    val sec = (location.time - prev.time) / 1000.0
-                    (dist / sec * 3.6).toFloat()
-                } else {
-                    0f
-                }
-            }
+            applyAutoPauseAction(result.autoPauseAction)
+        }
 
-            if (speedKmh < 1.0f && !isAutoPaused) {
+        val canRecordPoint = !isPaused && !isStopping && (!isAutoPaused || recordedPoints.isEmpty())
+        if (canRecordPoint && result.acceptedForTrack) {
+            gpsTrackFilter.commitRecordedFix(fix)
+            recordValidatedLocation(location, result.distanceDeltaMeters)
+        }
+    }
+
+    private fun applyAutoPauseAction(action: AutoPauseAction) {
+        when (action) {
+            AutoPauseAction.PAUSE -> if (!isAutoPaused) {
                 isAutoPaused = true
                 ActiveRunManager.isAutoPaused = true
                 Toast.makeText(this, "Tự động dừng (Vận tốc < 1.0 km/h)", Toast.LENGTH_SHORT).show()
-            } else if (speedKmh >= 1.5f && isAutoPaused) {
+            }
+            AutoPauseAction.RESUME -> if (isAutoPaused) {
                 isAutoPaused = false
                 ActiveRunManager.isAutoPaused = false
                 Toast.makeText(this, "Tự động tiếp tục...", Toast.LENGTH_SHORT).show()
             }
+            AutoPauseAction.NONE -> Unit
         }
+    }
 
-        if (!isPaused && !isAutoPaused && !isStopping) {
-            val previousLoc = lastRealLocation
-            if (previousLoc != null) {
-                val distDeltaMeters = previousLoc.distanceTo(location)
-                val timeDeltaSec = (location.time - previousLoc.time) / 1000.0
-                val speedMs = if (timeDeltaSec > 0) distDeltaMeters / timeDeltaSec else 0.0
-
-                // Filter out GPS spikes (teleportation > 80m with speed > 15 m/s or 54 km/h)
-                if (distDeltaMeters > 80.0 && speedMs > 15.0) {
-                    Log.w("TrackingActivity", "Phát hiện GPS spike/teleport ($distDeltaMeters m, $speedMs m/s), bỏ qua điểm này.")
-                    return
-                }
-
-                if (distDeltaMeters >= 2.0) {
-                    totalRealDistanceMeters += distDeltaMeters.toDouble()
-                    recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
-                    lastRealLocation = location
-
-                    ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
-                    ActiveRunManager.recordedPoints.clear()
-                    ActiveRunManager.recordedPoints.addAll(recordedPoints)
-
-                    syncLivePolyline()
-                }
-            } else {
-                lastRealLocation = location
-                recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
-
-                ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
-                ActiveRunManager.recordedPoints.clear()
-                ActiveRunManager.recordedPoints.addAll(recordedPoints)
-
-                syncLivePolyline()
-            }
-            updateLiveMetricsUi()
+    private fun recordValidatedLocation(location: Location, distanceDeltaMeters: Double) {
+        if (recordedPoints.isNotEmpty()) {
+            totalRealDistanceMeters += distanceDeltaMeters
         }
+        recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
+        lastRealLocation = location
+
+        ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
+        ActiveRunManager.recordedPoints.clear()
+        ActiveRunManager.recordedPoints.addAll(recordedPoints)
+
+        syncLivePolyline()
+        updateLiveMetricsUi()
     }
 
     private fun updateTurnByTurnNavigation(location: Location) {
@@ -875,26 +866,19 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         timerJob?.cancel()
         stopLocationUpdates()
         btnStop.isEnabled = false
-
         ActiveRunManager.clearRun()
 
         val durationSeconds = maxOf(1, elapsedSeconds)
         val distanceKm = (totalRealDistanceMeters / 1000.0 * 100.0).roundToInt() / 100.0
-        val avgPaceSeconds = if (distanceKm > 0.01) {
-            (durationSeconds / distanceKm).roundToInt()
-        } else {
-            0
-        }
+        val syncDistanceKm = LocalActivityStore.resolveSyncDistanceKm(distanceKm)
+        val avgPaceSeconds = if (distanceKm > 0.01) (durationSeconds / distanceKm).roundToInt() else 0
         val caloriesBurned = maxOf(1, (distanceKm * 65.0).roundToInt())
         val runTitle = routeName?.takeIf { it.isNotBlank() }?.let { "GPS Art: $it" } ?: "Buổi chạy RunTrack"
-
-        val pointsPayload = recordedPoints.ifEmpty {
-            lastRealLocation?.let { listOf(RoutePointDto(it.latitude, it.longitude)) } ?: emptyList()
-        }
+        val pointsPayload = collectRecordedRoutePoints()
 
         val request = ActivityCreateRequest(
             title = runTitle,
-            distance_km = distanceKm,
+            distance_km = syncDistanceKm,
             duration_seconds = durationSeconds,
             avg_pace_seconds = avgPaceSeconds,
             calories_burned = caloriesBurned,
@@ -904,27 +888,53 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         lifecycleScope.launch {
             val createdItem = saveActivityToServer(request)
             val saved = createdItem != null
-            val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
-            Toast.makeText(this@TrackingActivity, toastMsg, Toast.LENGTH_SHORT).show()
-
-            val baseItem = createdItem ?: com.example.runtrack.network.model.dashboard.ActivityItem(
-                id = "local_${System.currentTimeMillis()}",
-                title = runTitle,
-                activity_type = "Ngoài trời",
-                distance_km = distanceKm.toFloat(),
-                duration_seconds = durationSeconds,
-                avg_pace_seconds = avgPaceSeconds,
-                calories_burned = caloriesBurned,
-                avg_heart_rate = 145,
-                route_points = pointsPayload
+            val baseItem = createdItem ?: buildLocalActivityItem(
+                runTitle, syncDistanceKm, durationSeconds, avgPaceSeconds, caloriesBurned, pointsPayload
             )
             val finalItem = if (baseItem.route_points.isNullOrEmpty()) {
                 baseItem.copy(route_points = pointsPayload)
             } else {
                 baseItem
             }
+            if (!saved) {
+                LocalActivityStore.savePending(this@TrackingActivity, request, finalItem)
+            }
+            val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
+            Toast.makeText(this@TrackingActivity, toastMsg, Toast.LENGTH_SHORT).show()
             openRunSummary(finalItem, saved)
         }
+    }
+
+    private fun collectRecordedRoutePoints(): List<RoutePointDto> {
+        return recordedPoints.ifEmpty {
+            (lastRealLocation ?: latestNavigationLocation)?.let {
+                listOf(RoutePointDto(it.latitude, it.longitude))
+            } ?: emptyList()
+        }
+    }
+
+    private fun buildLocalActivityItem(
+        runTitle: String,
+        distanceKm: Double,
+        durationSeconds: Int,
+        avgPaceSeconds: Int,
+        caloriesBurned: Int,
+        pointsPayload: List<RoutePointDto>
+    ): com.example.runtrack.network.model.dashboard.ActivityItem {
+        val nowIso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(java.util.Date())
+        return com.example.runtrack.network.model.dashboard.ActivityItem(
+            id = "local_${System.currentTimeMillis()}",
+            title = runTitle,
+            activity_type = "Ngoài trời",
+            distance_km = distanceKm.toFloat(),
+            duration_seconds = durationSeconds,
+            avg_pace_seconds = avgPaceSeconds,
+            calories_burned = caloriesBurned,
+            avg_heart_rate = 145,
+            start_time = nowIso,
+            created_at = nowIso,
+            route_points = pointsPayload
+        )
     }
 
     private suspend fun saveActivityToServer(request: ActivityCreateRequest): com.example.runtrack.network.model.dashboard.ActivityItem? {
@@ -932,8 +942,17 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val response = withContext(Dispatchers.IO) {
                 ApiClient.getAuthenticatedService(this@TrackingActivity).createActivity(request)
             }
-            if (response.isSuccessful) response.body() else null
-        } catch (_: Exception) {
+            if (response.isSuccessful) {
+                response.body()
+            } else {
+                Log.e(
+                    "TrackingActivity",
+                    "POST /activities failed: HTTP ${response.code()} ${response.errorBody()?.string()}"
+                )
+                null
+            }
+        } catch (e: Exception) {
+            Log.e("TrackingActivity", "POST /activities error: ${e.message}", e)
             null
         }
     }

@@ -107,7 +107,7 @@ object GpsArtMapHelper {
         val area = route.city.ifBlank { "Gần vị trí của bạn" }
         val tag = when (route.icon_key.lowercase()) {
             "bolt" -> "WARM UP"
-            "heart" -> "5K ROAD"
+            "heart" -> "5KM ROAD"
             "dinosaur", "dino" -> "LONG RUN"
             else -> "GPS ROUTE"
         }
@@ -121,8 +121,38 @@ object GpsArtMapHelper {
             runsCount = formatEtaRange(route.distance_km),
             imageResId = R.drawable.ic_map_placeholder,
             points = route.points,
-            routeBitmap = bitmap
+            routeBitmap = bitmap,
+            city = area,
+            distanceKm = route.distance_km,
+            iconKey = route.icon_key
         )
+    }
+
+    fun buildHotRouteDetailIntent(
+        context: Context,
+        route: HotRoute,
+        fallbackLat: Double?,
+        fallbackLon: Double?,
+        gson: Gson
+    ): Intent = Intent(context, GpsArtActivity::class.java).apply {
+        putExtra(GpsArtActivity.EXTRA_SELECTED_ROUTE_ID, route.id)
+        val pts = route.points
+        if (pts != null && pts.size >= 2) {
+            val dto = GpsArtRouteDto(
+                id = route.id,
+                name = route.title,
+                distance_km = route.distanceKm,
+                city = route.city,
+                icon_key = route.iconKey,
+                points = pts
+            )
+            putExtra(GpsArtActivity.EXTRA_PRELOADED_ROUTE_JSON, gson.toJson(dto))
+            putExtra(GpsArtActivity.EXTRA_LAT, pts.first().lat)
+            putExtra(GpsArtActivity.EXTRA_LON, pts.first().lng)
+        } else {
+            fallbackLat?.let { putExtra(GpsArtActivity.EXTRA_LAT, it) }
+            fallbackLon?.let { putExtra(GpsArtActivity.EXTRA_LON, it) }
+        }
     }
 
     fun formatEtaRange(distanceKm: Double): String {

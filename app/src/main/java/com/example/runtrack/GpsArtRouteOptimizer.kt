@@ -66,15 +66,17 @@ object GpsArtRouteOptimizer {
 
     fun pruneRedundantSegments(
         points: List<RoutePointDto>,
-        spurProximityMeters: Double = 22.0,
-        maxSpurLengthMeters: Double = 350.0
+        spurProximityMeters: Double = 28.0,
+        maxSpurLengthMeters: Double = 600.0
     ): Pair<List<RoutePointDto>, Int> {
         if (points.size < 4) return points.toList() to 0
         var current = deduplicateClosePoints(points, 1.0)
         var prunedCount = 0
         var pass = 0
-        while (pass < 12 && current.size >= 4) {
-            val cutRange = findRedundantSpan(current, spurProximityMeters, maxSpurLengthMeters) ?: break
+        while (pass < 8 && current.size >= 4) {
+            val cutRange = findRedundantSpan(current, spurProximityMeters, maxSpurLengthMeters)
+                ?: findSharpBacktrackSpan(current, spurProximityMeters, maxSpurLengthMeters)
+                ?: break
             current = current.subList(0, cutRange.first + 1) + current.subList(cutRange.second, current.size)
             prunedCount++
             pass++
@@ -183,8 +185,70 @@ object GpsArtRouteOptimizer {
             }
             if (lateral > maxLateral) maxLateral = lateral
         }
-        return maxLateral <= 16.0
+        return maxLateral <= 25.0
     }
+
+    private fun findSharpBacktrackSpan(
+        pts: List<RoutePointDto>,
+        proximityMeters: Double,
+        maxSpurLengthMeters: Double
+    ): Pair<Int, Int>? {
+        val totalLenMeters = GpsArtDrawingState.computePathDistanceKm(pts) * 1000.0
+        if (totalLenMeters <= 0.0) return null
+        for (k in 1 until pts.lastIndex) {
+            val cosTheta = computeTurnCosine(pts[k - 1], pts[k], pts[k + 1]) ?: continue
+            if (cosTheta >= -0.75) continue
+            val expanded = expandBacktrackSpan(pts, k, proximityMeters, maxSpurLengthMeters, totalLenMeters)
+            if (expanded != null) return expanded
+        }
+        return null
+    }
+
+    private fun computeTurnCosine(prev: RoutePointDto, apex: RoutePointDto, next: RoutePointDto): Double? {
+        val metersPerLat = 111320.0
+        val metersPerLng = 111320.0 * max(0.2, cos(Math.toRadians(apex.lat)))
+        val dx1 = (apex.lng - prev.lng) * metersPerLng
+        val dy1 = (apex.lat - prev.lat) * metersPerLat
+        val dx2 = (next.lng - apex.lng) * metersPerLng
+        val dy2 = (next.lat - apex.lat) * metersPerLat
+        val len1 = hypot(dx1, dy1)
+        val len2 = hypot(dx2, dy2)
+        if (len1 < 1.0 || len2 < 1.0) return null
+        return ((dx1 * dx2 + dy1 * dy2) / (len1 * len2)).coerceIn(-1.0, 1.0)
+    }
+
+    private fun expandBacktrackSpan(
+        pts: List<RoutePointDto>,
+        apexIdx: Int,
+        proximityMeters: Double,
+        maxSpurLengthMeters: Double,
+        totalLenMeters: Double
+    ): Pair<Int, Int>? {
+        var left = apexIdx - 1
+        var right = apexIdx + 1
+        if (left == 0 && right == pts.lastIndex) return null
+        var spanLen = segmentMeters(pts[left], pts[apexIdx]) + segmentMeters(pts[apexIdx], pts[right])
+        if (spanLen > maxSpurLengthMeters || spanLen >= totalLenMeters * 0.5) return null
+        var bestChord = segmentMeters(pts[left], pts[right])
+        while (left > 0 && right < pts.lastIndex) {
+            val nextLeft = left - 1
+            val nextRight = right + 1
+            if (nextLeft == 0 && nextRight == pts.lastIndex) break
+            val nextSpan = spanLen + segmentMeters(pts[nextLeft], pts[left]) + segmentMeters(pts[right], pts[nextRight])
+            if (nextSpan > maxSpurLengthMeters || nextSpan >= totalLenMeters * 0.5) break
+            val nextChord = segmentMeters(pts[nextLeft], pts[nextRight])
+            if (nextChord > proximityMeters && nextChord > bestChord) break
+            left = nextLeft
+            right = nextRight
+            spanLen = nextSpan
+            bestChord = nextChord
+        }
+        val shouldPrune = bestChord <= proximityMeters || spanLen >= bestChord * 1.8
+        return if (shouldPrune) left to right else null
+    }
+
+    private fun segmentMeters(a: RoutePointDto, b: RoutePointDto): Double =
+        GpsArtDrawingState.haversineKm(a.lat, a.lng, b.lat, b.lng) * 1000.0
 
     private fun scoreLowTrafficRoute(route: JsonObject): Double {
         val distanceMeters = route.get("distance")?.asDouble ?: Double.MAX_VALUE

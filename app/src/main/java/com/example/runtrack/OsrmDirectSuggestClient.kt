@@ -52,7 +52,7 @@ object OsrmDirectSuggestClient {
         val best = topCandidates.map { refineCandidate(it, lat, lon, initSpan, targetDistanceKm, routeMode, minDistM) }
             .minByOrNull { it.rank } ?: return null
         val roundedKm = (best.distanceKm * 100.0).roundToInt() / 100.0
-        val title = String.format(Locale.US, "Lộ trình mục tiêu %.1fK", targetDistanceKm)
+        val title = String.format(Locale.US, "Lộ trình mục tiêu %.1fkm", targetDistanceKm)
         return GpsArtRouteDto(
             id = "100",
             name = title,

@@ -226,84 +226,92 @@ class ProfileFragment : Fragment() {
         val cal = Calendar.getInstance()
         val currentMonth = cal.get(Calendar.MONTH) + 1
         val currentYear = cal.get(Calendar.YEAR)
+        val todayDayOfMonth = cal.get(Calendar.DAY_OF_MONTH)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = withContext(Dispatchers.IO) {
-                    ApiClient.getAuthenticatedService(context).getProgressMonth(year = currentYear, month = currentMonth)
-                }
-                if (!isAdded) return@launch
-                if (response.isSuccessful && response.body() != null) {
-                    val data = response.body()!!
-                    val formattedMonthlyDist = com.example.runtrack.util.UnitUtils.formatDistance(context, data.total_distance_km)
-                    tvMonthlyFrequencySubtitle?.text = String.format(
-                        Locale.US,
-                        "Tháng %d/%d • %s • %d buổi chạy",
-                        currentMonth,
-                        currentYear,
-                        formattedMonthlyDist,
-                        data.total_activities
-                    )
-
-                    val daysMap = data.days.associateBy { it.day }
-
-                    var w1Km = 0.0; var w1Runs = 0
-                    var w2Km = 0.0; var w2Runs = 0
-                    var w3Km = 0.0; var w3Runs = 0
-                    var w4Km = 0.0; var w4Runs = 0
-
-                    for (day in 1..data.days_in_month) {
-                        val dto = daysMap[day] ?: continue
-                        when (day) {
-                            in 1..7 -> { w1Km += dto.distance_km; w1Runs += dto.activities_count }
-                            in 8..14 -> { w2Km += dto.distance_km; w2Runs += dto.activities_count }
-                            in 15..21 -> { w3Km += dto.distance_km; w3Runs += dto.activities_count }
-                            else -> { w4Km += dto.distance_km; w4Runs += dto.activities_count }
-                        }
-                    }
-
-                    val maxKm = maxOf(w1Km, w2Km, w3Km, w4Km, 1.0)
-                    bindWeekBar(tvW1Km, tvW1Runs, viewW1Bar, w1Km, w1Runs, maxKm)
-                    bindWeekBar(tvW2Km, tvW2Runs, viewW2Bar, w2Km, w2Runs, maxKm)
-                    bindWeekBar(tvW3Km, tvW3Runs, viewW3Bar, w3Km, w3Runs, maxKm)
-                    bindWeekBar(tvW4Km, tvW4Runs, viewW4Bar, w4Km, w4Runs, maxKm)
-                }
-            } catch (_: Exception) {
-                // Keep default empty chart state
+            val (data, pending) = withContext(Dispatchers.IO) {
+                runCatching { LocalActivityStore.syncPendingActivities(context) }
+                val res = runCatching {
+                    ApiClient.getAuthenticatedService(context)
+                        .getProgressMonth(year = currentYear, month = currentMonth)
+                }.getOrNull()
+                val body = if (res?.isSuccessful == true) res.body() else null
+                Pair(body, LocalActivityStore.getPendingItems(context))
+            }
+            if (!isAdded) return@launch
+            if (data != null || pending.isNotEmpty()) {
+                bindMonthlyFrequencyUi(context, currentMonth, currentYear, todayDayOfMonth, data, pending)
             }
         }
+    }
+
+    private fun bindMonthlyFrequencyUi(
+        context: Context,
+        currentMonth: Int,
+        currentYear: Int,
+        todayDayOfMonth: Int,
+        data: com.example.runtrack.network.model.progress.MonthProgressResponse?,
+        pending: List<com.example.runtrack.network.model.dashboard.ActivityItem>
+    ) {
+        val pendingKm = pending.sumOf { it.distance_km.toDouble() }
+        val totalKm = (data?.total_distance_km ?: 0.0) + pendingKm
+        val totalActivities = (data?.total_activities ?: 0) + pending.size
+
+        val formattedMonthlyDist = com.example.runtrack.util.UnitUtils.formatDistance(context, totalKm)
+        tvMonthlyFrequencySubtitle?.text = String.format(
+            Locale.US,
+            "Tháng %d/%d • %s • %d buổi chạy",
+            currentMonth,
+            currentYear,
+            formattedMonthlyDist,
+            totalActivities
+        )
+
+        val weekKm = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+        val weekRuns = intArrayOf(0, 0, 0, 0)
+        if (data != null) {
+            val daysMap = data.days.associateBy { it.day }
+            for (day in 1..data.days_in_month) {
+                val dto = daysMap[day] ?: continue
+                val bucket = ((day - 1) / 7).coerceAtMost(3)
+                weekKm[bucket] += dto.distance_km
+                weekRuns[bucket] += dto.activities_count
+            }
+        }
+        if (pending.isNotEmpty()) {
+            val bucket = ((todayDayOfMonth - 1) / 7).coerceIn(0, 3)
+            weekKm[bucket] += pendingKm
+            weekRuns[bucket] += pending.size
+        }
+
+        val maxKm = maxOf(weekKm[0], weekKm[1], weekKm[2], weekKm[3], 1.0)
+        bindWeekBar(tvW1Km, tvW1Runs, viewW1Bar, weekKm[0], weekRuns[0], maxKm)
+        bindWeekBar(tvW2Km, tvW2Runs, viewW2Bar, weekKm[1], weekRuns[1], maxKm)
+        bindWeekBar(tvW3Km, tvW3Runs, viewW3Bar, weekKm[2], weekRuns[2], maxKm)
+        bindWeekBar(tvW4Km, tvW4Runs, viewW4Bar, weekKm[3], weekRuns[3], maxKm)
     }
 
     private fun loadCumulativeStatsData() {
         val context = context ?: return
         viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = withContext(Dispatchers.IO) {
-                    ApiClient.getAuthenticatedService(context).getActivities(page = 1, limit = 100)
+            val merged = withContext(Dispatchers.IO) {
+                runCatching { LocalActivityStore.syncPendingActivities(context) }
+                val serverList = try {
+                    val response = ApiClient.getAuthenticatedService(context).getActivities(page = 1, limit = 100)
+                    if (response.isSuccessful) response.body().orEmpty() else emptyList()
+                } catch (e: Exception) {
+                    android.util.Log.e("ProfileFragment", "Lỗi tải thống kê tích lũy: ${e.message}", e)
+                    emptyList()
                 }
-                if (!isAdded) return@launch
-                if (response.isSuccessful && response.body() != null) {
-                    val activities = response.body()!!
-                    val stats = CumulativeStatsHelper.calculateStats(context, activities)
-                    tvTotalDistanceStat?.text = stats.distanceDisplay
-                    tvTotalDurationStat?.text = stats.durationDisplay
-                    tvAvgPaceStat?.text = stats.paceDisplay
-                    tvTotalCaloriesStat?.text = stats.caloriesDisplay
-                } else {
-                    val stats = CumulativeStatsHelper.calculateStats(context, emptyList())
-                    tvTotalDistanceStat?.text = stats.distanceDisplay
-                    tvTotalDurationStat?.text = stats.durationDisplay
-                    tvAvgPaceStat?.text = stats.paceDisplay
-                    tvTotalCaloriesStat?.text = stats.caloriesDisplay
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("ProfileFragment", "Lỗi tải thống kê tích lũy: ${e.message}", e)
-                val stats = CumulativeStatsHelper.calculateStats(context, emptyList())
-                tvTotalDistanceStat?.text = stats.distanceDisplay
-                tvTotalDurationStat?.text = stats.durationDisplay
-                tvAvgPaceStat?.text = stats.paceDisplay
-                tvTotalCaloriesStat?.text = stats.caloriesDisplay
+                val pending = LocalActivityStore.getPendingItems(context)
+                LocalActivityStore.mergeWithServerActivities(serverList, pending)
             }
+            if (!isAdded) return@launch
+            val stats = CumulativeStatsHelper.calculateStats(context, merged)
+            tvTotalDistanceStat?.text = stats.distanceDisplay
+            tvTotalDurationStat?.text = stats.durationDisplay
+            tvAvgPaceStat?.text = stats.paceDisplay
+            tvTotalCaloriesStat?.text = stats.caloriesDisplay
         }
     }
 
