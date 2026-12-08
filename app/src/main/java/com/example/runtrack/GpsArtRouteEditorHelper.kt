@@ -103,32 +103,35 @@ object GpsArtRouteEditorHelper {
         root.findViewById<ProgressBar>(R.id.progress_ai_engine)?.progress = clamped
     }
 
-    fun updateRouteOptionChips(root: View, isDrawMode: Boolean, routeMode: String) {
+    fun formatStartPointLabel(lat: Double?, lon: Double?): String =
+        if (lat != null && lon != null) String.format(Locale.US, "Xuất phát: %.4f, %.4f", lat, lon)
+        else "Xuất phát: Vị trí GPS hiện tại"
+
+    fun updateRouteControlsUi(
+        root: View,
+        isDrawMode: Boolean,
+        isPickingStart: Boolean,
+        startPointLabel: String
+    ) {
         val ctx = root.context
         val activeColor = ContextCompat.getColor(ctx, R.color.tab_active_text)
         val inactiveColor = ContextCompat.getColor(ctx, R.color.text_primary)
-        val optShortest = root.findViewById<TextView>(R.id.opt_route_shortest)
-        val optLowTraffic = root.findViewById<TextView>(R.id.opt_route_low_traffic)
-        val optShapeDist = root.findViewById<TextView>(R.id.opt_route_shape_distance)
-        val normalized = GpsArtRouteOptimizer.normalizeRouteMode(routeMode)
-
-        optShapeDist?.visibility = if (isDrawMode) View.VISIBLE else View.GONE
-        applyChipStyle(optShortest, normalized == GpsArtRouteOptimizer.MODE_SHORTEST, activeColor, inactiveColor)
-        applyChipStyle(optLowTraffic, normalized == GpsArtRouteOptimizer.MODE_LOW_TRAFFIC, activeColor, inactiveColor)
-        applyChipStyle(optShapeDist, normalized == GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE, activeColor, inactiveColor)
-
-        val showDistanceInput = !isDrawMode || normalized == GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE
-        root.findViewById<View>(R.id.layout_target_distance)?.visibility = if (showDistanceInput) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.layout_suggest_controls)?.visibility = if (isDrawMode) View.GONE else View.VISIBLE
+        root.findViewById<View>(R.id.tv_draw_shortest_hint)?.visibility = if (isDrawMode) View.VISIBLE else View.GONE
+        val pickBtn = root.findViewById<TextView>(R.id.btn_pick_start_point)
+        applyChipStyle(pickBtn, isPickingStart, activeColor, inactiveColor)
+        pickBtn?.text = if (isPickingStart) "CHẠM BẢN ĐỒ ĐỂ CHỌN..." else "CHỌN ĐIỂM XUẤT PHÁT"
+        root.findViewById<TextView>(R.id.tv_start_point_status)?.text = startPointLabel
     }
 
     fun bindRouteOptionListeners(
         root: View,
-        onModeSelected: (String) -> Unit,
+        onPickStartClick: () -> Unit,
+        onResetStartClick: () -> Unit,
         onApplyClick: () -> Unit
     ) {
-        root.findViewById<View>(R.id.opt_route_shortest)?.setOnClickListener { onModeSelected(GpsArtRouteOptimizer.MODE_SHORTEST) }
-        root.findViewById<View>(R.id.opt_route_low_traffic)?.setOnClickListener { onModeSelected(GpsArtRouteOptimizer.MODE_LOW_TRAFFIC) }
-        root.findViewById<View>(R.id.opt_route_shape_distance)?.setOnClickListener { onModeSelected(GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE) }
+        root.findViewById<View>(R.id.btn_pick_start_point)?.setOnClickListener { onPickStartClick() }
+        root.findViewById<View>(R.id.btn_reset_start_gps)?.setOnClickListener { onResetStartClick() }
         root.findViewById<View>(R.id.btn_apply_route_options)?.setOnClickListener { onApplyClick() }
     }
 

@@ -45,7 +45,9 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
     private var areaLabel: String = "Vị trí của bạn"
     private var isDrawMode: Boolean = false
     private var isCanvasDrawing: Boolean = false
-    private var selectedRouteMode: String = GpsArtRouteOptimizer.MODE_SHORTEST
+    private var isPickingStartPoint: Boolean = false
+    private var customStartLat: Double? = null
+    private var customStartLon: Double? = null
     private var targetDistanceKm: Double? = null
     private var cancelLocationRequest: (() -> Unit)? = null
     private var matchJob: Job? = null
@@ -94,30 +96,23 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
         view.findViewById<View>(R.id.btn_share_friends)?.setOnClickListener { shareCurrentRoute() }
         setupMapControlButtons(view)
         setupDrawingControls(view)
-        GpsArtRouteEditorHelper.bindRouteOptionListeners(view, ::onRouteModeSelected, ::applyRouteOptions)
+        GpsArtRouteEditorHelper.bindRouteOptionListeners(view, ::togglePickStartPoint, ::resetStartToGps, ::applyRouteOptions)
         setDrawMode(false)
     }
 
-    private fun onRouteModeSelected(mode: String) {
-        selectedRouteMode = mode
-        syncRouteOptionUi()
-        if (isDrawMode) {
-            drawingState.currentPoints().takeIf { it.size >= 2 }?.let { applyDrawingPoints(it, rollbackOnReject = false) }
-        } else reloadSuggestedRoutes()
+    private fun togglePickStartPoint() {
+        isPickingStartPoint = !isPickingStartPoint; syncRouteOptionUi()
+        if (isPickingStartPoint) context?.let { Toast.makeText(it, "Chạm lên bản đồ để chọn điểm xuất phát", Toast.LENGTH_SHORT).show() }
     }
-
+    private fun resetStartToGps() {
+        customStartLat = null; customStartLon = null; isPickingStartPoint = false; syncRouteOptionUi(); reloadSuggestedRoutes()
+    }
     private fun applyRouteOptions() {
-        val raw = etTargetDistance?.text?.toString()?.trim().orEmpty()
-        val parsed = GpsArtRouteOptimizer.parseTargetDistanceKm(raw)
+        val raw = etTargetDistance?.text?.toString()?.trim().orEmpty(); val parsed = GpsArtRouteOptimizer.parseTargetDistanceKm(raw)
         if (raw.isNotEmpty() && (parsed == null || !GpsArtRouteOptimizer.isValidTargetDistanceKm(parsed))) {
-            context?.let { Toast.makeText(it, "Nhập cự ly hợp lệ từ 0.3 đến 50.0 km", Toast.LENGTH_SHORT).show() }
-            return
+            context?.let { Toast.makeText(it, "Nhập cự ly hợp lệ từ 0.3 đến 50.0 km", Toast.LENGTH_SHORT).show() }; return
         }
-        targetDistanceKm = parsed
-        if (!isDrawMode) { reloadSuggestedRoutes(); return }
-        val pts = drawingState.currentPoints()
-        if (pts.size >= 2) applyDrawingPoints(pts, rollbackOnReject = false)
-        else context?.let { Toast.makeText(it, "Đã lưu cự ly mục tiêu, hãy vẽ hình trên bản đồ", Toast.LENGTH_SHORT).show() }
+        targetDistanceKm = parsed; isPickingStartPoint = false; syncRouteOptionUi(); reloadSuggestedRoutes()
     }
 
     private fun setupMapControlButtons(view: View) {
@@ -169,8 +164,7 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
     }
 
     private fun setDrawMode(enabled: Boolean) {
-        isDrawMode = enabled; isCanvasDrawing = enabled
-        if (!enabled && selectedRouteMode == GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE) selectedRouteMode = GpsArtRouteOptimizer.MODE_SHORTEST
+        isDrawMode = enabled; isCanvasDrawing = enabled; if (enabled) isPickingStartPoint = false
         syncDrawingOverlay()
         view?.let { GpsArtRouteEditorHelper.updateModeTabs(it, enabled) }
         syncRouteOptionUi(); refreshToolbar()
@@ -211,9 +205,8 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
             googleMap?.let { GpsArtMapHelper.drawCustomPath(it, rawPoints, false, "Tuyến Vẽ Tay") }
         }
         matchJob = viewLifecycleOwner.lifecycleScope.launch {
-            val activeTarget = if (selectedRouteMode == GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE) targetDistanceKm else null
             val result = GpsArtRouteEditorHelper.resolveDrawnRoute(
-                rawPoints, areaLabel, isSnapEnabled(), selectedRouteMode, activeTarget, true
+                rawPoints, areaLabel, isSnapEnabled(), GpsArtRouteOptimizer.MODE_SHORTEST, null, true
             )
             if (!isAdded) return@launch
             if (result.accepted && result.route != null) {
@@ -245,6 +238,7 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
         GpsArtMapHelper.configureMapGestures(map, switchMapGestures?.isChecked ?: true)
+        map.setOnMapClickListener { latLng -> handleMapStartPick(map, latLng) }
         context?.let { GpsArtMapHelper.enableMyLocationAndFocus(it, map, currentLat, currentLon) }
         val pts = drawingState.currentPoints()
         when {
@@ -277,24 +271,32 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
+    private fun handleMapStartPick(map: GoogleMap, latLng: LatLng) {
+        if (isDrawMode || !isPickingStartPoint) return
+        customStartLat = latLng.latitude; customStartLon = latLng.longitude; isPickingStartPoint = false
+        GpsArtMapHelper.drawCustomPath(map, listOf(RoutePointDto(latLng.latitude, latLng.longitude)), false, "Điểm xuất phát")
+        syncRouteOptionUi()
+        context?.let { Toast.makeText(it, "Đã chọn điểm xuất phát! Nhập độ dài và bấm ĐỀ XUẤT", Toast.LENGTH_SHORT).show() }
+        if (targetDistanceKm != null) reloadSuggestedRoutes()
+    }
+
     private fun reloadSuggestedRoutes() {
-        val la = currentLat; val lo = currentLon
+        val la = customStartLat ?: currentLat; val lo = customStartLon ?: currentLon
         if (la != null && lo != null) loadRealRoutesForLocation(la, lo)
         else startLocationFlow()
     }
 
     private fun loadRealRoutesForLocation(lat: Double, lon: Double) {
         val ctx = context ?: return
-        val modeLabel = GpsArtRouteOptimizer.modeDisplayLabel(selectedRouteMode)
-        view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "ĐANG TÍNH TUYẾN ($modeLabel)..."
+        view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "ĐANG ĐỀ XUẤT LỘ TRÌNH..."
         viewLifecycleOwner.lifecycleScope.launch {
-            val (resolvedArea, merged) = GpsArtMapHelper.fetchAreaAndRoutes(ctx, lat, lon, selectedRouteMode, targetDistanceKm)
+            val (resolvedArea, merged) = GpsArtMapHelper.fetchAreaAndRoutes(ctx, lat, lon, GpsArtRouteOptimizer.MODE_LOW_TRAFFIC, targetDistanceKm)
             if (!isAdded) return@launch
             areaLabel = resolvedArea
             view?.findViewById<TextView>(R.id.tv_map_location_badge)?.text = resolvedArea
             if (merged.isEmpty()) {
                 view?.findViewById<TextView>(R.id.tv_map_route_badge)?.text = "CHƯA TẢI ĐƯỢC TUYẾN"
-                Toast.makeText(ctx, "Chưa tải được tuyến đường thật quanh vị trí của bạn", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, "Chưa tải được tuyến đường thật quanh vị trí đã chọn", Toast.LENGTH_LONG).show()
             } else bindRoutes(merged)
         }
     }
@@ -313,7 +315,7 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
 
     private fun selectRoute(route: GpsArtRouteDto) {
         selectedRoute = route
-        GpsArtRouteEditorHelper.bindSuggestedRouteSelection(view, googleMap, route, areaLabel, selectedRouteMode, targetDistanceKm)
+        GpsArtRouteEditorHelper.bindSuggestedRouteSelection(view, googleMap, route, areaLabel, GpsArtRouteOptimizer.MODE_LOW_TRAFFIC, targetDistanceKm)
     }
     private fun saveCurrentRoute() {
         val ctx = context ?: return; val target = activeRoute()
@@ -336,7 +338,9 @@ class GpsArtFragment : Fragment(), OnMapReadyCallback {
     }
     private fun activeRoute(): GpsArtRouteDto? = if (isDrawMode) customRoute ?: selectedRoute else selectedRoute ?: customRoute
     private fun isSnapEnabled(): Boolean = switchSnapRoad?.isChecked ?: true
-    private fun syncRouteOptionUi() { view?.let { GpsArtRouteEditorHelper.updateRouteOptionChips(it, isDrawMode, selectedRouteMode) } }
+    private fun syncRouteOptionUi() {
+        view?.let { GpsArtRouteEditorHelper.updateRouteControlsUi(it, isDrawMode, isPickingStartPoint, GpsArtRouteEditorHelper.formatStartPointLabel(customStartLat, customStartLon)) }
+    }
     private fun refreshToolbar() {
         view?.let { GpsArtRouteEditorHelper.updateDrawingToolbar(it, isDrawMode, isCanvasDrawing, drawingState.canUndo(), drawingState.canRedo(), drawingState.currentPoints().isNotEmpty()) }
     }
