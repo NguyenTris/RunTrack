@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -43,80 +44,50 @@ from services import (
 
 router = APIRouter(tags=["Community & GPS Art"])
 
-DEFAULT_GPS_ART_ROUTES = (
-    (
-        "Trái Tim Hồ Gươm",
-        5.2,
-        "Hà Nội",
-        "heart",
-        [
-            {"lat": 21.0285, "lng": 105.8522},
-            {"lat": 21.0310, "lng": 105.8500},
-            {"lat": 21.0322, "lng": 105.8520},
-            {"lat": 21.0308, "lng": 105.8542},
-            {"lat": 21.0322, "lng": 105.8564},
-            {"lat": 21.0308, "lng": 105.8582},
-            {"lat": 21.0276, "lng": 105.8562},
-            {"lat": 21.0252, "lng": 105.8542},
-            {"lat": 21.0276, "lng": 105.8522},
-            {"lat": 21.0285, "lng": 105.8522},
-        ],
-    ),
-    (
-        "Khủng Long Hồ Tây",
-        8.6,
-        "Hà Nội",
-        "dino",
-        [
-            {"lat": 21.0450, "lng": 105.8180},
-            {"lat": 21.0485, "lng": 105.8205},
-            {"lat": 21.0520, "lng": 105.8220},
-            {"lat": 21.0510, "lng": 105.8260},
-            {"lat": 21.0475, "lng": 105.8285},
-            {"lat": 21.0440, "lng": 105.8265},
-            {"lat": 21.0425, "lng": 105.8230},
-            {"lat": 21.0450, "lng": 105.8180},
-        ],
-    ),
-    (
-        "Sét Đánh Thủ Thiêm",
-        6.4,
-        "TP.HCM",
-        "bolt",
-        [
-            {"lat": 10.7785, "lng": 106.7090},
-            {"lat": 10.7745, "lng": 106.7055},
-            {"lat": 10.7740, "lng": 106.7100},
-            {"lat": 10.7690, "lng": 106.7065},
-            {"lat": 10.7725, "lng": 106.7130},
-            {"lat": 10.7735, "lng": 106.7095},
-            {"lat": 10.7785, "lng": 106.7090},
-        ],
-    ),
-    (
-        "Ngôi Sao Công Viên Gia Định",
-        4.8,
-        "TP.HCM",
-        "star",
-        [
-            {"lat": 10.8135, "lng": 106.6765},
-            {"lat": 10.8108, "lng": 106.6780},
-            {"lat": 10.8105, "lng": 106.6812},
-            {"lat": 10.8085, "lng": 106.6788},
-            {"lat": 10.8058, "lng": 106.6798},
-            {"lat": 10.8075, "lng": 106.6765},
-            {"lat": 10.8058, "lng": 106.6732},
-            {"lat": 10.8085, "lng": 106.6742},
-            {"lat": 10.8105, "lng": 106.6718},
-            {"lat": 10.8135, "lng": 106.6765},
-        ],
-    ),
+CURATED_ROUTES_PATH = Path(__file__).with_name("curated_real_routes.json")
+LEGACY_FAKE_GPS_ART_NAMES = (
+    "Trái Tim Hồ Gươm",
+    "Khủng Long Hồ Tây",
+    "Sét Đánh Thủ Thiêm",
+    "Ngôi Sao Công Viên Gia Định",
 )
 
 
+def _load_default_gps_art_routes() -> tuple[tuple[str, float, str, str, list[dict[str, float]]], ...]:
+    if not CURATED_ROUTES_PATH.exists():
+        return ()
+    raw_routes = json.loads(CURATED_ROUTES_PATH.read_text(encoding="utf-8"))
+    return tuple(
+        (
+            str(item["name"]),
+            float(item["distance_km"]),
+            str(item["city"]),
+            str(item["icon_key"]),
+            list(item["points"]),
+        )
+        for item in raw_routes
+    )
+
+
+DEFAULT_GPS_ART_ROUTES = _load_default_gps_art_routes()
+
+
 def ensure_default_gps_art_routes(db: Session) -> list[GpsArtRouteDB]:
-    """Khởi tạo 4 tuyến GPS Art mẫu nếu chưa tồn tại trong cơ sở dữ liệu."""
-    created = False
+    """Khởi tạo 4 tuyến GPS Art thực tế và thay thế dữ liệu vẽ giả cũ nếu tồn tại."""
+    changed = False
+    legacy_routes = (
+        db.query(GpsArtRouteDB)
+        .filter(GpsArtRouteDB.name.in_(LEGACY_FAKE_GPS_ART_NAMES))
+        .all()
+    )
+    for route in legacy_routes:
+        if len(parse_route_points(route.points_json)) < 20:
+            db.delete(route)
+            changed = True
+
+    if changed:
+        db.flush()
+
     for name, distance_km, city, icon_key, points in DEFAULT_GPS_ART_ROUTES:
         if not db.query(GpsArtRouteDB).filter(GpsArtRouteDB.name == name).first():
             db.add(
@@ -128,8 +99,9 @@ def ensure_default_gps_art_routes(db: Session) -> list[GpsArtRouteDB]:
                     points_json=json.dumps(points),
                 )
             )
-            created = True
-    if created:
+            changed = True
+
+    if changed:
         db.commit()
     return db.query(GpsArtRouteDB).order_by(GpsArtRouteDB.id.asc()).all()
 
@@ -768,8 +740,7 @@ async def get_gps_art_routes(
             route_mode=route_mode,
             target_distance_km=target_distance_km,
         )
-    if db.query(GpsArtRouteDB).count() == 0:
-        ensure_default_gps_art_routes(db)
+    ensure_default_gps_art_routes(db)
 
     query = db.query(GpsArtRouteDB)
     if city and city.strip():

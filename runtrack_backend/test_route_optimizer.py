@@ -323,7 +323,9 @@ def test_get_gps_art_routes_low_traffic_and_target_distance_first(client, monkey
     assert len(routes) == 5
     assert routes[0]["id"] == 100
     assert routes[0]["icon_key"] == "target"
-    assert "4.5K" in routes[0]["name"]
+    assert "4.5km" in routes[0]["name"]
+    assert "4.5K" not in routes[0]["name"]
+    assert all("km" in r["name"].lower() and not r["name"].endswith("K") for r in routes)
     assert abs(routes[0]["distance_km"] - 4.5) <= 0.4
     assert captured_modes and all(mode == "low_traffic" for mode in captured_modes)
 
@@ -344,3 +346,88 @@ def test_rank_loop_candidate_three_tier_priority():
     assert r_closed_busy < r_open_quiet
     assert r_closed_quiet < r_closed_busy
     assert r_closed_quiet_exact < r_closed_quiet
+
+
+def test_prune_redundant_segments_deep_400m_spur_two_lane_and_uturn():
+    # Nhánh cụt dài ~400m (hẻm sâu ~200m một chiều) trên tuyến chính ~1.3km
+    deep_spur_route = [
+        (10.8700, 106.8030),
+        (10.8730, 106.8030),
+        (10.8750, 106.8030),    # ngã rẽ vào hẻm
+        (10.8750, 106.8039),    # 100m vào hẻm
+        (10.8750, 106.80483),   # đỉnh hẻm ~200m
+        (10.8750, 106.8039),    # quay ra 100m
+        (10.8750, 106.80302),   # về gần ngã rẽ (~2m)
+        (10.8780, 106.8030),
+        (10.8820, 106.8030),
+    ]
+    pruned_deep, deep_count = route_optimizer.prune_redundant_segments(deep_spur_route)
+    assert deep_count >= 1
+    assert (10.8750, 106.80483) not in pruned_deep
+
+    # Nhánh 2 làn song song lệch ~20m (~160m đi + ~160m về)
+    two_lane_spur = [
+        (10.8700, 106.8030),
+        (10.8730, 106.8030),
+        (10.8750, 106.8030),
+        (10.8750, 106.8045),    # đi vào ~164m
+        (10.87518, 106.8045),   # sang làn đối diện (~20m)
+        (10.87518, 106.8030),   # quay về lệch ~20m so với ngã rẽ
+        (10.8785, 106.8030),
+        (10.8820, 106.8030),
+    ]
+    pruned_lane, lane_count = route_optimizer.prune_redundant_segments(two_lane_spur)
+    assert lane_count >= 1
+    assert (10.8750, 106.8045) not in pruned_lane
+
+    # Đỉnh U-turn góc gấp > 140° (chân mở rộng > 28m để kiểm thử nhánh _prune_uturn_spikes)
+    uturn_spike = [
+        (10.8700, 106.8030),
+        (10.8730, 106.8030),
+        (10.8734, 106.8034),    # rẽ chéo lên rồi quay đầu gấp > 150°
+        (10.87305, 106.80338),  # cách (10.8730, 106.8030) ~42m (> 28m)
+        (10.8760, 106.80338),
+        (10.8800, 106.80338),
+    ]
+    pruned_uturn, uturn_count = route_optimizer.prune_redundant_segments(uturn_spike)
+    assert uturn_count >= 1
+    assert (10.8734, 106.8034) not in pruned_uturn
+
+
+def test_prune_redundant_segments_preserves_main_closed_loop():
+    # Vòng khép kín hình vuông ~440m mỗi cạnh (~1.76km) phải được bảo toàn hoàn toàn
+    closed_loop = [
+        (10.8700, 106.8030),
+        (10.8720, 106.8030),
+        (10.8740, 106.8030),
+        (10.8740, 106.8050),
+        (10.8740, 106.8070),
+        (10.8720, 106.8070),
+        (10.8700, 106.8070),
+        (10.8700, 106.8050),
+        (10.8700, 106.8030),
+    ]
+    kept, count = route_optimizer.prune_redundant_segments(closed_loop)
+    assert count == 0
+    assert kept == closed_loop
+
+
+def test_rank_loop_candidate_penalizes_distance_bloat():
+    start_lat, start_lon = 10.8700, 106.8030
+    closed_pts = [RoutePoint(lat=10.8700, lng=106.8030), RoutePoint(lat=10.8701, lng=106.8030)]
+
+    # Tuyến đóng vòng gần mục tiêu 5km (sai số 6%) dù giao thông hơi đông hơn
+    near_target_busy = route_optimizer.rank_loop_candidate(
+        start_lat, start_lon, closed_pts, actual_km=5.3, target_km=5.0, traffic_ratio=1.25
+    )
+    # Tuyến đóng vòng yên tĩnh nhưng phình cự ly lên 9.0km (sai số 80% > 45%)
+    bloated_quiet = route_optimizer.rank_loop_candidate(
+        start_lat, start_lon, closed_pts, actual_km=9.0, target_km=5.0, traffic_ratio=0.75
+    )
+    # Tuyến phình cự ly cực lớn 12.0km phải bị phạt nặng hơn nữa
+    extreme_bloated = route_optimizer.rank_loop_candidate(
+        start_lat, start_lon, closed_pts, actual_km=12.0, target_km=5.0, traffic_ratio=0.75
+    )
+    assert near_target_busy[0] == 0
+    assert bloated_quiet[0] > 0
+    assert near_target_busy < bloated_quiet < extreme_bloated

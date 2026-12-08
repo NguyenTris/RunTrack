@@ -20,10 +20,10 @@ MAX_CACHE_ENTRIES = 128
 
 # (id, name, icon_key, target_km, radius_km, base_bearing_deg, sides)
 ROUTE_PRESETS = (
-    (101, "Vòng Khởi Động 2.5K", "bolt", 2.5, 0.28, 35.0, 3),
-    (102, "Vòng Chạy Chuẩn 5K", "heart", 5.0, 0.52, 145.0, 4),
-    (103, "Vòng Sức Bền 8K", "dinosaur", 8.0, 0.85, 250.0, 4),
-    (104, "Vòng Khám Phá 3.5K", "star", 3.5, 0.38, 310.0, 3),
+    (101, "Vòng Khởi Động 2.5km", "bolt", 2.5, 0.28, 35.0, 3),
+    (102, "Vòng Chạy Chuẩn 5km", "heart", 5.0, 0.52, 145.0, 4),
+    (103, "Vòng Sức Bền 8km", "dinosaur", 8.0, 0.85, 250.0, 4),
+    (104, "Vòng Khám Phá 3.5km", "star", 3.5, 0.38, 310.0, 3),
 )
 
 _route_cache: dict[
@@ -98,8 +98,7 @@ def compute_path_distance_km(coords: list[tuple[float, float]]) -> float:
 
 
 def simplify_drawn_waypoints(
-    coords: list[tuple[float, float]],
-    max_waypoints: int = 18,
+    coords: list[tuple[float, float]], max_waypoints: int = 18,
 ) -> list[tuple[float, float]]:
     """Lọc điểm liên tiếp quá gần (< 15m, giữ điểm đầu/cuối) và lấy mẫu đều."""
     if len(coords) <= 2:
@@ -134,11 +133,8 @@ def compute_match_score(raw_km: float, snapped_km: float, snapped: bool) -> int:
 
 
 def _parse_osrm_payload(
-    payload: dict,
-    min_distance_m: float,
-    route_mode: str = "shortest",
-    direct_distance_m: float = 0.0,
-    prune_redundant: bool = True,
+    payload: dict, min_distance_m: float, route_mode: str = "shortest",
+    direct_distance_m: float = 0.0, prune_redundant: bool = True,
 ) -> Optional[tuple[float, list[RoutePoint]]]:
     if payload.get("code") != "Ok":
         return None
@@ -164,11 +160,8 @@ def _parse_osrm_payload(
 
 
 async def fetch_osrm_foot_route(
-    client: httpx.AsyncClient,
-    waypoints: list[tuple[float, float]],
-    min_distance_m: float = 400.0,
-    route_mode: str = "shortest",
-    prune_redundant: bool = True,
+    client: httpx.AsyncClient, waypoints: list[tuple[float, float]],
+    min_distance_m: float = 400.0, route_mode: str = "shortest", prune_redundant: bool = True,
 ) -> Optional[tuple[float, list[RoutePoint]]]:
     """Gọi OSRM Foot Routing để lấy tuyến đường đi bộ thật tối ưu bám mạng lưới đường phố."""
     if len(waypoints) < 2:
@@ -192,16 +185,18 @@ async def fetch_osrm_foot_route(
 
 
 async def _call_foot_route(
-    client: httpx.AsyncClient,
-    waypoints: list[tuple[float, float]],
-    route_mode: str = "shortest",
-    min_distance_m: float = 400.0,
+    client: httpx.AsyncClient, waypoints: list[tuple[float, float]],
+    route_mode: str = "shortest", min_distance_m: float = 400.0,
 ) -> Optional[tuple[float, list[RoutePoint]]]:
     if route_mode == "shortest" and min_distance_m == 400.0:
         return await fetch_osrm_foot_route(client, waypoints)
     return await fetch_osrm_foot_route(
         client, waypoints, min_distance_m=min_distance_m, route_mode=route_mode
     )
+
+
+def _is_within_target_band(actual_km: float, target_km: float) -> bool:
+    return actual_km > 0.0 and target_km > 0.0 and 0.72 <= (actual_km / target_km) <= 1.30
 
 
 async def _maybe_rescale_preset(
@@ -212,9 +207,9 @@ async def _maybe_rescale_preset(
     _, _, _, target_km, radius_km, bearing_deg, sides = preset
     dist_m, points = routed
     actual_km = dist_m / 1000.0
-    if actual_km <= 0.0 or target_km <= 0.0 or 0.72 <= (actual_km / target_km) <= 1.30:
+    if actual_km <= 0.0 or target_km <= 0.0 or _is_within_target_band(actual_km, target_km):
         return dist_m, points
-    adjusted_radius = max(0.12, min(2.0, radius_km * (target_km / actual_km)))
+    adjusted_radius = max(0.08, min(2.0, radius_km * (target_km / actual_km)))
     adj_waypoints = build_loop_waypoints(lat, lon, adjusted_radius, bearing_deg + extra_angle, sides)
     rescaled = await _call_foot_route(client, adj_waypoints, route_mode=route_mode)
     if rescaled is not None and abs(rescaled[0] / 1000.0 - target_km) < abs(actual_km - target_km):
@@ -226,8 +221,9 @@ async def _build_single_preset(
     client: httpx.AsyncClient, lat: float, lon: float, area_name: str,
     preset: tuple[int, str, str, float, float, float, int], route_mode: str = "shortest",
 ) -> Optional[GpsArtRouteItem]:
-    route_id, name, icon_key, _, radius_km, bearing_deg, sides = preset
-    for extra_angle in (0.0, 90.0):
+    route_id, name, icon_key, target_km, radius_km, bearing_deg, sides = preset
+    best: Optional[tuple[tuple[int, float, float, float], float, list[RoutePoint]]] = None
+    for extra_angle in (0.0, 90.0, 180.0, 270.0):
         waypoints = build_loop_waypoints(lat, lon, radius_km, bearing_deg + extra_angle, sides)
         routed = await _call_foot_route(client, waypoints, route_mode=route_mode)
         if routed is None:
@@ -235,11 +231,18 @@ async def _build_single_preset(
         dist_m, points = await _maybe_rescale_preset(
             client, lat, lon, preset, extra_angle, routed, route_mode=route_mode
         )
-        return GpsArtRouteItem(
-            id=route_id, name=name, distance_km=round(dist_m / 1000.0, 2),
-            city=area_name, icon_key=icon_key, points=points,
-        )
-    return None
+        actual_km = dist_m / 1000.0
+        rank = rank_loop_candidate(lat, lon, points, actual_km, target_km)
+        if best is None or rank < best[0]:
+            best = (rank, dist_m, points)
+        if _is_within_target_band(actual_km, target_km):
+            break
+    if best is None:
+        return None
+    return GpsArtRouteItem(
+        id=route_id, name=name, distance_km=round(best[1] / 1000.0, 2),
+        city=area_name, icon_key=icon_key, points=best[2],
+    )
 
 
 async def _refine_heading_route(
@@ -293,7 +296,7 @@ async def _build_target_distance_route(
     ))
     _, best = min(refined, key=lambda item: item[0])
     return GpsArtRouteItem(
-        id=100, name=f"Lộ trình mục tiêu {target_distance_km:.1f}K",
+        id=100, name=f"Lộ trình mục tiêu {target_distance_km:.1f}km",
         distance_km=round(best[0] / 1000.0, 2), city=area_name, icon_key="target", points=best[1],
     )
 
@@ -317,12 +320,9 @@ async def generate_real_road_routes(
             for preset in ROUTE_PRESETS
         ]
         if target_distance_km is not None:
-            tasks.insert(
-                0,
-                _build_target_distance_route(
-                    client, lat, lon, area_name, target_distance_km, route_mode=route_mode
-                ),
-            )
+            tasks.insert(0, _build_target_distance_route(
+                client, lat, lon, area_name, target_distance_km, route_mode=route_mode
+            ))
         results = await asyncio.gather(*tasks)
 
     valid_routes = [route for route in results if route is not None]

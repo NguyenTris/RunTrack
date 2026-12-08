@@ -470,11 +470,12 @@ async def create_activity(
     current_user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    avg_pace = (
-        data.avg_pace_seconds
-        if data.avg_pace_seconds is not None
-        else int(data.duration_seconds / data.distance_km)
-    )
+    if data.avg_pace_seconds is not None:
+        avg_pace = data.avg_pace_seconds
+    elif data.distance_km > 0:
+        avg_pace = int(data.duration_seconds / data.distance_km)
+    else:
+        avg_pace = 0
     calories = (
         data.calories_burned
         if data.calories_burned is not None
