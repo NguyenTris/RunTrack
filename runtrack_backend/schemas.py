@@ -55,6 +55,12 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
 
 
+class AuthTokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
 class UserProfileResponse(BaseModel):
     id: Optional[int] = None
     email: Optional[str] = None

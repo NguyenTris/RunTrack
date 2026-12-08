@@ -138,3 +138,30 @@ def test_google_login_invalid_token_401(client, monkeypatch):
     res = client.post("/auth/google", json={"id_token": "invalid_token"})
     assert res.status_code == 401
     assert "detail" in res.json()
+
+
+def test_openapi_has_http_bearer_and_login_response_schema(client):
+    res = client.get("/openapi.json")
+    assert res.status_code == 200
+    spec = res.json()
+
+    schemes = spec.get("components", {}).get("securitySchemes", {})
+    assert "HTTPBearer" in schemes
+    assert schemes["HTTPBearer"]["type"] == "http"
+    assert schemes["HTTPBearer"]["scheme"] == "bearer"
+
+    profile_op = spec["paths"]["/user/profile"]["get"]
+    assert {"HTTPBearer": []} in profile_op.get("security", [])
+
+    logout_op = spec["paths"]["/auth/logout"]["post"]
+    assert {"HTTPBearer": []} in logout_op.get("security", [])
+
+    login_schema_ref = (
+        spec["paths"]["/auth/login"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+    )
+    assert login_schema_ref.endswith("/AuthTokenResponse")
+
+    auth_schema = spec["components"]["schemas"]["AuthTokenResponse"]
+    assert {"access_token", "token_type", "user"}.issubset(set(auth_schema["properties"].keys()))
+
+    assert client.post("/auth/logout").status_code == 401

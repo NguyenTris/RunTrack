@@ -5,8 +5,9 @@ import secrets
 import uuid
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Security, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session
@@ -21,9 +22,10 @@ from friend_routes import router as friend_router
 from gps_art_routes import router as gps_art_router
 from auth import (
     GOOGLE_CLIENT_ID,
+    bearer_scheme,
     create_access_token,
     decode_token_payload,
-    extract_bearer_token,
+    extract_credentials_token,
     get_current_user,
     get_password_hash,
     revoke_token,
@@ -37,6 +39,7 @@ from seed import seed_database
 from schemas import (
     ActivityCreate,
     ActivityItem,
+    AuthTokenResponse,
     ForgotPassword,
     ForgotPasswordResponse,
     FriendResponse,
@@ -139,7 +142,7 @@ async def register(data: UserRegister, db: Session = Depends(get_db)):
     return {"message": "Đăng ký thành công", "user": data.email}
 
 
-@app.post("/auth/login")
+@app.post("/auth/login", response_model=AuthTokenResponse)
 async def login(data: UserLogin, db: Session = Depends(get_db)):
     user = db.query(UserDB).filter(UserDB.email == data.email).first()
     if not user or not verify_password(data.password, user.password_hash):
@@ -161,7 +164,7 @@ async def login(data: UserLogin, db: Session = Depends(get_db)):
     }
 
 
-@app.post("/auth/google")
+@app.post("/auth/google", response_model=AuthTokenResponse)
 async def google_login(data: GoogleLoginRequest, db: Session = Depends(get_db)):
     try:
         id_info = google_id_token.verify_oauth2_token(
@@ -225,10 +228,10 @@ async def google_login(data: GoogleLoginRequest, db: Session = Depends(get_db)):
 
 @app.post("/auth/logout")
 async def logout(
-    authorization: Optional[str] = Header(None),
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(bearer_scheme),
     db: Session = Depends(get_db),
 ):
-    token = extract_bearer_token(authorization)
+    token = extract_credentials_token(credentials)
     decode_token_payload(token)
     revoke_token(token, db)
     return {"message": "Đăng xuất thành công"}

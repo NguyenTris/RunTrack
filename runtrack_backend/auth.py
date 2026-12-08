@@ -5,7 +5,8 @@ from typing import Optional
 
 import bcrypt
 import jwt
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, HTTPException, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -18,6 +19,7 @@ GOOGLE_CLIENT_ID = os.getenv(
     "GOOGLE_CLIENT_ID",
     "248709209209-m4mct1hu2ehf1qs0i79dvgh5k9ec5vuj.apps.googleusercontent.com",
 )
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_password_hash(password: str) -> str:
@@ -61,6 +63,22 @@ def extract_bearer_token(authorization: Optional[str]) -> str:
     return token
 
 
+def extract_credentials_token(credentials: Optional[HTTPAuthorizationCredentials]) -> str:
+    """Trích xuất token từ HTTPBearer credentials của FastAPI Security."""
+    if (
+        not credentials
+        or not credentials.scheme
+        or credentials.scheme.lower() != "bearer"
+        or not credentials.credentials
+        or not credentials.credentials.strip()
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Không tìm thấy token xác thực hoặc sai định dạng Bearer",
+        )
+    return credentials.credentials.strip()
+
+
 def decode_token_payload(token: str) -> dict:
     """Giải mã và xác thực chữ ký, hạn sử dụng và subject của JWT."""
     try:
@@ -93,11 +111,11 @@ def revoke_token(token: str, db: Session) -> None:
 
 
 def get_current_user(
-    authorization: Optional[str] = Header(None),
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> UserDB:
     """Dependency xác thực JWT, kiểm tra blacklist và trả về bản ghi UserDB hiện tại."""
-    token = extract_bearer_token(authorization)
+    token = extract_credentials_token(credentials)
     if is_token_revoked(token, db):
         raise HTTPException(status_code=401, detail="Token đã bị thu hồi, vui lòng đăng nhập lại")
 
