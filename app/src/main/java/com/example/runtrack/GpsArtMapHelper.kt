@@ -197,13 +197,38 @@ object GpsArtMapHelper {
 
     fun fallbackRoutes(): List<GpsArtRouteDto> = emptyList()
 
-    suspend fun fetchAreaAndRoutes(context: Context, lat: Double, lon: Double): Pair<String, List<GpsArtRouteDto>> {
+    suspend fun fetchAreaAndRoutes(
+        context: Context,
+        lat: Double,
+        lon: Double,
+        routeMode: String = GpsArtRouteOptimizer.MODE_SHORTEST,
+        targetDistanceKm: Double? = null
+    ): Pair<String, List<GpsArtRouteDto>> {
         val area = withContext(Dispatchers.IO) { DeviceLocationHelper.resolveAreaLabel(context, lat, lon) }
-        val loaded = withContext(Dispatchers.IO) {
-            runCatching { ApiClient.instance.getGpsArtRoutes(lat = null, lon = null, city = area) }
-                .getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
+        val normalizedMode = if (routeMode == GpsArtRouteOptimizer.MODE_LOW_TRAFFIC) {
+            GpsArtRouteOptimizer.MODE_LOW_TRAFFIC
+        } else {
+            GpsArtRouteOptimizer.MODE_SHORTEST
         }
-        return area to GpsArtRouteEditorHelper.mergeSavedAndLoaded(SavedGpsRouteStore.getSavedRoutes(context), loaded)
+        val validTarget = targetDistanceKm?.takeIf { GpsArtRouteOptimizer.isValidTargetDistanceKm(it) }
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching {
+                ApiClient.instance.getGpsArtRoutes(
+                    lat = lat,
+                    lon = lon,
+                    city = area,
+                    routeMode = normalizedMode,
+                    targetDistanceKm = validTarget
+                )
+            }.getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
+        }
+        val saved = SavedGpsRouteStore.getSavedRoutes(context)
+        val merged = if (loaded.isNotEmpty()) {
+            GpsArtRouteEditorHelper.mergeSavedAndLoaded(loaded, saved)
+        } else {
+            saved
+        }
+        return area to merged
     }
 
     fun buildTrackingIntent(context: Context, route: GpsArtRouteDto?, gson: Gson): Intent =

@@ -332,6 +332,129 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Route Optimization Options Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_route_options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                app:cardBackgroundColor="@color/surface_card"
+                app:cardCornerRadius="6dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:fontFamily="monospace"
+                        android:text="TỐI ƯU LỘ TRÌNH"
+                        android:textColor="@color/electric_cyan"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/opt_route_shortest"
+                            android:layout_width="0dp"
+                            android:layout_height="28dp"
+                            android:layout_marginEnd="3dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_segment_active"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:paddingHorizontal="4dp"
+                            android:text="NGẮN NHẤT"
+                            android:textColor="@color/tab_active_text"
+                            android:textSize="8sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/opt_route_low_traffic"
+                            android:layout_width="0dp"
+                            android:layout_height="28dp"
+                            android:layout_marginEnd="3dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_segment_inactive"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:paddingHorizontal="4dp"
+                            android:text="ÍT XE CỘ"
+                            android:textColor="@color/text_primary"
+                            android:textSize="8sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/opt_route_shape_distance"
+                            android:layout_width="0dp"
+                            android:layout_height="28dp"
+                            android:layout_weight="1.15"
+                            android:background="@drawable/bg_segment_inactive"
+                            android:fontFamily="monospace"
+                            android:gravity="center"
+                            android:paddingHorizontal="4dp"
+                            android:text="THEO HÌNH &amp; KM"
+                            android:textColor="@color/text_primary"
+                            android:textSize="8sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layout_target_distance"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/et_target_distance_km"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_sub_card"
+                            android:fontFamily="monospace"
+                            android:hint="VD: 5.0 km"
+                            android:imeOptions="actionDone"
+                            android:importantForAutofill="no"
+                            android:inputType="numberDecimal"
+                            android:maxLines="1"
+                            android:paddingHorizontal="8dp"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary"
+                            android:textSize="10sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_apply_route_options"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:backgroundTint="@color/kinetic_orange"
+                            android:fontFamily="monospace"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="76dp"
+                            android:text="ÁP DỤNG"
+                            android:textColor="@color/bg_dark"
+                            android:textSize="9sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="0dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- 4-Metric Grid -->
             <LinearLayout
                 android:layout_width="match_parent"

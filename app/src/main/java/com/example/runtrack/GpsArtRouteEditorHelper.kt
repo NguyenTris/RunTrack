@@ -25,7 +25,10 @@ data class DrawnRouteResolution(
     val closedLoop: Boolean,
     val statusDesc: String,
     val progressPercent: Int,
-    val errorReason: String? = null
+    val errorReason: String? = null,
+    val routeMode: String = GpsArtRouteOptimizer.MODE_SHORTEST,
+    val prunedSegments: Int = 0,
+    val optimizationNote: String? = null
 )
 
 object SavedGpsRouteStore {
@@ -100,7 +103,66 @@ object GpsArtRouteEditorHelper {
         root.findViewById<ProgressBar>(R.id.progress_ai_engine)?.progress = clamped
     }
 
-    fun bindTerrainSummary(root: View, route: GpsArtRouteDto?, isSnapped: Boolean) {
+    fun updateRouteOptionChips(root: View, isDrawMode: Boolean, routeMode: String) {
+        val ctx = root.context
+        val activeColor = ContextCompat.getColor(ctx, R.color.tab_active_text)
+        val inactiveColor = ContextCompat.getColor(ctx, R.color.text_primary)
+        val optShortest = root.findViewById<TextView>(R.id.opt_route_shortest)
+        val optLowTraffic = root.findViewById<TextView>(R.id.opt_route_low_traffic)
+        val optShapeDist = root.findViewById<TextView>(R.id.opt_route_shape_distance)
+        val normalized = GpsArtRouteOptimizer.normalizeRouteMode(routeMode)
+
+        optShapeDist?.visibility = if (isDrawMode) View.VISIBLE else View.GONE
+        applyChipStyle(optShortest, normalized == GpsArtRouteOptimizer.MODE_SHORTEST, activeColor, inactiveColor)
+        applyChipStyle(optLowTraffic, normalized == GpsArtRouteOptimizer.MODE_LOW_TRAFFIC, activeColor, inactiveColor)
+        applyChipStyle(optShapeDist, normalized == GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE, activeColor, inactiveColor)
+
+        val showDistanceInput = !isDrawMode || normalized == GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE
+        root.findViewById<View>(R.id.layout_target_distance)?.visibility = if (showDistanceInput) View.VISIBLE else View.GONE
+    }
+
+    fun bindRouteOptionListeners(
+        root: View,
+        onModeSelected: (String) -> Unit,
+        onApplyClick: () -> Unit
+    ) {
+        root.findViewById<View>(R.id.opt_route_shortest)?.setOnClickListener { onModeSelected(GpsArtRouteOptimizer.MODE_SHORTEST) }
+        root.findViewById<View>(R.id.opt_route_low_traffic)?.setOnClickListener { onModeSelected(GpsArtRouteOptimizer.MODE_LOW_TRAFFIC) }
+        root.findViewById<View>(R.id.opt_route_shape_distance)?.setOnClickListener { onModeSelected(GpsArtRouteOptimizer.MODE_SHAPE_DISTANCE) }
+        root.findViewById<View>(R.id.btn_apply_route_options)?.setOnClickListener { onApplyClick() }
+    }
+
+    fun bindSuggestedRouteSelection(
+        root: View?,
+        map: GoogleMap?,
+        route: GpsArtRouteDto,
+        areaLabel: String,
+        routeMode: String,
+        targetDistanceKm: Double?
+    ) {
+        val modeLabel = GpsArtRouteOptimizer.modeDisplayLabel(routeMode)
+        val targetInfo = targetDistanceKm?.let { " • mục tiêu ${String.format(Locale.US, "%.1f", it)} km" }.orEmpty()
+        root?.let {
+            GpsArtMapHelper.bindRouteMetrics(it, route, areaLabel, true)
+            bindTerrainSummary(it, route, true, routeMode, 0)
+            bindEngineStatus(it, "Tuyến GPS thật quanh $areaLabel • $modeLabel$targetInfo (${route.points.size} tọa độ).", 100)
+        }
+        map?.let { GpsArtMapHelper.drawRouteOnMap(it, route) }
+    }
+
+    private fun applyChipStyle(view: TextView?, active: Boolean, activeColor: Int, inactiveColor: Int) {
+        view ?: return
+        view.setBackgroundResource(if (active) R.drawable.bg_segment_active else R.drawable.bg_segment_inactive)
+        view.setTextColor(if (active) activeColor else inactiveColor)
+    }
+
+    fun bindTerrainSummary(
+        root: View,
+        route: GpsArtRouteDto?,
+        isSnapped: Boolean,
+        routeMode: String = GpsArtRouteOptimizer.MODE_SHORTEST,
+        prunedSegments: Int = 0
+    ) {
         val titleView = root.findViewById<TextView>(R.id.tv_terrain_title)
         val subView = root.findViewById<TextView>(R.id.tv_terrain_sub)
         if (route == null || route.points.isEmpty()) {
@@ -108,8 +170,14 @@ object GpsArtRouteEditorHelper {
             subView?.text = "Chọn gợi ý hoặc vẽ tay"
             return
         }
+        val modeLabel = GpsArtRouteOptimizer.modeDisplayLabel(routeMode)
         titleView?.text = if (isSnapped) "Đường Phố Thật" else "Phác Thảo Tự Do"
-        subView?.text = if (isSnapped) "${route.points.size} điểm bám OSRM" else "${route.points.size} điểm vẽ tay"
+        subView?.text = if (isSnapped) {
+            val prunedText = if (prunedSegments > 0) " • cắt $prunedSegments đoạn thừa" else ""
+            "$modeLabel • ${route.points.size} điểm$prunedText"
+        } else {
+            "${route.points.size} điểm vẽ tay"
+        }
     }
 
     fun bindSuggestionsCount(root: View, count: Int) {
@@ -147,12 +215,14 @@ object GpsArtRouteEditorHelper {
         isSnapped: Boolean,
         areaLabel: String,
         statusDesc: String,
-        progressPercent: Int
+        progressPercent: Int,
+        routeMode: String = GpsArtRouteOptimizer.MODE_SHORTEST,
+        prunedSegments: Int = 0
     ) {
         map?.let { GpsArtMapHelper.drawCustomPath(it, route.points, isSnapped, route.name) }
         root?.let {
             GpsArtMapHelper.bindRouteMetrics(it, route, areaLabel, isSnapped)
-            bindTerrainSummary(it, route, isSnapped)
+            bindTerrainSummary(it, route, isSnapped, routeMode, prunedSegments)
             bindEngineStatus(it, statusDesc, progressPercent)
         }
     }
@@ -197,32 +267,61 @@ object GpsArtRouteEditorHelper {
         context.startActivity(Intent.createChooser(intent, "Chia sẻ tuyến chạy"))
     }
 
-    suspend fun resolveDrawnRoute(rawPoints: List<RoutePointDto>, areaLabel: String, snapToRoad: Boolean): DrawnRouteResolution {
+    suspend fun resolveDrawnRoute(
+        rawPoints: List<RoutePointDto>,
+        areaLabel: String,
+        snapToRoad: Boolean,
+        routeMode: String = GpsArtRouteOptimizer.MODE_SHORTEST,
+        targetDistanceKm: Double? = null,
+        pruneRedundant: Boolean = true
+    ): DrawnRouteResolution {
+        val mode = GpsArtRouteOptimizer.normalizeRouteMode(routeMode)
+        val validTarget = targetDistanceKm?.takeIf { GpsArtRouteOptimizer.isValidTargetDistanceKm(it) }
         val (closedPoints, isClosed) = GpsArtDrawingState.applyAutoCloseLoop(rawPoints)
         if (!snapToRoad) return resolveFreehand(closedPoints, isClosed, areaLabel)
-        var simplified = GpsArtDrawingState.simplifyDouglasPeucker(closedPoints, 0.025, 18)
+        var simplified = GpsArtDrawingState.simplifyDouglasPeucker(closedPoints, 0.020, 24)
         if (isClosed && simplified.size >= 2 && simplified.last() != simplified.first()) {
             simplified = simplified.dropLast(1) + simplified.first()
         }
-        val response = withContext(Dispatchers.IO) {
-            runCatching {
-                ApiClient.instance.matchDrawnRoute(MatchDrawingRequest(simplified, true, "Tuyến Vẽ Tay", areaLabel))
-            }.getOrNull()
-        }
+        val request = MatchDrawingRequest(simplified, true, "Tuyến Vẽ Tay", areaLabel, mode, validTarget, pruneRedundant)
+        val response = withContext(Dispatchers.IO) { runCatching { ApiClient.instance.matchDrawnRoute(request) }.getOrNull() }
         val body = if (response?.isSuccessful == true) response.body() else null
         if (body != null && body.snapped && body.points.size >= 2) {
-            return DrawnRouteResolution(body.toRouteDto(), true, true, body.closed_loop, "Đã bám đường phố thật (${body.match_score}% khớp)", body.match_score)
+            return buildSuccessResolution(body, "Đã bám đường phố thật")
         }
         if (body != null && !body.snapped && !body.reason.isNullOrBlank()) {
-            return DrawnRouteResolution(null, false, false, body.closed_loop, body.reason, 0, body.reason)
+            return DrawnRouteResolution(null, false, false, body.closed_loop, body.reason, 0, body.reason, mode)
         }
-        val direct = withContext(Dispatchers.IO) { OsrmDirectSnapClient.snapToRealRoad(rawPoints, areaLabel) }
+        val direct = withContext(Dispatchers.IO) {
+            OsrmDirectSnapClient.snapToRealRoad(rawPoints, areaLabel, mode, validTarget, pruneRedundant)
+        }
         return if (direct.snapped && direct.points.size >= 2) {
-            DrawnRouteResolution(direct.toRouteDto(), true, true, direct.closed_loop, "Đã bám đường thật qua OSRM (${direct.match_score}% khớp)", direct.match_score)
+            buildSuccessResolution(direct, "Đã bám đường thật qua OSRM")
         } else {
             val reason = direct.reason ?: "Không tìm thấy đường đi bộ quanh nét vẽ"
-            DrawnRouteResolution(null, false, false, direct.closed_loop, reason, 0, reason)
+            DrawnRouteResolution(null, false, false, direct.closed_loop, reason, 0, reason, mode)
         }
+    }
+
+    private fun buildSuccessResolution(
+        resp: com.example.runtrack.network.model.community.MatchDrawingResponse,
+        prefix: String
+    ): DrawnRouteResolution {
+        val modeLabel = GpsArtRouteOptimizer.modeDisplayLabel(resp.route_mode)
+        val extras = mutableListOf("$prefix (${resp.match_score}% khớp)", modeLabel)
+        if (resp.pruned_segments > 0) extras.add("cắt ${resp.pruned_segments} đoạn thừa")
+        if (!resp.optimization_note.isNullOrBlank()) extras.add(resp.optimization_note)
+        return DrawnRouteResolution(
+            route = resp.toRouteDto(),
+            isSnapped = true,
+            accepted = true,
+            closedLoop = resp.closed_loop,
+            statusDesc = extras.joinToString(" • "),
+            progressPercent = resp.match_score,
+            routeMode = resp.route_mode,
+            prunedSegments = resp.pruned_segments,
+            optimizationNote = resp.optimization_note
+        )
     }
 
     private fun resolveFreehand(closedPoints: List<RoutePointDto>, isClosed: Boolean, areaLabel: String): DrawnRouteResolution {
