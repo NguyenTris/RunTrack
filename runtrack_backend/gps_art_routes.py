@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -14,6 +14,9 @@ class MatchDrawingRequest(BaseModel):
     snap_to_road: bool = True
     name: Optional[str] = Field(default=None, max_length=80)
     city: Optional[str] = Field(default=None, max_length=80)
+    route_mode: Literal["shortest", "low_traffic", "shape_distance"] = "shortest"
+    target_distance_km: Optional[float] = Field(default=None, ge=0.3, le=50.0)
+    prune_redundant: bool = True
 
 
 class MatchDrawingResponse(BaseModel):
@@ -26,6 +29,10 @@ class MatchDrawingResponse(BaseModel):
     match_score: int
     closed_loop: bool = False
     reason: Optional[str] = None
+    route_mode: str = "shortest"
+    pruned_segments: int = 0
+    target_distance_km: Optional[float] = None
+    optimization_note: Optional[str] = None
     points: list[RoutePoint]
 
 
@@ -37,5 +44,8 @@ async def match_gps_art_drawing(payload: MatchDrawingRequest):
         snap_to_road=payload.snap_to_road,
         name=payload.name,
         city_label=payload.city,
+        route_mode=payload.route_mode,
+        target_distance_km=payload.target_distance_km,
+        prune_redundant=payload.prune_redundant,
     )
     return MatchDrawingResponse(**matched)

@@ -1,6 +1,6 @@
 import json
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_
@@ -756,10 +756,18 @@ async def get_gps_art_routes(
     lat: Optional[float] = Query(default=None, ge=-90.0, le=90.0),
     lon: Optional[float] = Query(default=None, ge=-180.0, le=180.0),
     city: Optional[str] = Query(default=None, max_length=80),
+    route_mode: Literal["shortest", "low_traffic"] = Query(default="shortest"),
+    target_distance_km: Optional[float] = Query(default=None, ge=0.3, le=50.0),
     db: Session = Depends(get_db),
 ):
     if lat is not None and lon is not None:
-        return await generate_real_road_routes(lat, lon, city)
+        return await generate_real_road_routes(
+            lat,
+            lon,
+            city_label=city,
+            route_mode=route_mode,
+            target_distance_km=target_distance_km,
+        )
     if db.query(GpsArtRouteDB).count() == 0:
         ensure_default_gps_art_routes(db)
 
