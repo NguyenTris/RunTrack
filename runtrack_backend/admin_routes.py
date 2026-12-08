@@ -1,8 +1,7 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from admin_crud_service import (
@@ -32,81 +31,29 @@ from admin_schemas import (
     AdminClubMemberItem,
     AdminClubsPageResponse,
     AdminClubUpdate,
+    AdminStatsResponse,
     AdminUserCreate,
     AdminUserItem,
     AdminUsersPageResponse,
     AdminUserUpdate,
 )
+from admin_stats_service import build_admin_stats
 from auth import get_password_hash, require_admin
 from database import get_db
 from models import ActivityDB, ClubDB, ClubMemberDB, UserDB, UserProfileDB
-from schemas import AdminDailyStat, AdminStatsResponse, AdminTopRunner
-from services import VN_TZ, ensure_utc
+from services import ensure_utc
 
 router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(require_admin)])
 
 
-def _build_daily_stats(db: Session) -> List[AdminDailyStat]:
-    today_vn = datetime.now(VN_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
-    start_vn = today_vn - timedelta(days=6)
-    start_utc = start_vn.astimezone(timezone.utc)
-    buckets = {
-        (start_vn + timedelta(days=i)).date().isoformat(): {"count": 0, "distance": 0.0}
-        for i in range(7)
-    }
-    activities = db.query(ActivityDB).filter(ActivityDB.start_time >= start_utc).all()
-    for act in activities:
-        if not act.start_time:
-            continue
-        day_key = ensure_utc(act.start_time).astimezone(VN_TZ).date().isoformat()
-        if day_key in buckets:
-            buckets[day_key]["count"] += 1
-            buckets[day_key]["distance"] += float(act.distance_km)
-    return [
-        AdminDailyStat(date=day, activities_count=vals["count"], distance_km=round(vals["distance"], 2))
-        for day, vals in buckets.items()
-    ]
-
-
-def _get_top_runners(db: Session, limit: int = 5) -> List[AdminTopRunner]:
-    total_km_col = func.coalesce(func.sum(ActivityDB.distance_km), 0.0).label("total_km")
-    rows = (
-        db.query(UserDB, UserProfileDB, total_km_col, func.count(ActivityDB.id))
-        .outerjoin(UserProfileDB, UserDB.id == UserProfileDB.user_id)
-        .outerjoin(ActivityDB, UserDB.id == ActivityDB.user_id)
-        .group_by(UserDB.id, UserProfileDB.id)
-        .order_by(total_km_col.desc(), UserDB.id.asc())
-        .limit(limit)
-        .all()
-    )
-    return [
-        AdminTopRunner(
-            user_id=user.id,
-            full_name=(profile.full_name if profile and profile.full_name else user.email.split("@")[0]),
-            email=user.email,
-            total_distance_km=round(float(total_km or 0.0), 2),
-            activities_count=int(act_count or 0),
-        )
-        for user, profile, total_km, act_count in rows
-    ]
-
-
 @router.get("/stats", response_model=AdminStatsResponse)
-async def get_admin_stats(db: Session = Depends(get_db)):
-    totals = db.query(
-        func.count(ActivityDB.id),
-        func.coalesce(func.sum(ActivityDB.distance_km), 0.0),
-        func.coalesce(func.sum(ActivityDB.calories_burned), 0),
-    ).first()
-    return AdminStatsResponse(
-        total_users=db.query(UserDB).count(),
-        total_activities=int(totals[0] or 0),
-        total_distance_km=round(float(totals[1] or 0.0), 2),
-        total_calories=int(totals[2] or 0),
-        total_clubs=db.query(ClubDB).count(),
-        daily_stats=_build_daily_stats(db),
-        top_runners=_get_top_runners(db),
-    )
+async def get_admin_stats(
+    days: int = Query(default=7, ge=1, le=365),
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    return build_admin_stats(db, days=days, from_date=from_date, to_date=to_date)
 
 
 @router.get("/users", response_model=AdminUsersPageResponse)

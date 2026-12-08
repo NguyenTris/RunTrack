@@ -158,3 +158,42 @@ def test_admin_clubs_sort_members_crud_and_bulk_delete(client, db_session):
     assert bulk.status_code == 200
     assert bulk.json()["deleted_count"] == 2
     assert db_session.query(ClubEventDB).count() == 0
+
+
+def test_admin_stats_period_accuracy_weighted_pace_and_growth(client, db_session):
+    _create_account(db_session, "admin5@t.app", "Admin@123", "admin", "Root")
+    r1 = _create_account(db_session, "s1@t.app", "Pass@123", "user", "Runner Stat 1")
+    r2 = _create_account(db_session, "s2@t.app", "Pass@123", "user", "Runner Stat 2")
+    _create_account(db_session, "idle@t.app", "Pass@123", "user", "Idle User")
+    db_session.add_all(
+        [
+            ActivityDB(
+                user_id=r1.id, title="Prev", distance_km=5.0, duration_seconds=1500,
+                calories_burned=300, start_time=datetime(2026, 6, 2, 1, 0, tzinfo=timezone.utc),
+            ),
+            ActivityDB(
+                user_id=r1.id, title="Curr 1", distance_km=10.0, duration_seconds=3000,
+                calories_burned=600, start_time=datetime(2026, 6, 4, 1, 0, tzinfo=timezone.utc),
+            ),
+            ActivityDB(
+                user_id=r2.id, title="Curr 2", distance_km=5.0, duration_seconds=2000,
+                calories_burned=300, start_time=datetime(2026, 6, 6, 16, 30, tzinfo=timezone.utc),
+            ),
+        ]
+    )
+    db_session.commit()
+    headers = _login_headers(client, "admin5@t.app", "Admin@123")
+
+    resp = client.get("/admin/stats?from_date=2026-06-04&to_date=2026-06-06", headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total_activities"] == 3
+    assert data["period_days"] == 3
+    assert len(data["daily_stats"]) == 3
+    assert data["period_metrics"]["active_users"] == 2
+    assert data["period_metrics"]["total_distance_km"] == 15.0
+    assert data["period_metrics"]["weighted_avg_pace_seconds"] == 333
+    assert data["growth_pct"]["distance_pct"] == 200.0
+    assert len(data["top_runners"]) == 2
+    assert data["top_runners"][0]["user_id"] == r1.id
+    assert data["top_runners"][0]["avg_pace_seconds"] == 300
