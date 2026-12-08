@@ -195,9 +195,9 @@ class GpsArtDrawingControllerTest {
     @Test
     fun isWithinRoadProximity_enforcesEmptyMaxAndAverageLimits() {
         assertFalse(GpsArtDrawingState.isWithinRoadProximity(emptyList()))
-        assertFalse(GpsArtDrawingState.isWithinRoadProximity(listOf(10.0, 250.1)))
-        assertFalse(GpsArtDrawingState.isWithinRoadProximity(listOf(150.0, 150.0)))
-        assertTrue(GpsArtDrawingState.isWithinRoadProximity(listOf(120.0, 120.0)))
-        assertTrue(GpsArtDrawingState.isWithinRoadProximity(listOf(250.0, 0.0, 0.0)))
+        assertFalse(GpsArtDrawingState.isWithinRoadProximity(listOf(10.0, 65.1)))
+        assertFalse(GpsArtDrawingState.isWithinRoadProximity(listOf(40.0, 40.0)))
+        assertTrue(GpsArtDrawingState.isWithinRoadProximity(listOf(35.0, 35.0)))
+        assertTrue(GpsArtDrawingState.isWithinRoadProximity(listOf(65.0, 20.0, 20.0)))
     }
 }
