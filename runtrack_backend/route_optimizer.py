@@ -318,3 +318,23 @@ def scale_shape_coords(
     if is_closed:
         scaled.append(scaled[0])
     return scaled
+
+
+def rank_loop_candidate(
+    start_lat: float,
+    start_lon: float,
+    points: list[RoutePoint],
+    actual_km: float,
+    target_km: float,
+    traffic_ratio: float = 1.0,
+) -> tuple[int, float, float, float]:
+    """Xếp hạng tuyến gợi ý theo ưu tiên: (1) Đích gần điểm xuất phát -> (2) Giao thông -> (3) Độ dài."""
+    if not points:
+        return (9999, float("inf"), float("inf"), float("inf"))
+    end_pt = points[-1]
+    closure_m = haversine_m(start_lat, start_lon, end_pt.lat, end_pt.lng)
+    closure_tier = 0 if closure_m <= 50.0 else int(closure_m // 25.0) + 1
+    closure_tie = 0.0 if closure_tier == 0 else round(closure_m, 1)
+    traffic_bucket = round(max(0.5, traffic_ratio), 2)
+    dist_error = round(abs(actual_km - target_km), 3)
+    return (closure_tier, closure_tie, traffic_bucket, dist_error)

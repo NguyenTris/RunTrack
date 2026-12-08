@@ -9,6 +9,7 @@ from route_optimizer import (
     haversine_m,
     preserve_road_geometry,
     prune_redundant_segments,
+    rank_loop_candidate,
     select_best_osrm_route,
 )
 from schemas import GpsArtRouteItem, RoutePoint
@@ -254,42 +255,32 @@ async def _build_single_preset(
 
 
 async def _build_target_distance_route(
-    client: httpx.AsyncClient,
-    lat: float,
-    lon: float,
-    area_name: str,
-    target_distance_km: float,
-    route_mode: str = "shortest",
+    client: httpx.AsyncClient, lat: float, lon: float, area_name: str,
+    target_distance_km: float, route_mode: str = "low_traffic",
 ) -> Optional[GpsArtRouteItem]:
-    """Sinh tuyến vòng lặp bám đường thật có cự ly hiệu chỉnh sát target_distance_km."""
-    radius_km = max(0.06, min(6.0, target_distance_km / 8.5))
+    """Sinh tuyến gợi ý ưu tiên: (1) Đích gần xuất phát -> (2) Giao thông -> (3) Độ dài."""
     min_dist_m = min(400.0, max(150.0, target_distance_km * 400.0))
     best: Optional[tuple[float, list[RoutePoint]]] = None
-    best_diff = float("inf")
-    for _ in range(4):
-        waypoints = build_loop_waypoints(lat, lon, radius_km, 25.0, 4)
-        routed = await _call_foot_route(
-            client, waypoints, route_mode=route_mode, min_distance_m=min_dist_m
-        )
-        if routed is None:
-            break
-        actual_km = routed[0] / 1000.0
-        diff = abs(actual_km - target_distance_km)
-        if diff < best_diff:
-            best_diff = diff
-            best = routed
-        if actual_km <= 0.0 or (diff / target_distance_km) <= 0.08:
-            break
-        radius_km = max(0.06, min(8.0, radius_km * (target_distance_km / actual_km)))
+    best_rank = (9999, float("inf"), float("inf"), float("inf"))
+    for bearing in (25.0, 145.0):
+        radius_km = max(0.06, min(6.0, target_distance_km / 8.5))
+        for _ in range(3):
+            waypoints = build_loop_waypoints(lat, lon, radius_km, bearing, 4)
+            routed = await _call_foot_route(client, waypoints, route_mode=route_mode, min_distance_m=min_dist_m)
+            if routed is None:
+                break
+            actual_km = routed[0] / 1000.0
+            rank = rank_loop_candidate(lat, lon, routed[1], actual_km, target_distance_km)
+            if rank < best_rank:
+                best_rank, best = rank, routed
+            if actual_km <= 0.0 or abs(actual_km - target_distance_km) / target_distance_km <= 0.08:
+                break
+            radius_km = max(0.06, min(8.0, radius_km * (target_distance_km / actual_km)))
     if best is None:
         return None
     return GpsArtRouteItem(
-        id=100,
-        name=f"Lộ trình mục tiêu {target_distance_km:.1f}K",
-        distance_km=round(best[0] / 1000.0, 2),
-        city=area_name,
-        icon_key="target",
-        points=best[1],
+        id=100, name=f"Lộ trình mục tiêu {target_distance_km:.1f}K",
+        distance_km=round(best[0] / 1000.0, 2), city=area_name, icon_key="target", points=best[1],
     )
 
 

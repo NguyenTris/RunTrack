@@ -331,3 +331,16 @@ def test_get_gps_art_routes_low_traffic_and_target_distance_first(client, monkey
     assert bad_mode.status_code == 422
     bad_target = client.get("/gps-art/routes?lat=10.87&lon=106.803&target_distance_km=0.1")
     assert bad_target.status_code == 422
+
+
+def test_rank_loop_candidate_three_tier_priority():
+    start_lat, start_lon = 10.8700, 106.8030
+    closed_pts = [RoutePoint(lat=10.8700, lng=106.8030), RoutePoint(lat=10.8701, lng=106.8030)]
+    far_end_pts = [RoutePoint(lat=10.8700, lng=106.8030), RoutePoint(lat=10.8750, lng=106.8030)]
+    r_closed_busy = route_optimizer.rank_loop_candidate(start_lat, start_lon, closed_pts, 5.4, 5.0, 1.4)
+    r_open_quiet = route_optimizer.rank_loop_candidate(start_lat, start_lon, far_end_pts, 5.0, 5.0, 0.8)
+    r_closed_quiet = route_optimizer.rank_loop_candidate(start_lat, start_lon, closed_pts, 5.2, 5.0, 0.85)
+    r_closed_quiet_exact = route_optimizer.rank_loop_candidate(start_lat, start_lon, closed_pts, 5.02, 5.0, 0.85)
+    assert r_closed_busy < r_open_quiet
+    assert r_closed_quiet < r_closed_busy
+    assert r_closed_quiet_exact < r_closed_quiet
