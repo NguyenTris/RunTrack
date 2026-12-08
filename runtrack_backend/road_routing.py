@@ -44,6 +44,17 @@ def offset_coordinate(
     return round(new_lat, 6), round(new_lon, 6)
 
 
+def build_offset_loop_waypoints(
+    lat: float, lon: float, span_km: float, heading_deg: float
+) -> list[tuple[float, float]]:
+    """Sinh vòng lệch tâm về 1 phía để tránh băng qua xa lộ, sông hoặc rào chắn."""
+    start = (round(lat, 6), round(lon, 6))
+    p1 = offset_coordinate(lat, lon, span_km * 0.72, (heading_deg - 32.0) % 360.0)
+    p2 = offset_coordinate(lat, lon, span_km * 1.15, heading_deg % 360.0)
+    p3 = offset_coordinate(lat, lon, span_km * 0.72, (heading_deg + 32.0) % 360.0)
+    return [start, p1, p2, p3, start]
+
+
 def build_loop_waypoints(
     lat: float, lon: float, radius_km: float, base_bearing_deg: float, sides: int
 ) -> list[tuple[float, float]]:
@@ -165,11 +176,8 @@ async def fetch_osrm_foot_route(
     coord_str = ";".join(f"{lon},{lat}" for lat, lon in waypoints)
     url = f"{OSRM_FOOT_BASE_URL}/{coord_str}"
     params = {
-        "overview": "full",
-        "geometries": "geojson",
-        "continue_straight": "false",
-        "alternatives": "true",
-        "steps": "true",
+        "overview": "full", "geometries": "geojson",
+        "continue_straight": "false", "alternatives": "true", "steps": "true",
     }
     direct_m = compute_path_distance_km(waypoints) * 1000.0
     try:
@@ -197,42 +205,26 @@ async def _call_foot_route(
 
 
 async def _maybe_rescale_preset(
-    client: httpx.AsyncClient,
-    lat: float,
-    lon: float,
+    client: httpx.AsyncClient, lat: float, lon: float,
     preset: tuple[int, str, str, float, float, float, int],
-    extra_angle: float,
-    routed: tuple[float, list[RoutePoint]],
-    route_mode: str = "shortest",
+    extra_angle: float, routed: tuple[float, list[RoutePoint]], route_mode: str = "shortest",
 ) -> tuple[float, list[RoutePoint]]:
     _, _, _, target_km, radius_km, bearing_deg, sides = preset
     dist_m, points = routed
     actual_km = dist_m / 1000.0
-    if actual_km <= 0.0 or target_km <= 0.0:
-        return dist_m, points
-    ratio = actual_km / target_km
-    if 0.72 <= ratio <= 1.30:
+    if actual_km <= 0.0 or target_km <= 0.0 or 0.72 <= (actual_km / target_km) <= 1.30:
         return dist_m, points
     adjusted_radius = max(0.12, min(2.0, radius_km * (target_km / actual_km)))
-    adj_waypoints = build_loop_waypoints(
-        lat, lon, adjusted_radius, bearing_deg + extra_angle, sides
-    )
+    adj_waypoints = build_loop_waypoints(lat, lon, adjusted_radius, bearing_deg + extra_angle, sides)
     rescaled = await _call_foot_route(client, adj_waypoints, route_mode=route_mode)
-    if rescaled is None:
-        return dist_m, points
-    rescaled_km = rescaled[0] / 1000.0
-    if abs(rescaled_km - target_km) < abs(actual_km - target_km):
+    if rescaled is not None and abs(rescaled[0] / 1000.0 - target_km) < abs(actual_km - target_km):
         return rescaled
     return dist_m, points
 
 
 async def _build_single_preset(
-    client: httpx.AsyncClient,
-    lat: float,
-    lon: float,
-    area_name: str,
-    preset: tuple[int, str, str, float, float, float, int],
-    route_mode: str = "shortest",
+    client: httpx.AsyncClient, lat: float, lon: float, area_name: str,
+    preset: tuple[int, str, str, float, float, float, int], route_mode: str = "shortest",
 ) -> Optional[GpsArtRouteItem]:
     route_id, name, icon_key, _, radius_km, bearing_deg, sides = preset
     for extra_angle in (0.0, 90.0):
@@ -244,40 +236,62 @@ async def _build_single_preset(
             client, lat, lon, preset, extra_angle, routed, route_mode=route_mode
         )
         return GpsArtRouteItem(
-            id=route_id,
-            name=name,
-            distance_km=round(dist_m / 1000.0, 2),
-            city=area_name,
-            icon_key=icon_key,
-            points=points,
+            id=route_id, name=name, distance_km=round(dist_m / 1000.0, 2),
+            city=area_name, icon_key=icon_key, points=points,
         )
     return None
+
+
+async def _refine_heading_route(
+    client: httpx.AsyncClient, lat: float, lon: float, heading: float,
+    span_km: float, target_km: float, route_mode: str, min_dist_m: float,
+    initial: tuple[float, list[RoutePoint]],
+) -> tuple[tuple[int, float, float, float], tuple[float, list[RoutePoint]]]:
+    best = initial
+    best_rank = rank_loop_candidate(lat, lon, initial[1], initial[0] / 1000.0, target_km)
+    cur_span, cur_km = span_km, initial[0] / 1000.0
+    for _ in range(3):
+        if cur_km <= 0.0 or abs(cur_km - target_km) / target_km <= 0.08:
+            break
+        factor = max(0.35, min(2.2, target_km / cur_km))
+        cur_span = max(0.08, min(12.0, cur_span * factor))
+        routed = await _call_foot_route(
+            client, build_offset_loop_waypoints(lat, lon, cur_span, heading),
+            route_mode=route_mode, min_distance_m=min_dist_m,
+        )
+        if routed is None:
+            break
+        cur_km = routed[0] / 1000.0
+        rank = rank_loop_candidate(lat, lon, routed[1], cur_km, target_km)
+        if rank < best_rank:
+            best_rank, best = rank, routed
+    return best_rank, best
 
 
 async def _build_target_distance_route(
     client: httpx.AsyncClient, lat: float, lon: float, area_name: str,
     target_distance_km: float, route_mode: str = "low_traffic",
 ) -> Optional[GpsArtRouteItem]:
-    """Sinh tuyến gợi ý ưu tiên: (1) Đích gần xuất phát -> (2) Giao thông -> (3) Độ dài."""
-    min_dist_m = min(400.0, max(150.0, target_distance_km * 400.0))
-    best: Optional[tuple[float, list[RoutePoint]]] = None
-    best_rank = (9999, float("inf"), float("inf"), float("inf"))
-    for bearing in (25.0, 145.0):
-        radius_km = max(0.06, min(6.0, target_distance_km / 8.5))
-        for _ in range(3):
-            waypoints = build_loop_waypoints(lat, lon, radius_km, bearing, 4)
-            routed = await _call_foot_route(client, waypoints, route_mode=route_mode, min_distance_m=min_dist_m)
-            if routed is None:
-                break
-            actual_km = routed[0] / 1000.0
-            rank = rank_loop_candidate(lat, lon, routed[1], actual_km, target_distance_km)
-            if rank < best_rank:
-                best_rank, best = rank, routed
-            if actual_km <= 0.0 or abs(actual_km - target_distance_km) / target_distance_km <= 0.08:
-                break
-            radius_km = max(0.06, min(8.0, radius_km * (target_distance_km / actual_km)))
-    if best is None:
+    """Sinh tuyến gợi ý vòng lệch tâm 6 hướng, ưu tiên: (1) Đóng vòng -> (2) Ít xe -> (3) Đúng km."""
+    min_dist_m = min(400.0, max(150.0, target_distance_km * 350.0))
+    init_span = max(0.10, min(10.0, target_distance_km / 3.8))
+    headings = (0.0, 60.0, 120.0, 180.0, 240.0, 300.0)
+    probes = await asyncio.gather(*(
+        _call_foot_route(client, build_offset_loop_waypoints(lat, lon, init_span, h), route_mode=route_mode, min_distance_m=min_dist_m)
+        for h in headings
+    ))
+    scored = [
+        (rank_loop_candidate(lat, lon, r[1], r[0] / 1000.0, target_distance_km), h, r)
+        for h, r in zip(headings, probes) if r is not None
+    ]
+    if not scored:
         return None
+    scored.sort(key=lambda item: item[0])
+    refined = await asyncio.gather(*(
+        _refine_heading_route(client, lat, lon, h, init_span, target_distance_km, route_mode, min_dist_m, r)
+        for _, h, r in scored[:2]
+    ))
+    _, best = min(refined, key=lambda item: item[0])
     return GpsArtRouteItem(
         id=100, name=f"Lộ trình mục tiêu {target_distance_km:.1f}K",
         distance_km=round(best[0] / 1000.0, 2), city=area_name, icon_key="target", points=best[1],

@@ -332,3 +332,14 @@ def test_match_drawing_nearly_closed_loop_sets_closed_loop_true(client, monkeypa
     assert body["closed_loop"] is True
     assert body["distance_km"] == 0.92
     assert body["reason"] is None
+
+
+def test_offset_loop_waypoints_stays_on_one_side_and_closes_loop():
+    lat, lon = 10.8707, 106.8021
+    east_loop = road_routing.build_offset_loop_waypoints(lat, lon, span_km=0.8, heading_deg=90.0)
+    assert len(east_loop) == 5
+    assert east_loop[0] == east_loop[-1] == (lat, lon)
+    assert all(pt[1] > lon for pt in east_loop[1:-1])
+
+    west_loop = road_routing.build_offset_loop_waypoints(lat, lon, span_km=0.8, heading_deg=270.0)
+    assert all(pt[1] < lon for pt in west_loop[1:-1])
