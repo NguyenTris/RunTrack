@@ -1,6 +1,26 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { formatNumber } from "../../core/formatters";
 import type { SortOrder } from "../../core/types";
+
+export function BulkActionBar({
+  count,
+  label,
+  onBulkDelete,
+}: {
+  count: number;
+  label: string;
+  onBulkDelete: () => void;
+}) {
+  if (count <= 0) return null;
+  return (
+    <div className="bulk-bar">
+      <span>Đã chọn <strong>{count}</strong> {label}</span>
+      <button type="button" className="btn btn-sm btn-danger" onClick={onBulkDelete}>
+        <Trash2 size={14} /> Xóa hàng loạt
+      </button>
+    </div>
+  );
+}
 
 interface PaginationBarProps {
   page: number;
