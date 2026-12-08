@@ -115,22 +115,23 @@ describe("apiClient errors và getStats", () => {
 });
 
 describe("apiClient CRUD users", () => {
-  it("getUsers xây dựng đúng query string q, page, limit", async () => {
-    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, []));
-    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, []));
+  it("getUsers xây dựng đúng query string q, role, sort_by, order, page, limit", async () => {
+    const emptyPage = { items: [], total: 0, page: 1, limit: 20, total_pages: 1 };
+    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, emptyPage));
+    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, emptyPage));
     const api = createAdminApi(BASE_URL, TOKEN);
 
     await api.getUsers();
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://api.runtrack.local/admin/users?page=1&limit=50",
+      "https://api.runtrack.local/admin/users?page=1&limit=20",
       expect.objectContaining({ method: "GET" })
     );
 
-    await api.getUsers("alice", 2, 20);
+    await api.getUsers({ q: "alice", role: "admin", sort_by: "total_distance_km", order: "desc", page: 2, limit: 10 });
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      "https://api.runtrack.local/admin/users?q=alice&page=2&limit=20",
+      "https://api.runtrack.local/admin/users?q=alice&role=admin&sort_by=total_distance_km&order=desc&page=2&limit=10",
       expect.objectContaining({ method: "GET" })
     );
   });
@@ -165,22 +166,31 @@ describe("apiClient CRUD users", () => {
 });
 
 describe("apiClient CRUD activities", () => {
-  it("getActivities xây dựng đúng query string user_id, page, limit", async () => {
-    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, []));
-    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, []));
+  it("getActivities xây dựng đúng query string lọc ngày, quãng đường và phân trang", async () => {
+    const emptyPage = { items: [], total: 0, page: 1, limit: 20, total_pages: 1 };
+    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, emptyPage));
+    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, emptyPage));
     const api = createAdminApi(BASE_URL, TOKEN);
 
     await api.getActivities();
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://api.runtrack.local/admin/activities?page=1&limit=50",
+      "https://api.runtrack.local/admin/activities?page=1&limit=20",
       expect.objectContaining({ method: "GET" })
     );
 
-    await api.getActivities(9, 3, 15);
+    await api.getActivities({
+      q: "tempo",
+      user_id: 9,
+      from_date: "2026-05-01",
+      to_date: "2026-05-31",
+      min_distance_km: 5,
+      page: 3,
+      limit: 15,
+    });
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      "https://api.runtrack.local/admin/activities?user_id=9&page=3&limit=15",
+      "https://api.runtrack.local/admin/activities?q=tempo&user_id=9&from_date=2026-05-01&to_date=2026-05-31&min_distance_km=5&page=3&limit=15",
       expect.objectContaining({ method: "GET" })
     );
   });
@@ -215,22 +225,23 @@ describe("apiClient CRUD activities", () => {
 });
 
 describe("apiClient CRUD clubs", () => {
-  it("getClubs xây dựng đúng query string q, page, limit", async () => {
-    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, []));
-    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, []));
+  it("getClubs xây dựng đúng query string q, sort_by, order, page, limit", async () => {
+    const emptyPage = { items: [], total: 0, page: 1, limit: 20, total_pages: 1 };
+    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, emptyPage));
+    fetchMock.mockResolvedValueOnce(mockJsonResponse(200, emptyPage));
     const api = createAdminApi(BASE_URL, TOKEN);
 
     await api.getClubs();
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "https://api.runtrack.local/admin/clubs?page=1&limit=50",
+      "https://api.runtrack.local/admin/clubs?page=1&limit=20",
       expect.objectContaining({ method: "GET" })
     );
 
-    await api.getClubs("saigon", 2, 10);
+    await api.getClubs({ q: "saigon", sort_by: "member_count", order: "desc", page: 2, limit: 10 });
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      "https://api.runtrack.local/admin/clubs?q=saigon&page=2&limit=10",
+      "https://api.runtrack.local/admin/clubs?q=saigon&sort_by=member_count&order=desc&page=2&limit=10",
       expect.objectContaining({ method: "GET" })
     );
   });
@@ -260,6 +271,32 @@ describe("apiClient CRUD clubs", () => {
       3,
       "https://api.runtrack.local/admin/clubs/5",
       expect.objectContaining({ method: "DELETE", body: undefined })
+    );
+  });
+
+  it("bulkDelete, clubMembers và stats theo kỳ gửi đúng endpoint và payload", async () => {
+    fetchMock.mockResolvedValue(mockJsonResponse(200, { deleted_count: 2, skipped_ids: [], message: "ok" }));
+    const api = createAdminApi(BASE_URL, TOKEN);
+
+    await api.bulkDeleteUsers([2, 3]);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "https://api.runtrack.local/admin/users/bulk-delete",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ ids: [2, 3] }) })
+    );
+
+    await api.addClubMember(5, 9, "admin");
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.runtrack.local/admin/clubs/5/members",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ user_id: 9, role: "admin" }) })
+    );
+
+    await api.getStats({ from_date: "2026-06-01", to_date: "2026-06-07" });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      "https://api.runtrack.local/admin/stats?from_date=2026-06-01&to_date=2026-06-07",
+      expect.objectContaining({ method: "GET" })
     );
   });
 });

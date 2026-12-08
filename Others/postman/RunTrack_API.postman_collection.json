@@ -1590,7 +1590,14 @@
             "url": {
               "raw": "{{base_url}}/gps-art/routes",
               "host": ["{{base_url}}"],
-              "path": ["gps-art", "routes"]
+              "path": ["gps-art", "routes"],
+              "query": [
+                { "key": "lat", "value": "10.8700", "disabled": true },
+                { "key": "lon", "value": "106.8030", "disabled": true },
+                { "key": "city", "value": "Thủ Đức", "disabled": true },
+                { "key": "route_mode", "value": "low_traffic", "description": "shortest | low_traffic", "disabled": true },
+                { "key": "target_distance_km", "value": "4.5", "description": "0.3..50.0", "disabled": true }
+              ]
             }
           }
         },
@@ -1610,7 +1617,10 @@
                   "    pm.expect(json).to.have.property('distance_km');",
                   "    pm.expect(json).to.have.property('snapped');",
                   "    pm.expect(json).to.have.property('match_score');",
-                  "    pm.expect(json.points).to.be.an('array').and.have.length.at.least(2);",
+                  "    pm.expect(json).to.have.property('route_mode');",
+                  "    pm.expect(json).to.have.property('pruned_segments');",
+                  "    pm.expect(json).to.have.property('optimization_note');",
+                  "    pm.expect(json.points).to.be.an('array');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1624,7 +1634,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"points\": [\n    { \"lat\": 10.8700, \"lng\": 106.8030 },\n    { \"lat\": 10.8730, \"lng\": 106.8050 },\n    { \"lat\": 10.8750, \"lng\": 106.8080 }\n  ],\n  \"snap_to_road\": true,\n  \"name\": \"Tuyến Vẽ Tay Thủ Đức\",\n  \"city\": \"Thủ Đức\"\n}"
+              "raw": "{\n  \"points\": [\n    { \"lat\": 10.8700, \"lng\": 106.8030 },\n    { \"lat\": 10.8730, \"lng\": 106.8050 },\n    { \"lat\": 10.8750, \"lng\": 106.8080 }\n  ],\n  \"snap_to_road\": true,\n  \"name\": \"Tuyến Vẽ Tay Thủ Đức\",\n  \"city\": \"Thủ Đức\",\n  \"route_mode\": \"low_traffic\",\n  \"target_distance_km\": 4.5,\n  \"prune_redundant\": true\n}"
             },
             "url": {
               "raw": "{{base_url}}/gps-art/match-drawing",

@@ -299,10 +299,10 @@ def test_auto_close_loop_boundaries():
 
 def test_is_within_road_proximity_thresholds():
     assert drawing_snap.is_within_road_proximity([]) is False
-    assert drawing_snap.is_within_road_proximity([10.0, 250.1]) is False
-    assert drawing_snap.is_within_road_proximity([150.0, 150.0]) is False
-    assert drawing_snap.is_within_road_proximity([120.0, 120.0]) is True
-    assert drawing_snap.is_within_road_proximity([250.0, 0.0, 0.0]) is True
+    assert drawing_snap.is_within_road_proximity([10.0, 65.1]) is False
+    assert drawing_snap.is_within_road_proximity([40.0, 40.0]) is False
+    assert drawing_snap.is_within_road_proximity([35.0, 35.0]) is True
+    assert drawing_snap.is_within_road_proximity([65.0, 20.0, 20.0]) is True
 
 
 def test_match_drawing_nearly_closed_loop_sets_closed_loop_true(client, monkeypatch):
@@ -332,3 +332,14 @@ def test_match_drawing_nearly_closed_loop_sets_closed_loop_true(client, monkeypa
     assert body["closed_loop"] is True
     assert body["distance_km"] == 0.92
     assert body["reason"] is None
+
+
+def test_offset_loop_waypoints_stays_on_one_side_and_closes_loop():
+    lat, lon = 10.8707, 106.8021
+    east_loop = road_routing.build_offset_loop_waypoints(lat, lon, span_km=0.8, heading_deg=90.0)
+    assert len(east_loop) == 5
+    assert east_loop[0] == east_loop[-1] == (lat, lon)
+    assert all(pt[1] > lon for pt in east_loop[1:-1])
+
+    west_loop = road_routing.build_offset_loop_waypoints(lat, lon, span_km=0.8, heading_deg=270.0)
+    assert all(pt[1] < lon for pt in west_loop[1:-1])

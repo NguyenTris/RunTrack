@@ -98,15 +98,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\",\n  \"full_name\": \"Postman Demo Runner\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/register",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "register"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
             }
           }
         },
@@ -134,15 +144,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -163,15 +183,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"id_token\": \"dummy_google_id_token\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/google",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "google"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "google"
+              ]
             }
           }
         },
@@ -199,15 +229,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{test_email}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/forgot-password",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "forgot-password"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
             }
           }
         },
@@ -231,15 +271,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"otp\": \"{{reset_otp}}\",\n  \"new_password\": \"{{test_password}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/reset-password",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "reset-password"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
             }
           }
         },
@@ -261,8 +311,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -270,8 +326,13 @@
             },
             "url": {
               "raw": "{{base_url}}/auth/change-password",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "change-password"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ]
             }
           }
         },
@@ -293,12 +354,20 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
             ],
             "url": {
               "raw": "{{base_url}}/auth/logout",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "logout"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
             }
           }
         }
@@ -332,11 +401,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/user/profile",
-              "host": ["{{base_url}}"],
-              "path": ["user", "profile"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
             }
           }
         },
@@ -363,8 +442,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -372,8 +457,13 @@
             },
             "url": {
               "raw": "{{base_url}}/user/profile",
-              "host": ["{{base_url}}"],
-              "path": ["user", "profile"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
             }
           }
         },
@@ -400,11 +490,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/users/me",
-              "host": ["{{base_url}}"],
-              "path": ["users", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
             }
           }
         },
@@ -429,7 +529,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -442,8 +547,14 @@
             },
             "url": {
               "raw": "{{base_url}}/users/me/avatar",
-              "host": ["{{base_url}}"],
-              "path": ["users", "me", "avatar"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me",
+                "avatar"
+              ]
             }
           }
         }
@@ -475,8 +586,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -484,8 +601,12 @@
             },
             "url": {
               "raw": "{{base_url}}/activities",
-              "host": ["{{base_url}}"],
-              "path": ["activities"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "activities"
+              ]
             }
           }
         },
@@ -512,11 +633,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/dashboard/home-stats",
-              "host": ["{{base_url}}"],
-              "path": ["dashboard", "home-stats"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "home-stats"
+              ]
             }
           }
         },
@@ -540,12 +671,27 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/dashboard/recent-activities?limit=5",
-              "host": ["{{base_url}}"],
-              "path": ["dashboard", "recent-activities"],
-              "query": [{ "key": "limit", "value": "5" }]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "recent-activities"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
             }
           }
         },
@@ -569,12 +715,26 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/activities?q=",
-              "host": ["{{base_url}}"],
-              "path": ["activities"],
-              "query": [{ "key": "q", "value": "" }]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "activities"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
             }
           }
         },
@@ -599,11 +759,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/activities/weekly",
-              "host": ["{{base_url}}"],
-              "path": ["activities", "weekly"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "activities",
+                "weekly"
+              ]
             }
           }
         },
@@ -624,11 +794,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/activities/{{activity_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["activities", "{{activity_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "activities",
+                "{{activity_id}}"
+              ]
             }
           }
         }
@@ -663,11 +843,21 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/weather?lat=10.87&lon=106.80",
-              "host": ["{{base_url}}"],
-              "path": ["weather"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "weather"
+              ],
               "query": [
-                { "key": "lat", "value": "10.87" },
-                { "key": "lon", "value": "106.80" }
+                {
+                  "key": "lat",
+                  "value": "10.87"
+                },
+                {
+                  "key": "lon",
+                  "value": "106.80"
+                }
               ]
             }
           }
@@ -692,15 +882,34 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/search/friends?q=&page=1&limit=10",
-              "host": ["{{base_url}}"],
-              "path": ["search", "friends"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "friends"
+              ],
               "query": [
-                { "key": "q", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "10" }
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -729,15 +938,34 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/search/clubs?q=&page=1&limit=10",
-              "host": ["{{base_url}}"],
-              "path": ["search", "clubs"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "clubs"
+              ],
               "query": [
-                { "key": "q", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "10" }
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -765,8 +993,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{access_token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -774,8 +1008,14 @@
             },
             "url": {
               "raw": "{{base_url}}/clubs/{{club_id}}/events",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "{{club_id}}", "events"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "{{club_id}}",
+                "events"
+              ]
             }
           }
         },
@@ -797,8 +1037,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{access_token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -806,8 +1052,12 @@
             },
             "url": {
               "raw": "{{base_url}}/clubs",
-              "host": ["{{base_url}}"],
-              "path": ["clubs"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs"
+              ]
             }
           }
         },
@@ -828,11 +1078,21 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/{{club_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "{{club_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "{{club_id}}"
+              ]
             }
           }
         },
@@ -853,11 +1113,22 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/{{club_id}}/leave",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "{{club_id}}", "leave"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "{{club_id}}",
+                "leave"
+              ]
             }
           }
         },
@@ -884,11 +1155,22 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/{{club_id}}/toggle-join",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "{{club_id}}", "toggle-join"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "{{club_id}}",
+                "toggle-join"
+              ]
             }
           }
         },
@@ -918,11 +1200,22 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/{{club_id}}/detail",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "{{club_id}}", "detail"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "{{club_id}}",
+                "detail"
+              ]
             }
           }
         },
@@ -949,11 +1242,23 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/events/{{event_id}}/toggle-register",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "events", "{{event_id}}", "toggle-register"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "events",
+                "{{event_id}}",
+                "toggle-register"
+              ]
             }
           }
         },
@@ -979,11 +1284,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/my",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "my"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "my"
+              ]
             }
           }
         },
@@ -1004,11 +1319,23 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/{{club_id}}/invite/{{friend_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "{{club_id}}", "invite", "{{friend_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "{{club_id}}",
+                "invite",
+                "{{friend_id}}"
+              ]
             }
           }
         },
@@ -1029,11 +1356,23 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/invitations/{{invitation_id}}/accept",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "invitations", "{{invitation_id}}", "accept"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "invitations",
+                "{{invitation_id}}",
+                "accept"
+              ]
             }
           }
         },
@@ -1054,11 +1393,22 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/clubs/invitations/{{invitation_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["clubs", "invitations", "{{invitation_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clubs",
+                "invitations",
+                "{{invitation_id}}"
+              ]
             }
           }
         }
@@ -1091,15 +1441,25 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -1127,11 +1487,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/stats",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "stats"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "stats"
+              ]
             }
           }
         },
@@ -1155,15 +1525,34 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/users?q=&page=1&limit=20",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "users"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ],
               "query": [
-                { "key": "q", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             }
           }
@@ -1194,8 +1583,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1203,8 +1598,13 @@
             },
             "url": {
               "raw": "{{base_url}}/admin/users",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "users"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
             }
           }
         },
@@ -1231,8 +1631,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1240,8 +1646,14 @@
             },
             "url": {
               "raw": "{{base_url}}/admin/users/{{admin_user_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "users", "{{admin_user_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{admin_user_id}}"
+              ]
             }
           }
         },
@@ -1265,14 +1677,30 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/activities?page=1&limit=20",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "activities"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "activities"
+              ],
               "query": [
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             }
           }
@@ -1303,8 +1731,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1312,8 +1746,13 @@
             },
             "url": {
               "raw": "{{base_url}}/admin/activities",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "activities"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "activities"
+              ]
             }
           }
         },
@@ -1340,8 +1779,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1349,8 +1794,14 @@
             },
             "url": {
               "raw": "{{base_url}}/admin/activities/{{admin_activity_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "activities", "{{admin_activity_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "activities",
+                "{{admin_activity_id}}"
+              ]
             }
           }
         },
@@ -1371,11 +1822,22 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/activities/{{admin_activity_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "activities", "{{admin_activity_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "activities",
+                "{{admin_activity_id}}"
+              ]
             }
           }
         },
@@ -1396,11 +1858,22 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/users/{{admin_user_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "users", "{{admin_user_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{admin_user_id}}"
+              ]
             }
           }
         },
@@ -1424,15 +1897,34 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/clubs?q=&page=1&limit=20",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "clubs"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs"
+              ],
               "query": [
-                { "key": "q", "value": "" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             }
           }
@@ -1463,8 +1955,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1472,8 +1970,13 @@
             },
             "url": {
               "raw": "{{base_url}}/admin/clubs",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "clubs"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs"
+              ]
             }
           }
         },
@@ -1499,8 +2002,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1508,8 +2017,14 @@
             },
             "url": {
               "raw": "{{base_url}}/admin/clubs/{{admin_club_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "clubs", "{{admin_club_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs",
+                "{{admin_club_id}}"
+              ]
             }
           }
         },
@@ -1530,13 +2045,204 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/admin/clubs/{{admin_club_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "clubs", "{{admin_club_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs",
+                "{{admin_club_id}}"
+              ]
             }
           }
+        },
+        {
+          "name": "Admin Bulk Delete Users",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/users/bulk-delete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "bulk-delete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ids\": [2]}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin Bulk Delete Activities",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/activities/bulk-delete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "activities",
+                "bulk-delete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ids\": [\"act-id\"]}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin Bulk Delete Clubs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/clubs/bulk-delete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs",
+                "bulk-delete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ids\": [1]}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin List Club Members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/clubs/{{club_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs",
+                "{{club_id}}",
+                "members"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin Add Club Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/clubs/{{club_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs",
+                "{{club_id}}",
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\": 2, \"role\": \"member\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin Remove Club Member",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/clubs/{{club_id}}/members/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "clubs",
+                "{{club_id}}",
+                "members",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -1568,11 +2274,21 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/progress/month",
-              "host": ["{{base_url}}"],
-              "path": ["progress", "month"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "progress",
+                "month"
+              ]
             }
           }
         },
@@ -1600,14 +2316,29 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/leaderboard?scope=global&limit=20",
-              "host": ["{{base_url}}"],
-              "path": ["leaderboard"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "leaderboard"
+              ],
               "query": [
-                { "key": "scope", "value": "global" },
-                { "key": "limit", "value": "20" }
+                {
+                  "key": "scope",
+                  "value": "global"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             }
           }
@@ -1643,8 +2374,42 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/gps-art/routes",
-              "host": ["{{base_url}}"],
-              "path": ["gps-art", "routes"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "gps-art",
+                "routes"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "10.8700",
+                  "disabled": true
+                },
+                {
+                  "key": "lon",
+                  "value": "106.8030",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "Thủ Đức",
+                  "disabled": true
+                },
+                {
+                  "key": "route_mode",
+                  "value": "low_traffic",
+                  "description": "shortest | low_traffic",
+                  "disabled": true
+                },
+                {
+                  "key": "target_distance_km",
+                  "value": "4.5",
+                  "description": "0.3..50.0",
+                  "disabled": true
+                }
+              ]
             }
           }
         },
@@ -1664,7 +2429,10 @@
                   "    pm.expect(json).to.have.property('distance_km');",
                   "    pm.expect(json).to.have.property('snapped');",
                   "    pm.expect(json).to.have.property('match_score');",
-                  "    pm.expect(json.points).to.be.an('array').and.have.length.at.least(2);",
+                  "    pm.expect(json).to.have.property('route_mode');",
+                  "    pm.expect(json).to.have.property('pruned_segments');",
+                  "    pm.expect(json).to.have.property('optimization_note');",
+                  "    pm.expect(json.points).to.be.an('array');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1674,16 +2442,24 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"points\": [\n    { \"lat\": 10.8700, \"lng\": 106.8030 },\n    { \"lat\": 10.8730, \"lng\": 106.8050 },\n    { \"lat\": 10.8750, \"lng\": 106.8080 }\n  ],\n  \"snap_to_road\": true,\n  \"name\": \"Tuyến Vẽ Tay Thủ Đức\",\n  \"city\": \"Thủ Đức\"\n}"
+              "raw": "{\n  \"points\": [\n    { \"lat\": 10.8700, \"lng\": 106.8030 },\n    { \"lat\": 10.8730, \"lng\": 106.8050 },\n    { \"lat\": 10.8750, \"lng\": 106.8080 }\n  ],\n  \"snap_to_road\": true,\n  \"name\": \"Tuyến Vẽ Tay Thủ Đức\",\n  \"city\": \"Thủ Đức\",\n  \"route_mode\": \"low_traffic\",\n  \"target_distance_km\": 4.5,\n  \"prune_redundant\": true\n}"
             },
             "url": {
               "raw": "{{base_url}}/gps-art/match-drawing",
-              "host": ["{{base_url}}"],
-              "path": ["gps-art", "match-drawing"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "gps-art",
+                "match-drawing"
+              ]
             }
           }
         }
@@ -1696,11 +2472,21 @@
           "name": "Get Conversations",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/chat/conversations",
-              "host": ["{{base_url}}"],
-              "path": ["chat", "conversations"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat",
+                "conversations"
+              ]
             }
           }
         },
@@ -1708,12 +2494,27 @@
           "name": "Get Messages",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/chat/messages?conversation_id={{conversation_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["chat", "messages"],
-              "query": [{ "key": "conversation_id", "value": "{{conversation_id}}" }]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "conversation_id",
+                  "value": "{{conversation_id}}"
+                }
+              ]
             }
           }
         },
@@ -1722,8 +2523,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1731,8 +2538,13 @@
             },
             "url": {
               "raw": "{{base_url}}/chat/messages",
-              "host": ["{{base_url}}"],
-              "path": ["chat", "messages"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat",
+                "messages"
+              ]
             }
           }
         },
@@ -1758,11 +2570,23 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/chat/conversations/{{conversation_id}}/read",
-              "host": ["{{base_url}}"],
-              "path": ["chat", "conversations", "{{conversation_id}}", "read"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat",
+                "conversations",
+                "{{conversation_id}}",
+                "read"
+              ]
             }
           }
         }
@@ -1775,11 +2599,20 @@
           "name": "Get Friends Overview",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/friends",
-              "host": ["{{base_url}}"],
-              "path": ["friends"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "friends"
+              ]
             }
           }
         },
@@ -1787,12 +2620,27 @@
           "name": "Search Friends",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/friends/search?q=",
-              "host": ["{{base_url}}"],
-              "path": ["friends", "search"],
-              "query": [{ "key": "q", "value": "" }]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "friends",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
             }
           }
         },
@@ -1800,11 +2648,22 @@
           "name": "Send Friend Request",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/friends/request/{{target_user_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["friends", "request", "{{target_user_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "friends",
+                "request",
+                "{{target_user_id}}"
+              ]
             }
           }
         },
@@ -1812,11 +2671,22 @@
           "name": "Accept Friend Request",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/friends/accept/{{requester_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["friends", "accept", "{{requester_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "friends",
+                "accept",
+                "{{requester_id}}"
+              ]
             }
           }
         },
@@ -1824,11 +2694,21 @@
           "name": "Remove Friendship",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/friends/{{target_user_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["friends", "{{target_user_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "friends",
+                "{{target_user_id}}"
+              ]
             }
           }
         }

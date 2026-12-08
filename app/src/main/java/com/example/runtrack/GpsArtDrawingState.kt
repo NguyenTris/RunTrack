@@ -167,7 +167,7 @@ class GpsArtDrawingState {
 
         fun isWithinRoadProximity(waypointDistancesMeters: List<Double>): Boolean =
             waypointDistancesMeters.isNotEmpty() &&
-                waypointDistancesMeters.max() <= 250.0 &&
-                waypointDistancesMeters.average() <= 120.0
+                waypointDistancesMeters.max() <= 65.0 &&
+                waypointDistancesMeters.average() <= 35.0
     }
 }

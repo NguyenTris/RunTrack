@@ -11,7 +11,13 @@ import {
   type ChartOptions,
 } from "chart.js";
 import { Bar, Line } from "react-chartjs-2";
-import { formatKm, formatNumber, formatShortDate, summarizeDailyStats } from "../core/formatters";
+import {
+  formatKm,
+  formatNumber,
+  formatPace,
+  formatShortDate,
+  summarizeDailyStats,
+} from "../core/formatters";
 import type { AdminDailyStat, AdminTopRunner } from "../core/types";
 
 ChartJS.register(
@@ -46,18 +52,12 @@ const BASE_OPTIONS: ChartOptions<"bar"> = {
   },
   scales: {
     x: {
-      ticks: {
-        color: "#9CA3AF",
-        font: { family: CHART_FONT_FAMILY, size: 11.5 },
-      },
+      ticks: { color: "#9CA3AF", font: { family: CHART_FONT_FAMILY, size: 11.5 } },
       grid: { color: "rgba(36, 41, 51, 0.75)" },
     },
     y: {
       beginAtZero: true,
-      ticks: {
-        color: "#9CA3AF",
-        font: { family: CHART_FONT_FAMILY, size: 11.5 },
-      },
+      ticks: { color: "#9CA3AF", font: { family: CHART_FONT_FAMILY, size: 11.5 } },
       grid: { color: "rgba(36, 41, 51, 0.75)" },
     },
   },
@@ -94,20 +94,26 @@ function buildRunsData(dailyStats: AdminDailyStat[]) {
         pointBorderWidth: 2,
         fill: true,
         tension: 0.35,
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        pointRadius: 3,
+        pointHoverRadius: 5,
       },
     ],
   };
 }
 
-export function DashboardCharts({ dailyStats }: { dailyStats: AdminDailyStat[] }) {
+export function DashboardCharts({
+  dailyStats,
+  periodDays,
+}: {
+  dailyStats: AdminDailyStat[];
+  periodDays: number;
+}) {
   const summary = summarizeDailyStats(dailyStats);
   return (
     <div className="charts-grid">
       <div className="card">
         <div className="section-title">
-          <span>Quãng đường 7 ngày gần nhất (km)</span>
+          <span>Quãng đường theo ngày ({periodDays} ngày)</span>
           <span className="muted tabular-nums">Tổng: {formatKm(summary.totalKm)}</span>
         </div>
         <div className="chart-box">
@@ -116,7 +122,7 @@ export function DashboardCharts({ dailyStats }: { dailyStats: AdminDailyStat[] }
       </div>
       <div className="card">
         <div className="section-title">
-          <span>Số buổi chạy 7 ngày gần nhất</span>
+          <span>Số buổi chạy theo ngày ({periodDays} ngày)</span>
           <span className="muted tabular-nums">Tổng: {formatNumber(summary.totalRuns)} buổi</span>
         </div>
         <div className="chart-box">
@@ -131,21 +137,27 @@ function RunnerRow({
   runner,
   rank,
   topDistance,
+  onSelectRunner,
 }: {
   runner: AdminTopRunner;
   rank: number;
   topDistance: number;
+  onSelectRunner: (userId: number) => void;
 }) {
   const pct = Math.round((runner.total_distance_km / topDistance) * 100);
   return (
     <tr>
       <td style={{ fontWeight: 700, color: rank === 1 ? "var(--accent)" : undefined }}>#{rank}</td>
       <td>
-        <div style={{ fontWeight: 600 }}>{runner.full_name}</div>
+        <button type="button" className="link-btn" onClick={() => onSelectRunner(runner.user_id)}>
+          {runner.full_name}
+        </button>
         <div className="muted">{runner.email}</div>
       </td>
       <td>{formatNumber(runner.activities_count)}</td>
       <td style={{ fontWeight: 600 }}>{formatKm(runner.total_distance_km)}</td>
+      <td>{formatPace(runner.avg_pace_seconds)}</td>
+      <td>{formatNumber(runner.total_calories)} kcal</td>
       <td>
         <div className="progress-track">
           <div className="progress-fill" style={{ width: `${pct}%` }} />
@@ -155,15 +167,22 @@ function RunnerRow({
   );
 }
 
-export function TopRunnersTable({ runners }: { runners: AdminTopRunner[] }) {
+export function TopRunnersTable({
+  runners,
+  onSelectRunner,
+}: {
+  runners: AdminTopRunner[];
+  onSelectRunner: (userId: number) => void;
+}) {
   const topDistance = Math.max(1, ...runners.map((r) => r.total_distance_km));
   return (
     <div className="card">
       <div className="section-title" style={{ marginBottom: 14 }}>
-        <span>Bảng xếp hạng Top 5 Runners</span>
+        <span>Bảng xếp hạng Top Runners trong kỳ</span>
+        <span className="muted" style={{ fontSize: 12 }}>Bấm tên để xem buổi chạy</span>
       </div>
       {runners.length === 0 ? (
-        <p className="muted">Chưa có dữ liệu buổi chạy.</p>
+        <p className="muted">Chưa có buổi chạy nào trong khoảng thời gian đã chọn.</p>
       ) : (
         <div className="table-wrap" style={{ border: "none" }}>
           <table>
@@ -172,13 +191,21 @@ export function TopRunnersTable({ runners }: { runners: AdminTopRunner[] }) {
                 <th>#</th>
                 <th>Vận động viên</th>
                 <th>Số buổi</th>
-                <th>Tổng quãng đường</th>
-                <th style={{ width: "30%" }}>Tiến độ tương đối</th>
+                <th>Quãng đường</th>
+                <th>Pace TB</th>
+                <th>Calories</th>
+                <th style={{ width: "22%" }}>Tương đối</th>
               </tr>
             </thead>
             <tbody>
               {runners.map((r, i) => (
-                <RunnerRow key={r.user_id} runner={r} rank={i + 1} topDistance={topDistance} />
+                <RunnerRow
+                  key={r.user_id}
+                  runner={r}
+                  rank={i + 1}
+                  topDistance={topDistance}
+                  onSelectRunner={onSelectRunner}
+                />
               ))}
             </tbody>
           </table>

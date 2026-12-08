@@ -27,6 +27,7 @@ import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 object GpsArtMapHelper {
@@ -197,13 +198,66 @@ object GpsArtMapHelper {
 
     fun fallbackRoutes(): List<GpsArtRouteDto> = emptyList()
 
-    suspend fun fetchAreaAndRoutes(context: Context, lat: Double, lon: Double): Pair<String, List<GpsArtRouteDto>> {
+    suspend fun fetchAreaAndRoutes(
+        context: Context,
+        lat: Double,
+        lon: Double,
+        routeMode: String = GpsArtRouteOptimizer.MODE_SHORTEST,
+        targetDistanceKm: Double? = null
+    ): Pair<String, List<GpsArtRouteDto>> {
         val area = withContext(Dispatchers.IO) { DeviceLocationHelper.resolveAreaLabel(context, lat, lon) }
-        val loaded = withContext(Dispatchers.IO) {
-            runCatching { ApiClient.instance.getGpsArtRoutes(lat = null, lon = null, city = area) }
-                .getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
+        val normalizedMode = if (routeMode == GpsArtRouteOptimizer.MODE_LOW_TRAFFIC) {
+            GpsArtRouteOptimizer.MODE_LOW_TRAFFIC
+        } else {
+            GpsArtRouteOptimizer.MODE_SHORTEST
         }
-        return area to GpsArtRouteEditorHelper.mergeSavedAndLoaded(SavedGpsRouteStore.getSavedRoutes(context), loaded)
+        val validTarget = targetDistanceKm?.takeIf { GpsArtRouteOptimizer.isValidTargetDistanceKm(it) }
+        val serverRoutes = withContext(Dispatchers.IO) {
+            runCatching {
+                ApiClient.instance.getGpsArtRoutes(
+                    lat = lat,
+                    lon = lon,
+                    city = area,
+                    routeMode = normalizedMode,
+                    targetDistanceKm = validTarget
+                )
+            }.getOrNull()?.takeIf { it.isSuccessful }?.body().orEmpty()
+        }
+        val loaded = if (validTarget != null && serverRoutes.none { it.id == "100" }) {
+            val directTarget = withContext(Dispatchers.IO) {
+                OsrmDirectSuggestClient.suggestTargetLoopRoute(lat, lon, area, validTarget, normalizedMode)
+            }
+            if (directTarget != null) listOf(directTarget) + serverRoutes else serverRoutes
+        } else {
+            serverRoutes
+        }
+        val saved = SavedGpsRouteStore.getSavedRoutes(context)
+        val merged = if (loaded.isNotEmpty()) {
+            GpsArtRouteEditorHelper.mergeSavedAndLoaded(loaded, saved)
+        } else {
+            saved
+        }
+        return area to merged
+    }
+
+    fun configureMapGestures(map: GoogleMap, enabled: Boolean) {
+        map.uiSettings.apply {
+            isZoomControlsEnabled = false
+            isZoomGesturesEnabled = enabled
+            isScrollGesturesEnabled = enabled
+            isScrollGesturesEnabledDuringRotateOrZoom = enabled
+            isRotateGesturesEnabled = enabled
+            isTiltGesturesEnabled = false
+        }
+    }
+
+    fun applyMapTransform(map: GoogleMap, zoomDelta: Float, scrollDx: Float, scrollDy: Float) {
+        if (abs(scrollDx) > 0.5f || abs(scrollDy) > 0.5f) {
+            map.moveCamera(CameraUpdateFactory.scrollBy(scrollDx, scrollDy))
+        }
+        if (abs(zoomDelta) > 0.005f) {
+            map.moveCamera(CameraUpdateFactory.zoomBy(zoomDelta))
+        }
     }
 
     fun buildTrackingIntent(context: Context, route: GpsArtRouteDto?, gson: Gson): Intent =

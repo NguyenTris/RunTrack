@@ -105,8 +105,10 @@ def test_admin_users_crud_and_self_delete_guard(client, db_session):
 
     listed = client.get("/admin/users?q=new.runner&page=1&limit=10", headers=headers)
     assert listed.status_code == 200
-    assert len(listed.json()) == 1
-    assert listed.json()[0]["id"] == user_id
+    body = listed.json()
+    assert body["total"] == 1
+    assert len(body["items"]) == 1
+    assert body["items"][0]["id"] == user_id
 
     updated = client.put(
         f"/admin/users/{user_id}",
@@ -153,8 +155,10 @@ def test_admin_activities_crud_filter_and_validation(client, db_session):
 
     filtered = client.get(f"/admin/activities?user_id={runner.id}", headers=headers)
     assert filtered.status_code == 200
-    assert len(filtered.json()) == 1
-    assert filtered.json()[0]["id"] == act_id
+    body = filtered.json()
+    assert body["total"] == 1
+    assert len(body["items"]) == 1
+    assert body["items"][0]["id"] == act_id
 
     updated = client.put(
         f"/admin/activities/{act_id}",
@@ -197,7 +201,8 @@ def test_admin_clubs_crud_and_duplicate_guard(client, db_session):
 
     listed = client.get("/admin/clubs?q=Saigon", headers=headers)
     assert listed.status_code == 200
-    assert len(listed.json()) == 1
+    assert listed.json()["total"] == 1
+    assert len(listed.json()["items"]) == 1
 
     updated = client.put(
         f"/admin/clubs/{club_id}",
