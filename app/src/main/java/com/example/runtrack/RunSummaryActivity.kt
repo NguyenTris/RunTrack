@@ -54,6 +54,59 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
         const val EXTRA_CALORIES = "EXTRA_CALORIES"
         const val EXTRA_AVG_HEART_RATE = "EXTRA_AVG_HEART_RATE"
         const val EXTRA_ROUTE_POINTS_JSON = "EXTRA_ROUTE_POINTS_JSON"
+
+        enum class SummaryMapMode {
+            POLYLINE_ROUTE,
+            SINGLE_POINT_MARKER,
+            INDOOR_PLACEHOLDER,
+            NO_GPS_PLACEHOLDER
+        }
+
+        data class SummaryMapUiState(
+            val mode: SummaryMapMode,
+            val showGoogleMap: Boolean,
+            val gpsBadgeText: String,
+            val routeNameText: String,
+            val placeholderMessage: String?
+        )
+
+        fun resolveSummaryMapUiState(
+            activityType: String,
+            title: String,
+            routePoints: List<RoutePointDto>?
+        ): SummaryMapUiState {
+            val isTreadmill = activityType.lowercase(Locale.ROOT).contains("máy")
+            if (isTreadmill) {
+                return SummaryMapUiState(
+                    mode = SummaryMapMode.INDOOR_PLACEHOLDER,
+                    showGoogleMap = false,
+                    gpsBadgeText = "NO GPS ROUTE",
+                    routeNameText = "MÁY CHẠY BỘ",
+                    placeholderMessage = "MÁY CHẠY BỘ TRONG NHÀ"
+                )
+            }
+            if (routePoints.isNullOrEmpty()) {
+                return SummaryMapUiState(
+                    mode = SummaryMapMode.NO_GPS_PLACEHOLDER,
+                    showGoogleMap = false,
+                    gpsBadgeText = "NO GPS ROUTE",
+                    routeNameText = "KHÔNG CÓ LỘ TRÌNH GPS",
+                    placeholderMessage = "BUỔI CHẠY KHÔNG CÓ GPS"
+                )
+            }
+            val mode = if (routePoints.size >= 2) {
+                SummaryMapMode.POLYLINE_ROUTE
+            } else {
+                SummaryMapMode.SINGLE_POINT_MARKER
+            }
+            return SummaryMapUiState(
+                mode = mode,
+                showGoogleMap = true,
+                gpsBadgeText = "GPS LOCKED",
+                routeNameText = title.uppercase(Locale.getDefault()),
+                placeholderMessage = null
+            )
+        }
     }
 
     private lateinit var rvLapSplits: RecyclerView
@@ -130,58 +183,65 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
         val map = googleMap ?: return
         val mapContainer = findViewById<View>(R.id.map_container_summary)
         val ivMap = findViewById<ImageView>(R.id.iv_map_route)
+        val uiState = resolveSummaryMapUiState(item.activity_type, item.title, item.route_points)
 
-        val pts = item.route_points
-        val isTreadmill = item.activity_type.lowercase().contains("máy")
-
-        if (!isTreadmill && !pts.isNullOrEmpty() && pts.size >= 2) {
-            mapContainer?.visibility = View.VISIBLE
-            ivMap?.visibility = View.GONE
-
-            map.clear()
-            val latLngs = pts.map { LatLng(it.lat, it.lng) }
-
-            // Glow background polyline
-            map.addPolyline(
-                PolylineOptions()
-                    .addAll(latLngs)
-                    .color(Color.parseColor("#40FF5722"))
-                    .width(16f)
-                    .geodesic(true)
-            )
-
-            // Primary route polyline
-            map.addPolyline(
-                PolylineOptions()
-                    .addAll(latLngs)
-                    .color(Color.parseColor("#FF5722"))
-                    .width(8f)
-                    .geodesic(true)
-            )
-
-            // Start marker
-            map.addMarker(
-                MarkerOptions()
-                    .position(latLngs.first())
-                    .title("Xuất phát")
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN))
-            )
-
-            // Finish marker
-            map.addMarker(
-                MarkerOptions()
-                    .position(latLngs.last())
-                    .title("Đích đến")
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
-            )
-
-            GpsArtMapHelper.zoomToPoints(map, latLngs, 80)
-        } else {
+        if (!uiState.showGoogleMap) {
             mapContainer?.visibility = View.GONE
             ivMap?.visibility = View.VISIBLE
-            val msg = if (isTreadmill) "MÁY CHẠY BỘ TRONG NHÀ" else "BUỔI CHẠY KHÔNG CÓ GPS"
-            ivMap?.setImageBitmap(drawIndoorOrNoGpsBitmap(msg))
+            ivMap?.setImageBitmap(drawIndoorOrNoGpsBitmap(uiState.placeholderMessage ?: "BUỔI CHẠY KHÔNG CÓ GPS"))
+            return
         }
+
+        mapContainer?.visibility = View.VISIBLE
+        ivMap?.visibility = View.GONE
+        map.clear()
+
+        val latLngs = item.route_points.orEmpty().map { LatLng(it.lat, it.lng) }
+        if (uiState.mode == SummaryMapMode.POLYLINE_ROUTE) {
+            renderPolylineOnMap(map, latLngs)
+        } else {
+            renderSingleStartPointOnMap(map, latLngs.first())
+        }
+    }
+
+    private fun renderPolylineOnMap(map: GoogleMap, latLngs: List<LatLng>) {
+        map.addPolyline(
+            PolylineOptions()
+                .addAll(latLngs)
+                .color(Color.parseColor("#40FF5722"))
+                .width(16f)
+                .geodesic(true)
+        )
+        map.addPolyline(
+            PolylineOptions()
+                .addAll(latLngs)
+                .color(Color.parseColor("#FF5722"))
+                .width(8f)
+                .geodesic(true)
+        )
+        map.addMarker(
+            MarkerOptions()
+                .position(latLngs.first())
+                .title("Xuất phát")
+                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN))
+        )
+        map.addMarker(
+            MarkerOptions()
+                .position(latLngs.last())
+                .title("Đích đến")
+                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
+        )
+        GpsArtMapHelper.zoomToPoints(map, latLngs, 80)
+    }
+
+    private fun renderSingleStartPointOnMap(map: GoogleMap, startLatLng: LatLng) {
+        map.addMarker(
+            MarkerOptions()
+                .position(startLatLng)
+                .title("Vị trí xuất phát")
+                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN))
+        )
+        map.moveCamera(CameraUpdateFactory.newLatLngZoom(startLatLng, 16f))
     }
 
     override fun onResume() {
@@ -368,13 +428,9 @@ class RunSummaryActivity : BaseActivity(), OnMapReadyCallback {
         tvRouteDist?.text = "LỘ TRÌNH $distValStr $unitUpperStr"
         tvFinishStatus?.text = "HOÀN THÀNH"
 
-        if (!item.activity_type.lowercase().contains("máy") && !item.route_points.isNullOrEmpty() && item.route_points.size >= 2) {
-            tvGpsStatus?.text = "GPS LOCKED"
-            tvRouteName?.text = item.title.uppercase()
-        } else {
-            tvGpsStatus?.text = "NO GPS ROUTE"
-            tvRouteName?.text = if (item.activity_type.lowercase().contains("máy")) "MÁY CHẠY BỘ" else "KHÔNG CÓ LỘ TRÌNH GPS"
-        }
+        val mapUiState = resolveSummaryMapUiState(item.activity_type, item.title, item.route_points)
+        tvGpsStatus?.text = mapUiState.gpsBadgeText
+        tvRouteName?.text = mapUiState.routeNameText
         renderMapRoute(item)
 
         // Distance & Grid Stats

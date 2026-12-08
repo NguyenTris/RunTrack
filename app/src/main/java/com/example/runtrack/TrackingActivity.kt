@@ -5,10 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.util.Log
 import android.view.View
@@ -21,6 +26,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.runtrack.navigation.NavigationUpdate
+import com.example.runtrack.navigation.RouteNavigationEngine
+import com.example.runtrack.navigation.TrackingNavigationOverlayHelper
+import com.example.runtrack.navigation.VoiceGuidanceManager
 import com.example.runtrack.network.ApiClient
 import com.example.runtrack.network.model.dashboard.ActivityCreateRequest
 import com.example.runtrack.network.model.dashboard.RoutePointDto
@@ -30,9 +39,11 @@ import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.JointType
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
+import com.google.android.gms.maps.model.RoundCap
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.gson.Gson
@@ -100,12 +111,51 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     private var routeName: String? = null
     private var guidePoints: List<RoutePointDto> = emptyList()
 
+    // Turn-by-turn navigation & voice guidance
+    private var navEngine: RouteNavigationEngine? = null
+    private var voiceGuidance: VoiceGuidanceManager? = null
+    private val navOverlay = TrackingNavigationOverlayHelper()
+    private var lastNavUpdate: NavigationUpdate? = null
+    private var isFollowHeadingEnabled = true
+    private var hasSpokenStartNavigation = false
+
+    // Smooth compass heading via Rotation Vector sensor
+    private var sensorManager: SensorManager? = null
+    private var rotationSensor: Sensor? = null
+    private var compassBearing: Float = 0f
+    private var hasCompassReading = false
+    private var lastCompassUiUpdateMs = 0L
+    private val rotationMatrix = FloatArray(9)
+    private val orientationAngles = FloatArray(3)
+    private val compassSensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+            SensorManager.getOrientation(rotationMatrix, orientationAngles)
+            val rawDegrees = ((Math.toDegrees(orientationAngles[0].toDouble()) + 360.0) % 360.0).toFloat()
+            if (!hasCompassReading) {
+                compassBearing = rawDegrees
+                hasCompassReading = true
+            } else {
+                var delta = rawDegrees - compassBearing
+                if (delta > 180f) delta -= 360f
+                if (delta < -180f) delta += 360f
+                compassBearing = (compassBearing + delta * 0.2f + 360f) % 360f
+            }
+            refreshPuckFromCompassIfStationary()
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
     // Real GPS Tracking variables
     private var locationManager: LocationManager? = null
     private var locationListener: LocationListener? = null
     private var lastRealLocation: Location? = null
+    private var latestNavigationLocation: Location? = null
     private var totalRealDistanceMeters = 0.0
     private val recordedPoints: MutableList<RoutePointDto> = mutableListOf()
+    private val gpsTrackFilter = GpsTrackFilter()
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -133,6 +183,8 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         initTextToSpeech()
 
         locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
         if (com.example.runtrack.util.HudConfigManager.getKeepScreenOn(this)) {
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -143,13 +195,41 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
         applyWindowInsets()
         initActiveSessionOrParseExtras()
+        initNavigationComponents()
         initViews()
         attachGoogleMap()
         updateLiveMetricsUi()
         startRunTimer()
     }
 
+    private fun initNavigationComponents() {
+        navEngine = if (guidePoints.size >= 2) {
+            RouteNavigationEngine(guidePoints, routeName)
+        } else {
+            null
+        }
+        voiceGuidance = VoiceGuidanceManager(this, initialEnabled = true)
+    }
+
     private fun initActiveSessionOrParseExtras() {
+        if (intent.hasExtra(EXTRA_ROUTE_POINTS_JSON)) {
+            val incomingPoints = parsePointsJson(intent.getStringExtra(EXTRA_ROUTE_POINTS_JSON))
+            if (incomingPoints.isNotEmpty()) {
+                ActiveRunManager.clearRun()
+                isPaused = false
+                isAutoPaused = false
+                elapsedSeconds = 0
+                totalRealDistanceMeters = 0.0
+                recordedPoints.clear()
+                lastRealLocation = null
+                latestNavigationLocation = null
+                gpsTrackFilter.reset()
+                parseRouteExtras()
+                ActiveRunManager.startNewRun(routeName, guidePoints)
+                return
+            }
+        }
+
         if (ActiveRunManager.hasActiveRun()) {
             isPaused = ActiveRunManager.isPaused
             isAutoPaused = ActiveRunManager.isAutoPaused
@@ -170,16 +250,35 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         loadRunPreferences()
         setupHudSubCards()
         updateLiveMetricsUi()
+        registerCompassSensor()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        unregisterCompassSensor()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        unregisterCompassSensor()
         stopLocationUpdates()
         timerJob?.cancel()
+
+        voiceGuidance?.shutdown()
+        voiceGuidance = null
 
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
+    }
+
+    private fun registerCompassSensor() {
+        val sensor = rotationSensor ?: return
+        sensorManager?.registerListener(compassSensorListener, sensor, SensorManager.SENSOR_DELAY_UI)
+    }
+
+    private fun unregisterCompassSensor() {
+        sensorManager?.unregisterListener(compassSensorListener)
     }
 
     private fun loadRunPreferences() {
@@ -189,6 +288,7 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         audioCueInterval = intervalStr.toDoubleOrNull() ?: 1.0
 
         gpsAccuracyMode = prefs.getString("gps_accuracy_mode", "BALANCED_STREET") ?: "BALANCED_STREET"
+        gpsTrackFilter.updateAccuracyMode(gpsAccuracyMode)
         isAutoPauseEnabled = prefs.getBoolean("auto_pause_enabled", true)
         unitSystem = prefs.getString("unit_system", "METRIC") ?: "METRIC"
         isImperial = UnitUtils.isImperial(this)
@@ -229,12 +329,16 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
     private fun parseRouteExtras() {
         routeName = intent.getStringExtra(EXTRA_ROUTE_NAME)
-        val pointsJson = intent.getStringExtra(EXTRA_ROUTE_POINTS_JSON) ?: return
-        try {
+        guidePoints = parsePointsJson(intent.getStringExtra(EXTRA_ROUTE_POINTS_JSON))
+    }
+
+    private fun parsePointsJson(pointsJson: String?): List<RoutePointDto> {
+        if (pointsJson.isNullOrBlank()) return emptyList()
+        return try {
             val type = object : TypeToken<List<RoutePointDto>>() {}.type
-            guidePoints = Gson().fromJson<List<RoutePointDto>>(pointsJson, type).orEmpty()
+            Gson().fromJson<List<RoutePointDto>>(pointsJson, type).orEmpty()
         } catch (_: Exception) {
-            guidePoints = emptyList()
+            emptyList()
         }
     }
 
@@ -295,7 +399,16 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             googleMap?.animateCamera(CameraUpdateFactory.zoomOut())
         }
         findViewById<View>(R.id.btn_map_location)?.setOnClickListener {
-            moveToCurrentRealLocation()
+            enableFollowHeadingAndRecenter()
+        }
+        findViewById<View>(R.id.btn_toggle_voice_nav)?.setOnClickListener {
+            val enabled = voiceGuidance?.toggle() ?: false
+            refreshNavBannerUi()
+            val msg = if (enabled) "Đã bật hướng dẫn giọng nói" else "Đã tắt hướng dẫn giọng nói"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+        findViewById<View>(R.id.btn_toggle_follow_heading)?.setOnClickListener {
+            enableFollowHeadingAndRecenter()
         }
     }
 
@@ -312,23 +425,44 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
         map.uiSettings.isZoomControlsEnabled = false
+        map.uiSettings.isCompassEnabled = true
+        map.uiSettings.isRotateGesturesEnabled = true
+        map.uiSettings.isTiltGesturesEnabled = true
 
-        if (guidePoints.isNotEmpty()) {
-            val guideLatLngs = guidePoints.map { LatLng(it.lat, it.lng) }
-            map.addPolyline(
-                PolylineOptions()
-                    .addAll(guideLatLngs)
-                    .color(Color.parseColor("#66FFFFFF"))
-                    .width(8f)
-                    .geodesic(true)
-            )
-            GpsArtMapHelper.zoomToPoints(map, guideLatLngs, 96)
+        map.setOnCameraMoveStartedListener { reason ->
+            if (reason == GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE && isFollowHeadingEnabled) {
+                isFollowHeadingEnabled = false
+                refreshNavBannerUi()
+            }
         }
+
+        if (guidePoints.size >= 2) {
+            navOverlay.renderGuideRoute(map, guidePoints)
+            findViewById<View>(R.id.card_nav_banner)?.visibility = View.VISIBLE
+            val engine = navEngine
+            if (engine != null) {
+                lastNavUpdate = engine.initialBannerUpdate()
+                refreshNavBannerUi()
+                if (!hasSpokenStartNavigation) {
+                    hasSpokenStartNavigation = true
+                    voiceGuidance?.speakStartNavigation(routeName, engine.totalRouteMeters)
+                }
+            }
+            GpsArtMapHelper.zoomToPoints(map, guidePoints.map { LatLng(it.lat, it.lng) }, 96)
+        } else if (guidePoints.isNotEmpty()) {
+            GpsArtMapHelper.zoomToPoints(map, guidePoints.map { LatLng(it.lat, it.lng) }, 96)
+        }
+
+        scheduleMapPaddingUpdate(map)
 
         livePolyline = map.addPolyline(
             PolylineOptions()
-                .color(GpsArtMapHelper.NEON_GREEN)
-                .width(12f)
+                .color(Color.parseColor("#22C55E"))
+                .width(14f)
+                .startCap(RoundCap())
+                .endCap(RoundCap())
+                .jointType(JointType.ROUND)
+                .zIndex(4f)
                 .geodesic(true)
         )
         syncLivePolyline()
@@ -344,6 +478,50 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                 )
             )
         }
+    }
+
+    private fun scheduleMapPaddingUpdate(map: GoogleMap) {
+        val root = findViewById<View>(R.id.root_layout_tracking) ?: return
+        root.post {
+            val navBanner = findViewById<View>(R.id.card_nav_banner)
+            val topBar = findViewById<View>(R.id.layout_top_bar_tracking)
+            val bottomDashboard = findViewById<View>(R.id.card_bottom_dashboard)
+            val extraPadPx = (8 * resources.displayMetrics.density).roundToInt()
+
+            val topAnchorBottom = if (navBanner != null && navBanner.visibility == View.VISIBLE && navBanner.bottom > 0) {
+                navBanner.bottom
+            } else {
+                topBar?.bottom ?: 0
+            }
+            val topPadPx = maxOf(0, topAnchorBottom + extraPadPx)
+            val bottomPadPx = bottomDashboard?.height ?: 0
+            map.setPadding(0, topPadPx, 0, bottomPadPx)
+        }
+    }
+
+    private fun refreshNavBannerUi() {
+        val root = findViewById<View>(R.id.root_layout_tracking) ?: return
+        val update = lastNavUpdate ?: return
+        val voiceEnabled = voiceGuidance?.isEnabled ?: false
+        navOverlay.bindNavigationBanner(root, update, voiceEnabled, isFollowHeadingEnabled)
+    }
+
+    private fun resolveActiveBearing(location: Location?, recommendedBearing: Float? = null): Float {
+        if (location != null && location.hasBearing() && location.speed >= 1.2f) {
+            return location.bearing
+        }
+        if (hasCompassReading) return compassBearing
+        return recommendedBearing ?: 0f
+    }
+
+    private fun refreshPuckFromCompassIfStationary() {
+        val map = googleMap ?: return
+        val loc = latestNavigationLocation ?: lastRealLocation ?: return
+        if (loc.hasSpeed() && loc.speed >= 1.2f) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastCompassUiUpdateMs < 150L) return
+        lastCompassUiUpdateMs = now
+        navOverlay.updateNavigationPuck(map, loc.latitude, loc.longitude, compassBearing)
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -369,9 +547,15 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val lastGps = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
             val lastNet = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             val initialLoc = lastGps ?: lastNet
-            if (initialLoc != null && lastRealLocation == null) {
-                val initLatLng = LatLng(initialLoc.latitude, initialLoc.longitude)
-                googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(initLatLng, 16.5f))
+            if (initialLoc != null && latestNavigationLocation == null) {
+                latestNavigationLocation = initialLoc
+                val bearing = resolveActiveBearing(initialLoc, lastNavUpdate?.recommendedBearing)
+                googleMap?.let { map ->
+                    navOverlay.updateNavigationPuck(map, initialLoc.latitude, initialLoc.longitude, bearing)
+                    if (isFollowHeadingEnabled) {
+                        navOverlay.animateNavigationCamera(map, initialLoc.latitude, initialLoc.longitude, bearing)
+                    }
+                }
             }
 
             locationListener = object : LocationListener {
@@ -403,14 +587,6 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
                     locationListener!!
                 )
             }
-            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                lm.requestLocationUpdates(
-                    LocationManager.NETWORK_PROVIDER,
-                    finalGpsInterval * 2,
-                    2.0f,
-                    locationListener!!
-                )
-            }
         } catch (e: SecurityException) {
             Log.e("TrackingActivity", "Lỗi mở luồng cập nhật GPS: ${e.message}", e)
         }
@@ -428,81 +604,101 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
     }
 
     private fun onRealLocationReceived(location: Location) {
-        // Filter out low accuracy fixes (> 30 meters)
-        if (location.hasAccuracy() && location.accuracy > 30.0f) {
-            Log.d("TrackingActivity", "Bỏ qua vị trí do sai số GPS lớn: ${location.accuracy}m")
+        if (location.provider == LocationManager.NETWORK_PROVIDER) {
+            if (lastRealLocation == null && (!location.hasAccuracy() || location.accuracy <= 50.0f)) {
+                latestNavigationLocation = location
+                updateTurnByTurnNavigation(location)
+            }
             return
         }
 
-        val newLatLng = LatLng(location.latitude, location.longitude)
-
-        if (recordedPoints.isEmpty() && guidePoints.isEmpty()) {
-            googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(newLatLng, 16.5f))
+        val fix = GpsFix(
+            lat = location.latitude,
+            lng = location.longitude,
+            accuracyMeters = if (location.hasAccuracy()) location.accuracy else 0f,
+            timeMs = location.time,
+            speedMps = if (location.hasSpeed()) location.speed else 0f,
+            hasSpeed = location.hasSpeed(),
+            provider = location.provider.orEmpty()
+        )
+        val result = gpsTrackFilter.evaluate(fix, isAutoPaused, commitRecordedPoint = false)
+        if (!result.validForNavigation) {
+            Log.d("TrackingActivity", "Bỏ qua GPS fix (${result.rejectReason}): acc=${fix.accuracyMeters}m")
+            return
         }
 
-        if (isAutoPauseEnabled && !isPaused && !isStopping) {
-            val speedKmh = if (location.hasSpeed()) {
-                location.speed * 3.6f
-            } else {
-                val prev = lastRealLocation
-                if (prev != null && location.time > prev.time) {
-                    val dist = prev.distanceTo(location)
-                    val sec = (location.time - prev.time) / 1000.0
-                    (dist / sec * 3.6).toFloat()
-                } else {
-                    0f
-                }
-            }
+        latestNavigationLocation = location
+        updateTurnByTurnNavigation(location)
 
-            if (speedKmh < 1.0f && !isAutoPaused) {
+        if (isAutoPauseEnabled && !isPaused && !isStopping) {
+            applyAutoPauseAction(result.autoPauseAction)
+        }
+
+        val canRecordPoint = !isPaused && !isStopping && (!isAutoPaused || recordedPoints.isEmpty())
+        if (canRecordPoint && result.acceptedForTrack) {
+            gpsTrackFilter.commitRecordedFix(fix)
+            recordValidatedLocation(location, result.distanceDeltaMeters)
+        }
+    }
+
+    private fun applyAutoPauseAction(action: AutoPauseAction) {
+        when (action) {
+            AutoPauseAction.PAUSE -> if (!isAutoPaused) {
                 isAutoPaused = true
                 ActiveRunManager.isAutoPaused = true
                 Toast.makeText(this, "Tự động dừng (Vận tốc < 1.0 km/h)", Toast.LENGTH_SHORT).show()
-            } else if (speedKmh >= 1.5f && isAutoPaused) {
+            }
+            AutoPauseAction.RESUME -> if (isAutoPaused) {
                 isAutoPaused = false
                 ActiveRunManager.isAutoPaused = false
                 Toast.makeText(this, "Tự động tiếp tục...", Toast.LENGTH_SHORT).show()
             }
+            AutoPauseAction.NONE -> Unit
         }
+    }
 
-        if (!isPaused && !isAutoPaused && !isStopping) {
-            val previousLoc = lastRealLocation
-            if (previousLoc != null) {
-                val distDeltaMeters = previousLoc.distanceTo(location)
-                val timeDeltaSec = (location.time - previousLoc.time) / 1000.0
-                val speedMs = if (timeDeltaSec > 0) distDeltaMeters / timeDeltaSec else 0.0
+    private fun recordValidatedLocation(location: Location, distanceDeltaMeters: Double) {
+        if (recordedPoints.isNotEmpty()) {
+            totalRealDistanceMeters += distanceDeltaMeters
+        }
+        recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
+        lastRealLocation = location
 
-                // Filter out GPS spikes (teleportation > 80m with speed > 15 m/s or 54 km/h)
-                if (distDeltaMeters > 80.0 && speedMs > 15.0) {
-                    Log.w("TrackingActivity", "Phát hiện GPS spike/teleport ($distDeltaMeters m, $speedMs m/s), bỏ qua điểm này.")
-                    return
-                }
+        ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
+        ActiveRunManager.recordedPoints.clear()
+        ActiveRunManager.recordedPoints.addAll(recordedPoints)
 
-                if (distDeltaMeters >= 2.0) {
-                    totalRealDistanceMeters += distDeltaMeters.toDouble()
-                    recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
-                    lastRealLocation = location
+        syncLivePolyline()
+        updateLiveMetricsUi()
+    }
 
-                    ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
-                    ActiveRunManager.recordedPoints.clear()
-                    ActiveRunManager.recordedPoints.addAll(recordedPoints)
+    private fun updateTurnByTurnNavigation(location: Location) {
+        if (isStopping) return
+        val gpsBearing = if (location.hasBearing() && location.speed >= 1.2f) location.bearing else null
+        val speedMps = if (location.hasSpeed()) location.speed else 0f
+        val update = navEngine?.updateLocation(location.latitude, location.longitude, gpsBearing, speedMps)
 
-                    syncLivePolyline()
-                    googleMap?.animateCamera(CameraUpdateFactory.newLatLng(newLatLng))
-                }
-            } else {
-                lastRealLocation = location
-                recordedPoints.add(RoutePointDto(location.latitude, location.longitude))
-
-                ActiveRunManager.totalRealDistanceMeters = totalRealDistanceMeters
-                ActiveRunManager.recordedPoints.clear()
-                ActiveRunManager.recordedPoints.addAll(recordedPoints)
-
-                syncLivePolyline()
-                googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(newLatLng, 16.5f))
+        val activeBearing = resolveActiveBearing(location, update?.recommendedBearing)
+        googleMap?.let { map ->
+            navOverlay.updateNavigationPuck(map, location.latitude, location.longitude, activeBearing)
+            if (isFollowHeadingEnabled) {
+                navOverlay.animateNavigationCamera(map, location.latitude, location.longitude, activeBearing)
             }
-            updateLiveMetricsUi()
         }
+
+        if (update != null) {
+            lastNavUpdate = update
+            refreshNavBannerUi()
+            update.speechText?.let { speech ->
+                voiceGuidance?.speak(speech, priority = update.isOffRoute || update.hasArrived)
+            }
+        }
+    }
+
+    private fun enableFollowHeadingAndRecenter() {
+        isFollowHeadingEnabled = true
+        refreshNavBannerUi()
+        moveToCurrentRealLocation()
     }
 
     private fun moveToCurrentRealLocation() {
@@ -518,17 +714,21 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
 
         val lm = locationManager
         val currentLoc = try {
-            lastRealLocation 
+            latestNavigationLocation
+                ?: lastRealLocation
                 ?: lm?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: lm?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
         } catch (e: SecurityException) {
-            lastRealLocation
+            latestNavigationLocation ?: lastRealLocation
         }
 
         if (currentLoc != null) {
-            lastRealLocation = currentLoc
-            val latLng = LatLng(currentLoc.latitude, currentLoc.longitude)
-            googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 16.5f))
+            latestNavigationLocation = currentLoc
+            val activeBearing = resolveActiveBearing(currentLoc, lastNavUpdate?.recommendedBearing)
+            googleMap?.let { map ->
+                navOverlay.updateNavigationPuck(map, currentLoc.latitude, currentLoc.longitude, activeBearing)
+                navOverlay.animateNavigationCamera(map, currentLoc.latitude, currentLoc.longitude, activeBearing)
+            }
         } else {
             Toast.makeText(this, "Đang định vị tín hiệu GPS...", Toast.LENGTH_SHORT).show()
         }
@@ -666,26 +866,19 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         timerJob?.cancel()
         stopLocationUpdates()
         btnStop.isEnabled = false
-
         ActiveRunManager.clearRun()
 
         val durationSeconds = maxOf(1, elapsedSeconds)
         val distanceKm = (totalRealDistanceMeters / 1000.0 * 100.0).roundToInt() / 100.0
-        val avgPaceSeconds = if (distanceKm > 0.01) {
-            (durationSeconds / distanceKm).roundToInt()
-        } else {
-            0
-        }
+        val syncDistanceKm = LocalActivityStore.resolveSyncDistanceKm(distanceKm)
+        val avgPaceSeconds = if (distanceKm > 0.01) (durationSeconds / distanceKm).roundToInt() else 0
         val caloriesBurned = maxOf(1, (distanceKm * 65.0).roundToInt())
         val runTitle = routeName?.takeIf { it.isNotBlank() }?.let { "GPS Art: $it" } ?: "Buổi chạy RunTrack"
-
-        val pointsPayload = recordedPoints.ifEmpty {
-            lastRealLocation?.let { listOf(RoutePointDto(it.latitude, it.longitude)) } ?: emptyList()
-        }
+        val pointsPayload = collectRecordedRoutePoints()
 
         val request = ActivityCreateRequest(
             title = runTitle,
-            distance_km = distanceKm,
+            distance_km = syncDistanceKm,
             duration_seconds = durationSeconds,
             avg_pace_seconds = avgPaceSeconds,
             calories_burned = caloriesBurned,
@@ -695,27 +888,53 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
         lifecycleScope.launch {
             val createdItem = saveActivityToServer(request)
             val saved = createdItem != null
-            val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
-            Toast.makeText(this@TrackingActivity, toastMsg, Toast.LENGTH_SHORT).show()
-
-            val baseItem = createdItem ?: com.example.runtrack.network.model.dashboard.ActivityItem(
-                id = "local_${System.currentTimeMillis()}",
-                title = runTitle,
-                activity_type = "Ngoài trời",
-                distance_km = distanceKm.toFloat(),
-                duration_seconds = durationSeconds,
-                avg_pace_seconds = avgPaceSeconds,
-                calories_burned = caloriesBurned,
-                avg_heart_rate = 145,
-                route_points = pointsPayload
+            val baseItem = createdItem ?: buildLocalActivityItem(
+                runTitle, syncDistanceKm, durationSeconds, avgPaceSeconds, caloriesBurned, pointsPayload
             )
             val finalItem = if (baseItem.route_points.isNullOrEmpty()) {
                 baseItem.copy(route_points = pointsPayload)
             } else {
                 baseItem
             }
+            if (!saved) {
+                LocalActivityStore.savePending(this@TrackingActivity, request, finalItem)
+            }
+            val toastMsg = if (saved) "Đã lưu buổi chạy lên máy chủ!" else "Ngoại tuyến: đã lưu buổi chạy cục bộ."
+            Toast.makeText(this@TrackingActivity, toastMsg, Toast.LENGTH_SHORT).show()
             openRunSummary(finalItem, saved)
         }
+    }
+
+    private fun collectRecordedRoutePoints(): List<RoutePointDto> {
+        return recordedPoints.ifEmpty {
+            (lastRealLocation ?: latestNavigationLocation)?.let {
+                listOf(RoutePointDto(it.latitude, it.longitude))
+            } ?: emptyList()
+        }
+    }
+
+    private fun buildLocalActivityItem(
+        runTitle: String,
+        distanceKm: Double,
+        durationSeconds: Int,
+        avgPaceSeconds: Int,
+        caloriesBurned: Int,
+        pointsPayload: List<RoutePointDto>
+    ): com.example.runtrack.network.model.dashboard.ActivityItem {
+        val nowIso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(java.util.Date())
+        return com.example.runtrack.network.model.dashboard.ActivityItem(
+            id = "local_${System.currentTimeMillis()}",
+            title = runTitle,
+            activity_type = "Ngoài trời",
+            distance_km = distanceKm.toFloat(),
+            duration_seconds = durationSeconds,
+            avg_pace_seconds = avgPaceSeconds,
+            calories_burned = caloriesBurned,
+            avg_heart_rate = 145,
+            start_time = nowIso,
+            created_at = nowIso,
+            route_points = pointsPayload
+        )
     }
 
     private suspend fun saveActivityToServer(request: ActivityCreateRequest): com.example.runtrack.network.model.dashboard.ActivityItem? {
@@ -723,8 +942,17 @@ class TrackingActivity : BaseActivity(), OnMapReadyCallback {
             val response = withContext(Dispatchers.IO) {
                 ApiClient.getAuthenticatedService(this@TrackingActivity).createActivity(request)
             }
-            if (response.isSuccessful) response.body() else null
-        } catch (_: Exception) {
+            if (response.isSuccessful) {
+                response.body()
+            } else {
+                Log.e(
+                    "TrackingActivity",
+                    "POST /activities failed: HTTP ${response.code()} ${response.errorBody()?.string()}"
+                )
+                null
+            }
+        } catch (e: Exception) {
+            Log.e("TrackingActivity", "POST /activities error: ${e.message}", e)
             null
         }
     }

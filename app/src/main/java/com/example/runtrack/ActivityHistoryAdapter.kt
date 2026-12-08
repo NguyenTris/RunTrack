@@ -1,18 +1,13 @@
 package com.example.runtrack
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.runtrack.network.model.dashboard.ActivityItem
-import com.example.runtrack.network.model.dashboard.RoutePointDto
+import com.google.android.gms.maps.MapView
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -30,7 +25,7 @@ class ActivityHistoryAdapter(
         val tvDuration: TextView = itemView.findViewById(R.id.tv_history_duration)
         val tvPace: TextView = itemView.findViewById(R.id.tv_history_pace)
         val tvExtraStats: TextView = itemView.findViewById(R.id.tv_history_extra_stats)
-        val ivThumb: ImageView = itemView.findViewById(R.id.iv_history_thumb)
+        val mapView: MapView = itemView.findViewById(R.id.map_history_thumb)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -56,20 +51,23 @@ class ActivityHistoryAdapter(
         holder.tvPace.text = com.example.runtrack.util.UnitUtils.formatPaceValue(context, item.avg_pace_seconds)
         holder.tvExtraStats.text = "${item.avg_heart_rate} bpm • ${item.calories_burned} kcal"
 
-        if (item.activity_type.lowercase().contains("máy")) {
-            holder.ivThumb.setImageResource(R.drawable.ic_nav_activity)
-            holder.ivThumb.setPadding(16, 16, 16, 16)
-        } else {
-            holder.ivThumb.setPadding(0, 0, 0, 0)
-            val routeBitmap = drawMiniRouteBitmap(item.route_points)
-            if (routeBitmap != null) {
-                holder.ivThumb.setImageBitmap(routeBitmap)
-            } else {
-                holder.ivThumb.setImageResource(R.drawable.ic_map_placeholder)
-            }
+        val fallbackLatLng = RealMapThumbnailHelper.resolveFallbackLatLng(context)
+        RealMapThumbnailHelper.renderLiteMap(
+            mapView = holder.mapView,
+            points = item.route_points,
+            strokeColor = Color.parseColor("#FF5722"),
+            fallbackLatLng = fallbackLatLng,
+            paddingPx = 12
+        ) {
+            onItemClick(item)
         }
 
         holder.itemView.setOnClickListener { onItemClick(item) }
+    }
+
+    override fun onViewRecycled(holder: ViewHolder) {
+        super.onViewRecycled(holder)
+        RealMapThumbnailHelper.clearLiteMap(holder.mapView)
     }
 
     override fun getItemCount(): Int = items.size
@@ -101,62 +99,5 @@ class ActivityHistoryAdapter(
         } else {
             String.format(Locale.US, "%02d:%02d", mins, secs)
         }
-    }
-
-    private fun formatPace(paceSeconds: Int): String {
-        if (paceSeconds <= 0) return "--'--"
-        val mins = paceSeconds / 60
-        val secs = paceSeconds % 60
-        return String.format(Locale.US, "%d'%02d\"", mins, secs)
-    }
-
-    private fun drawMiniRouteBitmap(routePoints: List<RoutePointDto>?): Bitmap? {
-        if (routePoints.isNullOrEmpty() || routePoints.size < 2) return null
-        val width = 160
-        val height = 160
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.parseColor("#1E293B"))
-
-        var minLat = Double.MAX_VALUE
-        var maxLat = -Double.MAX_VALUE
-        var minLng = Double.MAX_VALUE
-        var maxLng = -Double.MAX_VALUE
-
-        for (pt in routePoints) {
-            if (pt.lat < minLat) minLat = pt.lat
-            if (pt.lat > maxLat) maxLat = pt.lat
-            if (pt.lng < minLng) minLng = pt.lng
-            if (pt.lng > maxLng) maxLng = pt.lng
-        }
-
-        val latDiff = if (maxLat - minLat == 0.0) 0.0001 else maxLat - minLat
-        val lngDiff = if (maxLng - minLng == 0.0) 0.0001 else maxLng - minLng
-
-        val paint = Paint().apply {
-            color = Color.parseColor("#FF5722")
-            strokeWidth = 6f
-            style = Paint.Style.STROKE
-            isAntiAlias = true
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-
-        val padding = 20f
-        val drawW = width - 2 * padding
-        val drawH = height - 2 * padding
-
-        val path = Path()
-        for ((index, pt) in routePoints.withIndex()) {
-            val x = (padding + ((pt.lng - minLng) / lngDiff) * drawW).toFloat()
-            val y = (height - padding - ((pt.lat - minLat) / latDiff) * drawH).toFloat()
-            if (index == 0) {
-                path.moveTo(x, y)
-            } else {
-                path.lineTo(x, y)
-            }
-        }
-        canvas.drawPath(path, paint)
-        return bitmap
     }
 }

@@ -7,8 +7,12 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 - **An toàn xóa & phân quyền Admin:** Admin không được tự xóa (`DELETE /admin/users/{self_id}` trả `400`), không được tự hạ quyền (`PUT /admin/users/{self_id}` với `role != "admin"` trả `400`), và không được xóa chính mình qua bulk delete. Khi xóa User hoặc Club, hệ thống dọn sạch toàn bộ bản ghi liên quan.
 - **Tương thích ngược DB VPS:** Khi Backend khởi động (`lifespan`), tự động kiểm tra và bổ sung cột `users.role` nếu DB cũ chưa có; tạo bảng `clubs` và `club_members` an toàn.
 - **Thu hồi phiên:** `POST /auth/logout` đưa JWT vào `token_blacklist`; Android luôn xóa token local dù mạng lỗi.
-- **Buổi chạy hợp lệ:** `distance_km > 0`, `duration_seconds > 0`. Khi người dùng dừng chạy trên `TrackingActivity` (máy ảo/demo), quãng đường mô phỏng luôn ≥ `0.1 km` và thời lượng ≥ `1 giây` để lưu thành công qua `POST /activities`.
+- **Buổi chạy hợp lệ & Đồng bộ Offline:** `POST /activities` chấp nhận `distance_km >= 0` (`duration_seconds > 0`, bảo vệ chia cho 0 khi tính `avg_pace_seconds`). Phía Android gửi tối thiểu `0.01 km` để tương thích ngược VPS cũ (`exclusiveMinimum: 0.0`), đồng thời lưu thật vào `LocalActivityStore` khi mất mạng/lỗi server và tự đồng bộ + gộp hiển thị trên Dashboard (`HomeFragment`), Hồ sơ (`ProfileFragment`) và Lịch sử (`ActivityHistoryActivity`).
 - **CLB dữ liệu thật:** `GET /search/clubs` và `POST /clubs/{club_id}/toggle-join` đọc/ghi trực tiếp bảng `clubs` & `club_members`, không dùng danh sách hardcode.
+- **Chuẩn hóa đơn vị khoảng cách tuyến đường (`km`):** Mọi tên tuyến gợi ý/mục tiêu (Backend & Android) sử dụng hậu tố `km` (ví dụ `2.5km`, `3.5km`, `5km`, `8km`, `5.0km`) thay vì `K` đơn lẻ; badge tag dùng `5KM ROAD`.
+- **Loại bỏ đường thừa trên tuyến GPS Art:** Bộ cắt tỉa `prune_redundant_segments` / `pruneRedundantSegments` hỗ trợ cắt nhánh cụt/đi-vào-quay-ra dài tới `600m` (`back_threshold <= 28m`, `max_lateral <= 25m`), phát hiện quay đầu gấp (U-turn > 140°), lặp tối đa 8 lượt tới khi hội tụ và phạt nặng ứng viên lệch cự ly lớn.
+- **Hiển thị bản đồ sau khi chạy:** `TrackingActivity` luôn ghi nhận điểm xuất phát đầu tiên (không bị Auto-Pause chặn) và fallback `lastRealLocation ?: latestNavigationLocation` khi dừng; `RunSummaryActivity` hiển thị Google Map kèm marker vị trí xuất phát ngay cả khi `route_points.size == 1` (chỉ ẩn map khi là máy chạy bộ hoặc `route_points` rỗng).
+- **Lọc GPS chống tuyến đường chạy ảo:** `GpsTrackFilter` chỉ ghi nhận `GPS_PROVIDER` vào chuỗi track (không trộn `NETWORK_PROVIDER`), siết `accuracy <= 20m` (`15m` ở `HIGH_PRECISION_ART`), dùng ngưỡng dịch chuyển động `max(3.0m, accuracy * 0.65)`, và chặn nhảy cóc (`speed > 11.5 m/s` hoặc nhảy `> 35m` trong `<= 3s`).
 
 ## 2. Hợp Đồng API (API Contract)
 

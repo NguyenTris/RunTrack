@@ -86,7 +86,7 @@ def test_adaptive_rescaling_shrinks_radius_and_picks_closer_distance(client, mon
     monkeypatch.setattr(
         road_routing,
         "ROUTE_PRESETS",
-        ((101, "Vòng Khởi Động 2.5K", "bolt", 2.5, 0.50, 35.0, 3),),
+        ((101, "Vòng Khởi Động 2.5km", "bolt", 2.5, 0.50, 35.0, 3),),
     )
 
     res = client.get("/gps-art/routes?lat=10.87&lon=106.803&city=Thủ Đức")
@@ -104,7 +104,7 @@ def test_adaptive_rescaling_shrinks_radius_and_picks_closer_distance(client, mon
 def test_adaptive_rescaling_skips_or_keeps_original_when_rescaled_worse(monkeypatch):
     import asyncio
 
-    preset = (101, "Test 5K", "heart", 5.0, 0.52, 90.0, 4)
+    preset = (101, "Test 5km", "heart", 5.0, 0.52, 90.0, 4)
     orig_pts = [RoutePoint(lat=10.87 + i * 0.001, lng=106.80) for i in range(6)]
     worse_pts = [RoutePoint(lat=10.88 + i * 0.001, lng=106.81) for i in range(6)]
     calls = 0
@@ -343,3 +343,12 @@ def test_offset_loop_waypoints_stays_on_one_side_and_closes_loop():
 
     west_loop = road_routing.build_offset_loop_waypoints(lat, lon, span_km=0.8, heading_deg=270.0)
     assert all(pt[1] < lon for pt in west_loop[1:-1])
+
+
+def test_route_presets_and_target_names_use_km_unit():
+    import re
+
+    assert len(road_routing.ROUTE_PRESETS) == 4
+    for _, name, _, _, _, _, _ in road_routing.ROUTE_PRESETS:
+        assert re.search(r"\d+(?:\.\d+)?km\b", name), f"Expected 'km' unit in preset name: {name}"
+        assert not re.search(r"\d+(?:\.\d+)?K\b", name), f"Unexpected 'K' unit in preset name: {name}"

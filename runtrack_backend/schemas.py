@@ -112,7 +112,7 @@ class ActivityItem(BaseModel):
 class ActivityCreate(BaseModel):
     title: str = Field(default="Buổi chạy bộ", min_length=1, max_length=150)
     activity_type: Optional[str] = Field(default="Ngoài trời", max_length=50)
-    distance_km: float = Field(..., gt=0)
+    distance_km: float = Field(..., ge=0)
     duration_seconds: int = Field(..., gt=0)
     avg_pace_seconds: Optional[int] = Field(default=None, ge=0)
     calories_burned: Optional[int] = Field(default=None, ge=0)

@@ -297,4 +297,55 @@ class GpsArtRouteOptimizerTest {
         assertEquals(alreadyClosed, closed)
         assertFalse(closed[closed.lastIndex - 1] == closed.last())
     }
+
+    @Test
+    fun pruneRedundantSegments_cutsDeep400mSpurAndSharpUturnWhilePreservingMainLoop() {
+        // 1. Nhánh cụt sâu ~200m một chiều (~400m đi-về) trên tuyến chính ~1.3km
+        val deepSpurApex = RoutePointDto(10.8750, 106.80483)
+        val routeWith400mSpur = listOf(
+            RoutePointDto(10.8700, 106.8030),
+            RoutePointDto(10.8725, 106.8030),
+            RoutePointDto(10.8750, 106.8030),
+            RoutePointDto(10.8750, 106.8039),
+            deepSpurApex,
+            RoutePointDto(10.8750, 106.8039),
+            RoutePointDto(10.8750, 106.80302),
+            RoutePointDto(10.8780, 106.8030),
+            RoutePointDto(10.8800, 106.8030),
+            RoutePointDto(10.8820, 106.8030)
+        )
+        val (prunedSpur, spurCount) = GpsArtRouteOptimizer.pruneRedundantSegments(routeWith400mSpur)
+        assertTrue("Expected ~400m dead-end spur to be pruned", spurCount >= 1)
+        assertFalse(prunedSpur.contains(deepSpurApex))
+
+        // 2. Đỉnh U-turn góc gấp > 140° (chân mở rộng > 28m để kích hoạt findSharpBacktrackSpan)
+        val uturnApex = RoutePointDto(10.8734, 106.8034)
+        val routeWithSharpUturn = listOf(
+            RoutePointDto(10.8700, 106.8030),
+            RoutePointDto(10.8730, 106.8030),
+            uturnApex,
+            RoutePointDto(10.87305, 106.80338),
+            RoutePointDto(10.8760, 106.80338),
+            RoutePointDto(10.8800, 106.80338)
+        )
+        val (prunedUturn, uturnCount) = GpsArtRouteOptimizer.pruneRedundantSegments(routeWithSharpUturn)
+        assertTrue("Expected >140° U-turn spike to be pruned", uturnCount >= 1)
+        assertFalse(prunedUturn.contains(uturnApex))
+
+        // 3. Bảo toàn vòng lặp khép kín chính (~1.76km)
+        val mainClosedLoop = listOf(
+            RoutePointDto(10.8700, 106.8030),
+            RoutePointDto(10.8720, 106.8030),
+            RoutePointDto(10.8740, 106.8030),
+            RoutePointDto(10.8740, 106.8050),
+            RoutePointDto(10.8740, 106.8070),
+            RoutePointDto(10.8720, 106.8070),
+            RoutePointDto(10.8700, 106.8070),
+            RoutePointDto(10.8700, 106.8050),
+            RoutePointDto(10.8700, 106.8030)
+        )
+        val (keptLoop, loopPrunedCount) = GpsArtRouteOptimizer.pruneRedundantSegments(mainClosedLoop)
+        assertEquals(0, loopPrunedCount)
+        assertEquals(mainClosedLoop, keptLoop)
+    }
 }

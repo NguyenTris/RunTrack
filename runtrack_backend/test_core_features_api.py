@@ -303,3 +303,26 @@ def test_gps_art_routes_public_and_valid_coordinates(client):
         for pt in route["points"]:
             assert -90.0 <= pt["lat"] <= 90.0
             assert -180.0 <= pt["lng"] <= 180.0
+
+
+def test_create_activity_with_zero_distance_succeeds_without_zero_division(client):
+    headers = _register_and_login(client, "zero.dist@runtrack.vn", "Pass@123", "Zero Dist Runner")
+    created = client.post(
+        "/activities",
+        headers=headers,
+        json={
+            "title": "Buổi chạy ngắn trong nhà",
+            "distance_km": 0.0,
+            "duration_seconds": 10,
+        },
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["distance_km"] == 0.0
+    assert body["avg_pace_seconds"] == 0
+
+    recent = client.get("/dashboard/recent-activities?limit=5", headers=headers)
+    assert recent.status_code == 200
+    assert len(recent.json()) == 1
+    assert recent.json()[0]["distance_km"] == 0.0
+    assert recent.json()[0]["avg_pace_seconds"] == 0

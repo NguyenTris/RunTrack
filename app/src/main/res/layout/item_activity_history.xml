@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:map="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_history_item"
     android:layout_width="match_parent"
@@ -59,17 +60,27 @@
             tools:text="18:24 • 01/12/2026" />
 
         <!-- Thumbnail & Stats Row -->
-        <ImageView
-            android:id="@+id/iv_history_thumb"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_history_thumb"
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_sub_card"
-            android:contentDescription="Thumbnail"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_map_placeholder"
+            app:cardBackgroundColor="@color/surface_card_sub"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tv_history_date_time" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_history_date_time"
+            app:strokeColor="@color/card_stroke"
+            app:strokeWidth="1dp">
+
+            <com.google.android.gms.maps.MapView
+                android:id="@+id/map_history_thumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Bản đồ buổi chạy"
+                map:liteMode="true"
+                map:mapType="normal" />
+        </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:id="@+id/layout_history_metrics"
@@ -78,8 +89,8 @@
             android:layout_marginStart="14dp"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/iv_history_thumb"
-            app:layout_constraintTop_toTopOf="@+id/iv_history_thumb">
+            app:layout_constraintStart_toEndOf="@+id/card_history_thumb"
+            app:layout_constraintTop_toTopOf="@+id/card_history_thumb">
 
             <LinearLayout
                 android:layout_width="0dp"

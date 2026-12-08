@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:map="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="280dp"
     android:layout_height="wrap_content"
@@ -17,17 +18,18 @@
         android:layout_height="wrap_content"
         android:paddingBottom="12dp">
 
-        <!-- Route Thumbnail Image -->
-        <ImageView
-            android:id="@+id/iv_route_image"
+        <!-- Route Thumbnail Real Google Map (Lite Mode) -->
+        <com.google.android.gms.maps.MapView
+            android:id="@+id/map_route_thumb"
             android:layout_width="0dp"
             android:layout_height="130dp"
-            android:contentDescription="Lộ trình mẫu"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_map_placeholder"
+            android:clickable="false"
+            android:contentDescription="Bản đồ lộ trình"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            map:liteMode="true"
+            map:mapType="normal" />
 
         <!-- Tag Badge Top Left -->
         <TextView
@@ -44,8 +46,8 @@
             android:textColor="@color/white"
             android:textSize="9sp"
             android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="@+id/iv_route_image"
-            app:layout_constraintTop_toTopOf="@+id/iv_route_image"
+            app:layout_constraintStart_toStartOf="@+id/map_route_thumb"
+            app:layout_constraintTop_toTopOf="@+id/map_route_thumb"
             tools:text="GPS ART #TRENDING" />
 
         <!-- Distance Badge Bottom Right of Image -->
@@ -63,8 +65,8 @@
             android:textColor="@color/white"
             android:textSize="11sp"
             android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="@+id/iv_route_image"
-            app:layout_constraintEnd_toEndOf="@+id/iv_route_image"
+            app:layout_constraintBottom_toBottomOf="@+id/map_route_thumb"
+            app:layout_constraintEnd_toEndOf="@+id/map_route_thumb"
             tools:text="5.2 KM" />
 
         <!-- Route Title -->
@@ -83,7 +85,7 @@
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/iv_route_image"
+            app:layout_constraintTop_toBottomOf="@+id/map_route_thumb"
             tools:text="Vòng Hồ Gươm Trái Tim" />
 
         <!-- Route Subtitle / Start Point -->

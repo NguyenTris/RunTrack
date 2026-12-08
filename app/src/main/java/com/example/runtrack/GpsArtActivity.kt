@@ -26,8 +26,10 @@ import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.material.button.MaterialButton
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
 
@@ -35,6 +37,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         const val EXTRA_SELECTED_ROUTE_ID = "EXTRA_SELECTED_ROUTE_ID"
         const val EXTRA_LAT = "EXTRA_LAT"
         const val EXTRA_LON = "EXTRA_LON"
+        const val EXTRA_PRELOADED_ROUTE_JSON = "EXTRA_PRELOADED_ROUTE_JSON"
     }
 
     private lateinit var rvSuggestions: RecyclerView
@@ -46,6 +49,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
     private var googleMap: GoogleMap? = null
     private var routes: List<GpsArtRouteDto> = emptyList()
     private var selectedRoute: GpsArtRouteDto? = null
+    private var preloadedRoute: GpsArtRouteDto? = null
     private var customRoute: GpsArtRouteDto? = null
     private var currentLat: Double? = null
     private var currentLon: Double? = null
@@ -90,13 +94,20 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         initViews()
         attachGoogleMap()
         GpsArtMapHelper.setupBottomNavigation(this, findViewById(R.id.bottom_navigation), true)
-        startLocationFlow()
+        preloadedRoute?.let(::bindPreloadedRoute) ?: startLocationFlow()
     }
 
     override fun onDestroy() { cancelLocationRequest?.invoke(); matchJob?.cancel(); suggestJob?.cancel(); super.onDestroy() }
     private fun parseIncomingExtras() {
         requestedRouteId = intent.getStringExtra(EXTRA_SELECTED_ROUTE_ID)
-        if (intent.hasExtra(EXTRA_LAT) && intent.hasExtra(EXTRA_LON)) {
+        preloadedRoute = intent.getStringExtra(EXTRA_PRELOADED_ROUTE_JSON)
+            ?.let { runCatching { gson.fromJson(it, GpsArtRouteDto::class.java) }.getOrNull() }
+            ?.takeIf { it.points.size >= 2 }
+        val preloaded = preloadedRoute
+        if (preloaded != null) {
+            selectedRoute = preloaded; areaLabel = preloaded.city.ifBlank { "Lộ trình đề xuất" }
+            customStartLat = preloaded.points.first().lat; customStartLon = preloaded.points.first().lng
+        } else if (intent.hasExtra(EXTRA_LAT) && intent.hasExtra(EXTRA_LON)) {
             currentLat = intent.getDoubleExtra(EXTRA_LAT, 0.0); currentLon = intent.getDoubleExtra(EXTRA_LON, 0.0)
         }
     }
@@ -128,7 +139,7 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         if (isPickingStartPoint) Toast.makeText(this, "Chạm lên bản đồ để chọn điểm xuất phát", Toast.LENGTH_SHORT).show()
     }
     private fun resetStartToGps() {
-        customStartLat = null; customStartLon = null; isPickingStartPoint = false; syncRouteOptionUi(); reloadSuggestedRoutes()
+        preloadedRoute = null; customStartLat = null; customStartLon = null; isPickingStartPoint = false; syncRouteOptionUi(); reloadSuggestedRoutes()
     }
     private fun applyRouteOptions() {
         val raw = etTargetDistance?.text?.toString()?.trim().orEmpty(); val parsed = GpsArtRouteOptimizer.parseTargetDistanceKm(raw)
@@ -243,13 +254,27 @@ class GpsArtActivity : AppCompatActivity(), OnMapReadyCallback {
         GpsArtMapHelper.configureMapGestures(map, switchMapGestures?.isChecked ?: true)
         map.setOnMapClickListener { latLng -> handleMapStartPick(map, latLng) }
         if (DeviceLocationHelper.hasLocationPermission(this)) {
-            GpsArtMapHelper.enableMyLocationAndFocus(this, map, currentLat, currentLon)
+            val useSelectedFocus = selectedRoute != null && !isDrawMode
+            GpsArtMapHelper.enableMyLocationAndFocus(this, map, if (useSelectedFocus) null else currentLat, if (useSelectedFocus) null else currentLon)
         }
         val pts = drawingState.currentPoints()
         when {
             isDrawMode && pts.size >= 2 -> customRoute?.let { GpsArtMapHelper.drawCustomPath(map, it.points, isSnapEnabled(), it.name) }
             isDrawMode && pts.size == 1 -> GpsArtMapHelper.drawCustomPath(map, pts, false, "Điểm xuất phát")
             else -> selectedRoute?.let { GpsArtMapHelper.drawRouteOnMap(map, it) }
+        }
+    }
+
+    private fun bindPreloadedRoute(route: GpsArtRouteDto) {
+        routes = listOf(route) + SavedGpsRouteStore.getSavedRoutes(this).filterNot { it.id == route.id }
+        bindRoutes(routes); selectRoute(route)
+        val first = route.points.first()
+        suggestJob?.cancel()
+        suggestJob = lifecycleScope.launch {
+            val resolvedArea = withContext(Dispatchers.IO) { DeviceLocationHelper.resolveAreaLabel(this@GpsArtActivity, first.lat, first.lng) }
+            if (isFinishing || isDestroyed || preloadedRoute?.id != route.id) return@launch
+            areaLabel = resolvedArea; findViewById<TextView>(R.id.tv_map_location_badge)?.text = resolvedArea
+            if (!isDrawMode && selectedRoute?.id == route.id) selectRoute(route)
         }
     }
 

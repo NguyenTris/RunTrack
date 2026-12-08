@@ -75,7 +75,7 @@ class DashboardActivity : BaseActivity() {
     private var tvLastRunDuration: TextView? = null
     private var tvLastRunPace: TextView? = null
     private var tvLastRunExtraStats: TextView? = null
-    private var ivMapThumb: ImageView? = null
+    private var mapLastRunThumb: com.google.android.gms.maps.MapView? = null
     private var layoutLastRunContent: View? = null
     private var layoutLastRunEmpty: View? = null
 
@@ -155,7 +155,7 @@ class DashboardActivity : BaseActivity() {
         tvLastRunDuration = findViewById(R.id.tv_last_run_duration)
         tvLastRunPace = findViewById(R.id.tv_last_run_pace)
         tvLastRunExtraStats = findViewById(R.id.tv_run_extra_stats)
-        ivMapThumb = findViewById(R.id.iv_map_thumb)
+        mapLastRunThumb = findViewById(R.id.map_last_run_thumb)
         layoutLastRunContent = findViewById(R.id.layout_last_run_content)
         layoutLastRunEmpty = findViewById(R.id.layout_last_run_empty)
     }
@@ -486,71 +486,78 @@ class DashboardActivity : BaseActivity() {
 
     private fun loadLastRun() {
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                var activities: List<com.example.runtrack.network.model.dashboard.ActivityItem>? = null
-                val service = ApiClient.getAuthenticatedService(this@DashboardActivity)
-                val response = service.getRecentActivities(limit = 1)
-                if (response.isSuccessful && response.body() != null) {
-                    activities = response.body()
+            runCatching { LocalActivityStore.syncPendingActivities(this@DashboardActivity) }
+            val serverList = fetchServerLastRun()
+            val pending = LocalActivityStore.getPendingItems(this@DashboardActivity)
+            val merged = LocalActivityStore.mergeWithServerActivities(serverList, pending)
+
+            runOnUiThread {
+                val lastRun = merged.firstOrNull()
+                if (lastRun != null) {
+                    bindLastRunUi(lastRun)
                 } else {
-                    val fallbackRes = service.getActivities(limit = 1)
-                    if (fallbackRes.isSuccessful && fallbackRes.body() != null) {
-                        activities = fallbackRes.body()
-                    }
-                }
-
-                runOnUiThread {
-                    if (!activities.isNullOrEmpty()) {
-                        val lastRun = activities[0]
-                        layoutLastRunContent?.visibility = View.VISIBLE
-                        layoutLastRunEmpty?.visibility = View.GONE
-
-                        val dateStr = if (!lastRun.start_time.isNullOrBlank()) {
-                            lastRun.start_time
-                        } else if (!lastRun.created_at.isNullOrBlank()) {
-                            lastRun.created_at
-                        } else {
-                            lastRun.run_date ?: ""
-                        }
-                        val (titleText, timeTagText) = formatRelativeDate(dateStr)
-                        tvLastRunTitle?.text = titleText
-                        tvLastRunTimeTag?.text = timeTagText
-
-                        tvLastRunDistance?.text = String.format(java.util.Locale.US, "%.2f", lastRun.distance_km)
-                        val durationSec = if (lastRun.duration_seconds > 0) lastRun.duration_seconds else lastRun.duration_minutes * 60
-                        tvLastRunDuration?.text = formatDuration(durationSec)
-                        tvLastRunPace?.text = formatPace(lastRun.avg_pace_seconds)
-                        tvLastRunExtraStats?.text = "${lastRun.avg_heart_rate} bpm • ${lastRun.calories_burned} kcal"
-
-                        if (lastRun.activity_type.lowercase().contains("máy")) {
-                            ivMapThumb?.setImageResource(R.drawable.ic_nav_activity)
-                            ivMapThumb?.setPadding(16, 16, 16, 16)
-                        } else {
-                            ivMapThumb?.setPadding(0, 0, 0, 0)
-                            val routeBitmap = drawMiniRouteBitmap(lastRun.route_points)
-                            if (routeBitmap != null) {
-                                ivMapThumb?.setImageBitmap(routeBitmap)
-                            } else {
-                                ivMapThumb?.setImageResource(R.drawable.ic_map_placeholder)
-                            }
-                        }
-                    } else {
-                        layoutLastRunContent?.visibility = View.GONE
-                        layoutLastRunEmpty?.visibility = View.VISIBLE
-                        tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
-                        tvLastRunTimeTag?.text = "--"
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("DashboardActivity", "Lỗi tải buổi chạy gần nhất: ${e.message}", e)
-                runOnUiThread {
-                    layoutLastRunContent?.visibility = View.GONE
-                    layoutLastRunEmpty?.visibility = View.VISIBLE
-                    tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
-                    tvLastRunTimeTag?.text = "--"
+                    showEmptyLastRunUi()
                 }
             }
         }
+    }
+
+    private suspend fun fetchServerLastRun(): List<com.example.runtrack.network.model.dashboard.ActivityItem> {
+        return try {
+            val service = ApiClient.getAuthenticatedService(this@DashboardActivity)
+            val response = service.getRecentActivities(limit = 1)
+            if (response.isSuccessful && response.body() != null) {
+                response.body().orEmpty()
+            } else {
+                val fallbackRes = service.getActivities(limit = 1)
+                if (fallbackRes.isSuccessful && fallbackRes.body() != null) {
+                    fallbackRes.body().orEmpty()
+                } else {
+                    emptyList()
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("DashboardActivity", "Lỗi tải buổi chạy gần nhất: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    private fun bindLastRunUi(lastRun: com.example.runtrack.network.model.dashboard.ActivityItem) {
+        layoutLastRunContent?.visibility = View.VISIBLE
+        layoutLastRunEmpty?.visibility = View.GONE
+
+        val dateStr = lastRun.start_time?.takeIf { it.isNotBlank() }
+            ?: lastRun.created_at?.takeIf { it.isNotBlank() }
+            ?: lastRun.run_date.orEmpty()
+        val (titleText, timeTagText) = formatRelativeDate(dateStr)
+        tvLastRunTitle?.text = titleText
+        tvLastRunTimeTag?.text = timeTagText
+
+        tvLastRunDistance?.text = com.example.runtrack.util.UnitUtils.formatDistanceValue(this, lastRun.distance_km.toDouble(), decimals = 2)
+        val durationSec = if (lastRun.duration_seconds > 0) lastRun.duration_seconds else lastRun.duration_minutes * 60
+        tvLastRunDuration?.text = formatDuration(durationSec)
+        tvLastRunPace?.text = com.example.runtrack.util.UnitUtils.formatPace(this, lastRun.avg_pace_seconds)
+        tvLastRunExtraStats?.text = "${lastRun.avg_heart_rate} bpm • ${lastRun.calories_burned} kcal"
+
+        mapLastRunThumb?.let { mapView ->
+            val fallbackLatLng = RealMapThumbnailHelper.resolveFallbackLatLng(this)
+            RealMapThumbnailHelper.renderLiteMap(
+                mapView = mapView,
+                points = lastRun.route_points,
+                strokeColor = Color.parseColor("#FF5722"),
+                fallbackLatLng = fallbackLatLng,
+                paddingPx = 16
+            ) {
+                startActivity(Intent(this, ActivityHistoryActivity::class.java))
+            }
+        }
+    }
+
+    private fun showEmptyLastRunUi() {
+        layoutLastRunContent?.visibility = View.GONE
+        layoutLastRunEmpty?.visibility = View.VISIBLE
+        tvLastRunTitle?.text = "BUỔI CHẠY GẦN NHẤT"
+        tvLastRunTimeTag?.text = "--"
     }
 
     private fun formatRelativeDate(dateStr: String?): Pair<String, String> {
@@ -625,56 +632,6 @@ class DashboardActivity : BaseActivity() {
         val mins = paceSeconds / 60
         val secs = paceSeconds % 60
         return String.format(java.util.Locale.US, "%d'%02d\"", mins, secs)
-    }
-
-    private fun drawMiniRouteBitmap(routePoints: List<com.example.runtrack.network.model.dashboard.RoutePointDto>?): android.graphics.Bitmap? {
-        if (routePoints.isNullOrEmpty() || routePoints.size < 2) return null
-        val width = 160
-        val height = 160
-        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        canvas.drawColor(android.graphics.Color.parseColor("#1E293B"))
-
-        var minLat = Double.MAX_VALUE
-        var maxLat = -Double.MAX_VALUE
-        var minLng = Double.MAX_VALUE
-        var maxLng = -Double.MAX_VALUE
-
-        for (pt in routePoints) {
-            if (pt.lat < minLat) minLat = pt.lat
-            if (pt.lat > maxLat) maxLat = pt.lat
-            if (pt.lng < minLng) minLng = pt.lng
-            if (pt.lng > maxLng) maxLng = pt.lng
-        }
-
-        val latDiff = if (maxLat - minLat == 0.0) 0.0001 else maxLat - minLat
-        val lngDiff = if (maxLng - minLng == 0.0) 0.0001 else maxLng - minLng
-
-        val paint = android.graphics.Paint().apply {
-            color = android.graphics.Color.parseColor("#FF5722")
-            strokeWidth = 6f
-            style = android.graphics.Paint.Style.STROKE
-            isAntiAlias = true
-            strokeCap = android.graphics.Paint.Cap.ROUND
-            strokeJoin = android.graphics.Paint.Join.ROUND
-        }
-
-        val padding = 20f
-        val drawW = width - 2 * padding
-        val drawH = height - 2 * padding
-
-        val path = android.graphics.Path()
-        for ((index, pt) in routePoints.withIndex()) {
-            val x = (padding + ((pt.lng - minLng) / lngDiff) * drawW).toFloat()
-            val y = (height - padding - ((pt.lat - minLat) / latDiff) * drawH).toFloat()
-            if (index == 0) {
-                path.moveTo(x, y)
-            } else {
-                path.lineTo(x, y)
-            }
-        }
-        canvas.drawPath(path, paint)
-        return bitmap
     }
 
     private fun loadMyClubCardData() {
@@ -763,34 +720,35 @@ class DashboardActivity : BaseActivity() {
     private var isLoadingRealRoutes = false
 
     private fun setupHotRoutesRecyclerView() {
+        val gson = com.google.gson.Gson()
         rvHotRoutes.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         hotRoutesAdapter = HotRoutesAdapter(emptyList()) { route ->
-            val intent = Intent(this, GpsArtActivity::class.java).apply {
-                putExtra(GpsArtActivity.EXTRA_SELECTED_ROUTE_ID, route.id)
-                suggestedLat?.let { putExtra(GpsArtActivity.EXTRA_LAT, it) }
-                suggestedLon?.let { putExtra(GpsArtActivity.EXTRA_LON, it) }
-            }
-            startActivity(intent)
+            startActivity(GpsArtMapHelper.buildHotRouteDetailIntent(this, route, suggestedLat, suggestedLon, gson))
         }
         rvHotRoutes.adapter = hotRoutesAdapter
         loadRealSuggestedRoutes()
     }
 
+    private fun buildFallbackHotRoute(): HotRoute = HotRoute(
+        id = "",
+        title = "Khám phá tuyến đường gần bạn",
+        subtitle = "Bấm để định vị GPS & tải cung đường thật",
+        distance = "-- KM",
+        badgeTag = "GPS THẬT",
+        runsCount = "Mở bản đồ",
+        imageResId = R.drawable.ic_map_placeholder
+    )
+
     private fun loadRealSuggestedRoutes() {
         if (isLoadingRealRoutes) return
         isLoadingRealRoutes = true
-        val fallbackItem = listOf(
-            HotRoute(
-                id = "",
-                title = "Khám phá tuyến đường gần bạn",
-                subtitle = "Bấm để định vị GPS & tải cung đường thật",
-                distance = "-- KM",
-                badgeTag = "GPS THẬT",
-                runsCount = "Mở bản đồ",
-                imageResId = R.drawable.ic_map_placeholder
-            )
-        )
-        hotRoutesAdapter.updateList(fallbackItem)
+        val curated = CuratedRealRoutes.load(this)
+        val initialItems = if (curated.isNotEmpty()) {
+            curated.map { GpsArtMapHelper.toHotRoute(it) }
+        } else {
+            listOf(buildFallbackHotRoute())
+        }
+        hotRoutesAdapter.updateList(initialItems)
 
         com.example.runtrack.util.DeviceLocationHelper.requestCurrentLocation(this) { loc ->
             if (isFinishing || isDestroyed) {
@@ -813,9 +771,10 @@ class DashboardActivity : BaseActivity() {
                     val routes = runCatching {
                         ApiClient.instance.getGpsArtRoutes(lat = null, lon = null, city = area).body()
                     }.getOrNull().orEmpty()
-                    if (routes.isNotEmpty()) {
+                    val preferred = CuratedRealRoutes.preferRealRoutes(routes, curated)
+                    if (preferred.isNotEmpty()) {
                         hasLoadedRealRoutes = true
-                        val items = routes.map { GpsArtMapHelper.toHotRoute(it) }
+                        val items = preferred.map { GpsArtMapHelper.toHotRoute(it) }
                         runOnUiThread {
                             if (!isFinishing && !isDestroyed) hotRoutesAdapter.updateList(items)
                         }

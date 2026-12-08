@@ -59,12 +59,11 @@ class ActivityHistoryActivity : BaseActivity() {
         initViews()
         setupRecyclerView()
         setupListeners()
-        loadActivities()
     }
 
     override fun onResume() {
         super.onResume()
-        adapter.notifyDataSetChanged()
+        loadActivities()
     }
 
     private fun initViews() {
@@ -133,45 +132,56 @@ class ActivityHistoryActivity : BaseActivity() {
     private fun loadActivities() {
         progressHistory.visibility = View.VISIBLE
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val filterParam = if (currentTypeFilter == "Tất cả") null else currentTypeFilter
+            runCatching { LocalActivityStore.syncPendingActivities(this@ActivityHistoryActivity) }
+            val filterParam = if (currentTypeFilter == "Tất cả") null else currentTypeFilter
+            var errorMsg: String? = null
+            val serverList = try {
                 val res = ApiClient.getAuthenticatedService(this@ActivityHistoryActivity).getActivities(
                     q = currentQuery.ifBlank { null },
                     activityType = filterParam,
                     page = 1,
                     limit = 100
                 )
-
-                runOnUiThread {
-                    progressHistory.visibility = View.GONE
-                    if (res.isSuccessful && res.body() != null) {
-                        val list = res.body()!!
-                        adapter.updateList(list)
-                        if (list.isEmpty()) {
-                            rvHistory.visibility = View.GONE
-                            layoutEmpty.visibility = View.VISIBLE
-                        } else {
-                            rvHistory.visibility = View.VISIBLE
-                            layoutEmpty.visibility = View.GONE
-                        }
-                    } else {
-                        Toast.makeText(
-                            this@ActivityHistoryActivity,
-                            "Lỗi tải danh sách hoạt động (${res.code()})",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                if (res.isSuccessful && res.body() != null) {
+                    res.body()!!
+                } else {
+                    errorMsg = "Lỗi tải danh sách hoạt động (${res.code()})"
+                    emptyList()
                 }
             } catch (e: Exception) {
-                runOnUiThread {
-                    progressHistory.visibility = View.GONE
-                    Toast.makeText(
-                        this@ActivityHistoryActivity,
-                        "Lỗi kết nối server: ${e.message}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                errorMsg = "Lỗi kết nối server: ${e.message}"
+                emptyList()
+            }
+
+            val pending = filterPendingItems(LocalActivityStore.getPendingItems(this@ActivityHistoryActivity))
+            val merged = LocalActivityStore.mergeWithServerActivities(serverList, pending)
+
+            runOnUiThread {
+                progressHistory.visibility = View.GONE
+                adapter.updateList(merged)
+                if (merged.isEmpty()) {
+                    rvHistory.visibility = View.GONE
+                    layoutEmpty.visibility = View.VISIBLE
+                    if (errorMsg != null) {
+                        Toast.makeText(this@ActivityHistoryActivity, errorMsg, Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    rvHistory.visibility = View.VISIBLE
+                    layoutEmpty.visibility = View.GONE
                 }
             }
+        }
+    }
+
+    private fun filterPendingItems(items: List<ActivityItem>): List<ActivityItem> {
+        val query = currentQuery.trim().lowercase()
+        val typeFilter = if (currentTypeFilter == "Tất cả") null else currentTypeFilter
+        return items.filter { item ->
+            val matchesQuery = query.isEmpty() ||
+                item.title.lowercase().contains(query) ||
+                item.activity_type.lowercase().contains(query)
+            val matchesType = typeFilter == null || item.activity_type.equals(typeFilter, ignoreCase = true)
+            matchesQuery && matchesType
         }
     }
 
