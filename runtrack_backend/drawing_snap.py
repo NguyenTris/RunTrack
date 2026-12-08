@@ -4,12 +4,8 @@ import httpx
 
 from road_routing import compute_match_score, compute_path_distance_km, haversine_km
 from route_optimizer import (
-    douglas_peucker_m,
-    haversine_m,
-    preserve_road_geometry,
-    prune_redundant_segments,
-    scale_shape_coords,
-    select_best_osrm_route,
+    douglas_peucker_m, haversine_m, preserve_road_geometry,
+    prune_redundant_segments, scale_shape_coords, select_best_osrm_route,
 )
 from schemas import RoutePoint
 
@@ -45,12 +41,23 @@ def _sample_even_waypoints(
 
 
 def simplify_douglas_peucker(
-    coords: list[tuple[float, float]], epsilon_km: float = 0.025, max_waypoints: int = 18
+    coords: list[tuple[float, float]], epsilon_km: float = 0.025, max_waypoints: int = 30
 ) -> list[tuple[float, float]]:
-    """Rút gọn nét vẽ bằng Douglas-Peucker, giữ điểm đầu/cuối và các điểm ngoặt chính."""
+    """Rút gọn nét vẽ bằng Douglas-Peucker, ưu tiên giữ đỉnh góc nhọn trước khi lấy mẫu đều."""
     if len(coords) <= 2:
         return list(coords)
-    reduced = douglas_peucker_m(coords, max(0.0, epsilon_km) * 1000.0)
+    tol_m = max(0.0, epsilon_km) * 1000.0
+    reduced = douglas_peucker_m(coords, tol_m)
+    step_tol = max(tol_m, 1.0)
+    min_keep = min(3, max_waypoints)
+    for _ in range(5):
+        if len(reduced) <= max_waypoints:
+            break
+        step_tol *= 2.0
+        candidate = douglas_peucker_m(coords, step_tol)
+        if len(candidate) < min_keep:
+            break
+        reduced = candidate
     return _sample_even_waypoints(reduced, max_waypoints)
 
 
@@ -64,9 +71,11 @@ def should_auto_close_loop(coords: list[tuple[float, float]]) -> bool:
 
 def apply_auto_close(coords: list[tuple[float, float]]) -> tuple[list[tuple[float, float]], bool]:
     """Tự động nối điểm đầu vào cuối nếu nét vẽ đủ điều kiện khép vòng."""
-    if should_auto_close_loop(coords):
-        return list(coords) + [coords[0]], True
-    return list(coords), False
+    if not should_auto_close_loop(coords):
+        return list(coords), False
+    if coords[0] == coords[-1]:
+        return list(coords), True
+    return list(coords) + [coords[0]], True
 
 
 def is_within_road_proximity(waypoint_distances_m: list[float]) -> bool:
@@ -175,11 +184,8 @@ async def fetch_osrm_snapped_route(
     coord_str = ";".join(f"{lon},{lat}" for lat, lon in route_waypoints)
     url = f"{OSRM_ROUTE_BASE_URL}/{coord_str}"
     params = {
-        "overview": "full",
-        "geometries": "geojson",
-        "continue_straight": "false",
-        "alternatives": "true",
-        "steps": "true",
+        "overview": "full", "geometries": "geojson",
+        "continue_straight": "false", "alternatives": "true", "steps": "true",
     }
     direct_m = compute_path_distance_km(route_waypoints) * 1000.0
     try:
@@ -250,16 +256,12 @@ async def _route_with_target_distance(
         if actual_km <= 0.0 or (diff / target_distance_km) <= _TARGET_TOLERANCE_RATIO:
             break
         step_ratio = max(_MIN_SCALE_FACTOR, min(_MAX_SCALE_FACTOR, target_distance_km / actual_km))
-        cumulative_scale = max(
-            _MIN_SCALE_FACTOR, min(_MAX_SCALE_FACTOR, cumulative_scale * step_ratio)
-        )
+        cumulative_scale = max(_MIN_SCALE_FACTOR, min(_MAX_SCALE_FACTOR, cumulative_scale * step_ratio))
     return best
 
 
 def _build_optimization_note(
-    route_mode: str,
-    pruned_segments: int,
-    target_distance_km: Optional[float],
+    route_mode: str, pruned_segments: int, target_distance_km: Optional[float]
 ) -> str:
     mode_labels = {
         "shortest": "Ưu tiên đường ngắn nhất bám đường thật",

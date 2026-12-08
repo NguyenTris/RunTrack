@@ -4,51 +4,19 @@ import re
 from schemas import RoutePoint
 
 _MAJOR_ROAD_WORDS = (
-    "quốc lộ",
-    "quoc lo",
-    "cao tốc",
-    "cao toc",
-    "tỉnh lộ",
-    "tinh lo",
-    "đại lộ",
-    "dai lo",
-    "xa lộ",
-    "xa lo",
-    "vành đai",
-    "vanh dai",
-    "highway",
-    "expressway",
-    "boulevard",
-    "national",
-    "motorway",
-    "trunk",
+    "quốc lộ", "quoc lo", "cao tốc", "cao toc", "tỉnh lộ", "tinh lo",
+    "đại lộ", "dai lo", "xa lộ", "xa lo", "vành đai", "vanh dai",
+    "highway", "expressway", "boulevard", "national", "motorway", "trunk",
 )
 _MAJOR_CODE_RE = re.compile(r"\b(ql|ct|dt|đt)[\s\-]*\d*\b")
 
 _QUIET_ROAD_WORDS = (
-    "công viên",
-    "cong vien",
-    "phố đi bộ",
-    "pho di bo",
-    "bờ kè",
-    "bo ke",
-    "nội bộ",
-    "noi bo",
-    "hẻm",
-    "hem",
-    "ngõ",
-    "ngo",
-    "kiệt",
-    "kiet",
-    "park",
-    "alley",
-    "lane",
-    "path",
-    "trail",
-    "footway",
-    "walkway",
-    "promenade",
+    "công viên", "cong vien", "phố đi bộ", "pho di bo", "bờ kè", "bo ke",
+    "nội bộ", "noi bo", "hẻm", "hem", "ngõ", "ngo", "kiệt", "kiet",
+    "park", "alley", "lane", "path", "trail", "footway", "walkway", "promenade",
 )
+_MICRO_LOOP_MAX_M = 95.0
+_SPUR_MAX_LATERAL_M = 16.0
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -163,6 +131,22 @@ def _dedupe_jitter(
     return cleaned
 
 
+def _is_redundant_spur_segment(
+    coords: list[tuple[float, float]],
+    start_idx: int,
+    end_idx: int,
+    cum_m: float,
+) -> bool:
+    """Phân biệt nhánh cụt/vòng nhiễu nhỏ với vòng/cánh hình vẽ có diện tích thật."""
+    if cum_m <= _MICRO_LOOP_MAX_M:
+        return True
+    anchor = coords[start_idx]
+    interior = coords[start_idx + 1 : end_idx]
+    apex = max(interior, key=lambda pt: haversine_m(anchor[0], anchor[1], pt[0], pt[1]))
+    max_lateral_m = max(_point_segment_distance_m(pt, anchor, apex) for pt in interior)
+    return max_lateral_m <= _SPUR_MAX_LATERAL_M
+
+
 def _find_spur_end(
     coords: list[tuple[float, float]],
     start_idx: int,
@@ -178,13 +162,12 @@ def _find_spur_end(
         cum_m += haversine_m(coords[j - 1][0], coords[j - 1][1], coords[j][0], coords[j][1])
         if cum_m > max_spur_m:
             break
-        if j <= start_idx + 1:
-            continue
-        if start_idx == 0 and j >= n - 2:
+        if j <= start_idx + 1 or (start_idx == 0 and j >= n - 2):
             continue
         direct_m = haversine_m(anchor[0], anchor[1], coords[j][0], coords[j][1])
         if direct_m <= back_threshold_m and cum_m >= max(12.0, direct_m * 1.8):
-            best_j = j
+            if _is_redundant_spur_segment(coords, start_idx, j, cum_m):
+                best_j = j
     return best_j
 
 
