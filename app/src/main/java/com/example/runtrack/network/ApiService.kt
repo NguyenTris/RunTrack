@@ -123,7 +123,9 @@ interface ApiService {
     suspend fun getGpsArtRoutes(
         @Query("lat") lat: Double? = null,
         @Query("lon") lon: Double? = null,
-        @Query("city") city: String? = null
+        @Query("city") city: String? = null,
+        @Query("route_mode") routeMode: String? = null,
+        @Query("target_distance_km") targetDistanceKm: Double? = null
     ): Response<List<GpsArtRouteDto>>
 
     @POST("gps-art/match-drawing")

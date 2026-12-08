@@ -86,7 +86,10 @@ data class MatchDrawingRequest(
     val points: List<RoutePointDto>,
     val snap_to_road: Boolean,
     val name: String? = null,
-    val city: String? = null
+    val city: String? = null,
+    val route_mode: String = "shortest",
+    val target_distance_km: Double? = null,
+    val prune_redundant: Boolean = true
 )
 
 data class MatchDrawingResponse(
@@ -99,6 +102,10 @@ data class MatchDrawingResponse(
     val match_score: Int = 0,
     val closed_loop: Boolean = false,
     val reason: String? = null,
+    val route_mode: String = "shortest",
+    val pruned_segments: Int = 0,
+    val target_distance_km: Double? = null,
+    val optimization_note: String? = null,
     val points: List<RoutePointDto> = emptyList()
 ) {
     fun toRouteDto(): GpsArtRouteDto = GpsArtRouteDto(
