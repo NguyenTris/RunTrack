@@ -104,7 +104,14 @@ function ActivitiesToolbar({
   );
 }
 
-export function ActivitiesPage({ api }: { api: AdminApi }) {
+interface ActivitiesPageProps {
+  api: AdminApi;
+  initialUserId?: number | null;
+  onConsumeInitialUser?: () => void;
+  notify?: (message: string, kind?: "success" | "error") => void;
+}
+
+export function ActivitiesPage({ api }: ActivitiesPageProps) {
   const fetcher = useCallback(
     (uid: string) =>
       api.getActivities({ user_id: uid.trim() ? Number(uid.trim()) : undefined }).then((r) => r.items),

@@ -80,7 +80,12 @@ function ClubsToolbar({
   );
 }
 
-export function ClubsPage({ api }: { api: AdminApi }) {
+interface ClubsPageProps {
+  api: AdminApi;
+  notify?: (message: string, kind?: "success" | "error") => void;
+}
+
+export function ClubsPage({ api }: ClubsPageProps) {
   const fetcher = useCallback((q: string) => api.getClubs({ q }).then((r) => r.items), [api]);
   const s = useCrudState(fetcher);
   const onSearch = (e: FormEvent) => { e.preventDefault(); void s.load(s.filter.trim()); };

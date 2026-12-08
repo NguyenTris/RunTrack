@@ -105,7 +105,14 @@ function UsersToolbar({
   );
 }
 
-export function UsersPage({ api }: { api: AdminApi }) {
+interface UsersPageProps {
+  api: AdminApi;
+  adminEmail?: string;
+  notify?: (message: string, kind?: "success" | "error") => void;
+  onViewActivities?: (userId: number) => void;
+}
+
+export function UsersPage({ api }: UsersPageProps) {
   const fetcher = useCallback((q: string) => api.getUsers({ q }).then((r) => r.items), [api]);
   const s = useCrudState(fetcher);
   const onSearch = (e: FormEvent) => { e.preventDefault(); void s.load(s.filter.trim()); };
