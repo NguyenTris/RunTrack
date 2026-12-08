@@ -4,7 +4,7 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 
 ## 1. Bất Biến Nghiệp Vụ (Business Invariants)
 - **Phân quyền (RBAC):** Mọi tài khoản có `role` thuộc `{"user", "admin"}` (mặc định `"user"`). Toàn bộ endpoint `/admin/*` yêu cầu JWT hợp lệ (401 nếu thiếu/hết hạn/thu hồi) và `role == "admin"` (403 nếu là `"user"`).
-- **An toàn xóa Admin:** Admin không được tự xóa chính tài khoản đang đăng nhập (`DELETE /admin/users/{self_id}` trả `400`).
+- **An toàn xóa & phân quyền Admin:** Admin không được tự xóa (`DELETE /admin/users/{self_id}` trả `400`), không được tự hạ quyền (`PUT /admin/users/{self_id}` với `role != "admin"` trả `400`), và không được xóa chính mình qua bulk delete. Khi xóa User hoặc Club, hệ thống dọn sạch toàn bộ bản ghi liên quan.
 - **Tương thích ngược DB VPS:** Khi Backend khởi động (`lifespan`), tự động kiểm tra và bổ sung cột `users.role` nếu DB cũ chưa có; tạo bảng `clubs` và `club_members` an toàn.
 - **Thu hồi phiên:** `POST /auth/logout` đưa JWT vào `token_blacklist`; Android luôn xóa token local dù mạng lỗi.
 - **Buổi chạy hợp lệ:** `distance_km > 0`, `duration_seconds > 0`. Khi người dùng dừng chạy trên `TrackingActivity` (máy ảo/demo), quãng đường mô phỏng luôn ≥ `0.1 km` và thời lượng ≥ `1 giây` để lưu thành công qua `POST /activities`.
@@ -36,19 +36,25 @@ Tài liệu này là nguồn sự thật duy nhất (Contract-First) cho đội 
 ### 2.3. Admin Stats & CRUD (Tất cả yêu cầu `role == "admin"`)
 | Method | Endpoint | Request / Query | Response |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/admin/stats` | — | `200 {total_users, total_activities, total_distance_km, total_calories, total_clubs, daily_stats[], top_runners[]}` |
-| `GET` | `/admin/users` | `?q=&page=1&limit=20` | `200 AdminUserItem[]` |
-| `POST` | `/admin/users` | `{email, password, full_name, role="user", weekly_goal_km=40.0}` | `201 AdminUserItem` |
-| `PUT` | `/admin/users/{user_id}` | `{full_name?, role?, height_cm?, weight_kg?, weekly_goal_km?}` | `200 AdminUserItem` |
+| `GET` | `/admin/stats` | `?days=7\|30\|90&from_date=YYYY-MM-DD&to_date=YYYY-MM-DD` | `200 AdminStatsResponse` (gồm chỉ số toàn hệ thống, `period_start`, `period_end`, `period_metrics`, `previous_period_metrics`, `growth_pct`, `daily_stats[]`, `top_runners[]`) |
+| `GET` | `/admin/users` | `?q=&role=&sort_by=id\|full_name\|created_at\|activities_count\|total_distance_km&order=asc\|desc&page=1&limit=20` | `200 {items: AdminUserItem[], total, page, limit, total_pages}` |
+| `POST` | `/admin/users` | `{email, password, full_name, role="user", height_cm?, weight_kg?, weekly_goal_km=40.0}` | `201 AdminUserItem` |
+| `PUT` | `/admin/users/{user_id}` | `{full_name?, role?, height_cm?, weight_kg?, weekly_goal_km?, new_password?}` | `200 AdminUserItem` / `400` (chặn tự hạ quyền) |
 | `DELETE` | `/admin/users/{user_id}` | — | `200 {message}` / `400` / `404` |
-| `GET` | `/admin/activities` | `?user_id=&page=1&limit=20` | `200 AdminActivityItem[]` |
-| `POST` | `/admin/activities` | `{user_id, title, distance_km, duration_seconds, avg_pace_seconds?, calories_burned?, start_time?}` | `201 AdminActivityItem` |
-| `PUT` | `/admin/activities/{activity_id}` | `{title?, distance_km?, duration_seconds?, avg_pace_seconds?, calories_burned?}` | `200 AdminActivityItem` |
+| `POST` | `/admin/users/bulk-delete` | `{ids: int[]}` | `200 {deleted_count, skipped_ids[], message}` / `400` |
+| `GET` | `/admin/activities` | `?q=&user_id=&from_date=&to_date=&min_distance_km=&max_distance_km=&sort_by=start_time\|distance_km\|duration_seconds\|avg_pace_seconds\|calories_burned&order=asc\|desc&page=1&limit=20` | `200 {items: AdminActivityItem[], total, page, limit, total_pages}` |
+| `POST` | `/admin/activities` | `{user_id, title, activity_type?, distance_km, duration_seconds, avg_pace_seconds?, calories_burned?, avg_heart_rate?, start_time?}` | `201 AdminActivityItem` |
+| `PUT` | `/admin/activities/{activity_id}` | `{title?, activity_type?, distance_km?, duration_seconds?, avg_pace_seconds?, calories_burned?, avg_heart_rate?, start_time?}` (tự tính lại pace nếu sửa km/thời lượng) | `200 AdminActivityItem` |
 | `DELETE` | `/admin/activities/{activity_id}` | — | `200 {message}` / `404` |
-| `GET` | `/admin/clubs` | `?q=&page=1&limit=20` | `200 ClubResponse[]` |
-| `POST` | `/admin/clubs` | `{name, description=""}` | `201 ClubResponse` |
-| `PUT` | `/admin/clubs/{club_id}` | `{name?, description?}` | `200 ClubResponse` |
+| `POST` | `/admin/activities/bulk-delete` | `{ids: str[]}` | `200 {deleted_count, skipped_ids[], message}` |
+| `GET` | `/admin/clubs` | `?q=&sort_by=id\|name\|member_count\|created_at&order=asc\|desc&page=1&limit=20` | `200 {items: AdminClubItem[], total, page, limit, total_pages}` |
+| `POST` | `/admin/clubs` | `{name, description=""}` | `201 AdminClubItem` |
+| `PUT` | `/admin/clubs/{club_id}` | `{name?, description?}` | `200 AdminClubItem` |
 | `DELETE` | `/admin/clubs/{club_id}` | — | `200 {message}` / `404` |
+| `POST` | `/admin/clubs/bulk-delete` | `{ids: int[]}` | `200 {deleted_count, skipped_ids[], message}` |
+| `GET` | `/admin/clubs/{club_id}/members` | — | `200 AdminClubMemberItem[]` |
+| `POST` | `/admin/clubs/{club_id}/members` | `{user_id, role="member"}` | `201 AdminClubMemberItem` |
+| `DELETE` | `/admin/clubs/{club_id}/members/{user_id}` | — | `200 {message}` / `404` |
 
 ## 3. Tài Khoản Seed Mặc Định (`runtrack_backend/seed.py`)
 - **Admin:** `admin@runtrack.app` / `Admin@123`
