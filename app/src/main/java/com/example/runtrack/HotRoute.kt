@@ -12,5 +12,8 @@ data class HotRoute(
     val runsCount: String,
     val imageResId: Int = R.drawable.ic_map_placeholder,
     val points: List<RoutePointDto>? = null,
-    val routeBitmap: Bitmap? = null
+    val routeBitmap: Bitmap? = null,
+    val city: String = "",
+    val distanceKm: Double = 0.0,
+    val iconKey: String = "target"
 )

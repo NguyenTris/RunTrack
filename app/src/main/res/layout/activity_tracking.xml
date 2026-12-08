@@ -24,7 +24,7 @@
             android:layout_height="match_parent"
             android:contentDescription="Map background"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_map_placeholder" />
+            android:visibility="gone" />
     </FrameLayout>
 
     <!-- LAYER 2: Top Scrim Overlay for Contrast -->

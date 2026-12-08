@@ -1,11 +1,12 @@
 package com.example.runtrack
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.gms.maps.MapView
 import com.google.android.material.button.MaterialButton
 
 class HotRoutesAdapter(
@@ -19,7 +20,7 @@ class HotRoutesAdapter(
     }
 
     class HotRouteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val ivRouteImage: ImageView = itemView.findViewById(R.id.iv_route_image)
+        val mapView: MapView = itemView.findViewById(R.id.map_route_thumb)
         val tvBadgeTag: TextView = itemView.findViewById(R.id.tv_badge_tag)
         val tvDistancePill: TextView = itemView.findViewById(R.id.tv_distance_pill)
         val tvRouteTitle: TextView = itemView.findViewById(R.id.tv_route_title)
@@ -42,17 +43,24 @@ class HotRoutesAdapter(
         holder.tvBadgeTag.text = item.badgeTag
         holder.tvRunsCount.text = item.runsCount
 
-        if (item.routeBitmap != null) {
-            holder.ivRouteImage.setImageBitmap(item.routeBitmap)
-            holder.ivRouteImage.setPadding(0, 0, 0, 0)
-            holder.ivRouteImage.scaleType = ImageView.ScaleType.CENTER_CROP
-        } else {
-            holder.ivRouteImage.setImageResource(item.imageResId)
-        }
-
-        holder.btnLoadMap.setOnClickListener {
+        val fallbackLatLng = RealMapThumbnailHelper.resolveFallbackLatLng(holder.itemView.context)
+        RealMapThumbnailHelper.renderLiteMap(
+            mapView = holder.mapView,
+            points = item.points,
+            strokeColor = Color.parseColor("#00E676"),
+            fallbackLatLng = fallbackLatLng,
+            paddingPx = 28
+        ) {
             onItemClick(item)
         }
+
+        holder.itemView.setOnClickListener { onItemClick(item) }
+        holder.btnLoadMap.setOnClickListener { onItemClick(item) }
+    }
+
+    override fun onViewRecycled(holder: HotRouteViewHolder) {
+        super.onViewRecycled(holder)
+        RealMapThumbnailHelper.clearLiteMap(holder.mapView)
     }
 
     override fun getItemCount(): Int = items.size
